@@ -1,0 +1,78 @@
+{
+  "metadata": {
+    "description": "Çevrimdışı PI (PROFIBUS & PROFINET International) Vendor ID ve Bilinen Cihaz Ailesi (Device ID) Sözlüğü",
+    "source": "PI Man_ID_Table & GSDML Standard Profiles"
+  },
+  "vendors": [
+    { "vendorIdHex": "0x002A", "vendorIdDec": 42, "name": "Siemens AG", "defaultCategory": "PLC" },
+    { "vendorIdHex": "0x01DD", "vendorIdDec": 477, "name": "Delta Electronics, Inc.", "defaultCategory": "Drive" },
+    { "vendorIdHex": "0x0081", "vendorIdDec": 129, "name": "Schneider Electric", "defaultCategory": "PLC" },
+    { "vendorIdHex": "0x0083", "vendorIdDec": 131, "name": "Omron Corporation", "defaultCategory": "PLC" },
+    { "vendorIdHex": "0x0001", "vendorIdDec": 1, "name": "Rockwell Automation (Allen-Bradley)", "defaultCategory": "PLC" },
+    { "vendorIdHex": "0x0002", "vendorIdDec": 2, "name": "Beckhoff Automation GmbH & Co. KG", "defaultCategory": "PLC" },
+    { "vendorIdHex": "0x00B0", "vendorIdDec": 176, "name": "Phoenix Contact GmbH & Co. KG", "defaultCategory": "PLC" },
+    { "vendorIdHex": "0x011D", "vendorIdDec": 285, "name": "WAGO GmbH & Co. KG", "defaultCategory": "PLC" },
+    { "vendorIdHex": "0x0378", "vendorIdDec": 888, "name": "Balluff GmbH", "defaultCategory": "RemoteIO" },
+    { "vendorIdHex": "0x012C", "vendorIdDec": 300, "name": "Pilz GmbH & Co. KG", "defaultCategory": "Safety" },
+    { "vendorIdHex": "0x014D", "vendorIdDec": 333, "name": "Festo SE & Co. KG", "defaultCategory": "Drive" },
+    { "vendorIdHex": "0x0133", "vendorIdDec": 307, "name": "Festo Modular Automation", "defaultCategory": "RemoteIO" },
+    { "vendorIdHex": "0x0198", "vendorIdDec": 408, "name": "SICK AG", "defaultCategory": "Sensor" },
+    { "vendorIdHex": "0x03DF", "vendorIdDec": 991, "name": "Moxa Inc.", "defaultCategory": "Switch" },
+    { "vendorIdHex": "0x027A", "vendorIdDec": 634, "name": "Hirschmann Automation and Control GmbH", "defaultCategory": "Switch" },
+    { "vendorIdHex": "0x00D2", "vendorIdDec": 210, "name": "Cisco Systems, Inc.", "defaultCategory": "Switch" },
+    { "vendorIdHex": "0x0134", "vendorIdDec": 308, "name": "Weidmüller Interface GmbH & Co. KG", "defaultCategory": "RemoteIO" },
+    { "vendorIdHex": "0x010B", "vendorIdDec": 267, "name": "HMS Industrial Networks (Anybus)", "defaultCategory": "Gateway" },
+    { "vendorIdHex": "0x001A", "vendorIdDec": 26, "name": "ABB Automation", "defaultCategory": "Drive" },
+    { "vendorIdHex": "0x013D", "vendorIdDec": 317, "name": "Hans Turck GmbH & Co. KG", "defaultCategory": "RemoteIO" },
+    { "vendorIdHex": "0x007C", "vendorIdDec": 124, "name": "Pepperl+Fuchs SE", "defaultCategory": "Sensor" },
+    { "vendorIdHex": "0x0049", "vendorIdDec": 73, "name": "SEW-EURODRIVE GmbH & Co. KG", "defaultCategory": "Drive" },
+    { "vendorIdHex": "0x012E", "vendorIdDec": 302, "name": "Danfoss Drives A/S", "defaultCategory": "Drive" }
+  ],
+  "devices": [
+    { "vendorIdHex": "0x002A", "deviceIdHex": "0x010D", "family": "SIMATIC S7-1200 CPU", "category": "PLC" },
+    { "vendorIdHex": "0x002A", "deviceIdHex": "0x010E", "family": "SIMATIC S7-1500 CPU", "category": "PLC" },
+    { "vendorIdHex": "0x002A", "deviceIdHex": "0x0101", "family": "SIMATIC S7-300 CPU / CP343-1", "category": "PLC" },
+    { "vendorIdHex": "0x002A", "deviceIdHex": "0x0102", "family": "SIMATIC S7-400 CPU / CP443-1", "category": "PLC" },
+    { "vendorIdHex": "0x002A", "deviceIdHex": "0x010F", "family": "SIMATIC ET 200SP Open Controller / CPU 1510SP-1512SP", "category": "PLC" },
+    { "vendorIdHex": "0x002A", "deviceIdHex": "0x0313", "family": "SIMATIC ET 200SP IM 155-6 PN", "category": "RemoteIO" },
+    { "vendorIdHex": "0x002A", "deviceIdHex": "0x0312", "family": "SIMATIC ET 200MP IM 155-5 PN", "category": "RemoteIO" },
+    { "vendorIdHex": "0x002A", "deviceIdHex": "0x0306", "family": "SIMATIC ET 200S IM 151-3 PN", "category": "RemoteIO" },
+    { "vendorIdHex": "0x002A", "deviceIdHex": "0x030A", "family": "SIMATIC ET 200eco PN", "category": "RemoteIO" },
+    { "vendorIdHex": "0x002A", "deviceIdHex": "0x0403", "family": "SIMATIC HMI Comfort Panel", "category": "HMI" },
+    { "vendorIdHex": "0x002A", "deviceIdHex": "0x0404", "family": "SIMATIC HMI KTP Basic Panel", "category": "HMI" },
+    { "vendorIdHex": "0x002A", "deviceIdHex": "0x040E", "family": "SIMATIC HMI Unified Comfort Panel", "category": "HMI" },
+    { "vendorIdHex": "0x002A", "deviceIdHex": "0x0503", "family": "SINAMICS G120 / S120 Drive", "category": "Drive" },
+    { "vendorIdHex": "0x002A", "deviceIdHex": "0x050A", "family": "SINAMICS V90 PN Servo Drive", "category": "Drive" },
+    { "vendorIdHex": "0x002A", "deviceIdHex": "0x0515", "family": "SINAMICS S210 PN Servo Drive", "category": "Drive" },
+    { "vendorIdHex": "0x002A", "deviceIdHex": "0x0203", "family": "SCALANCE X-200 Managed Switch", "category": "Switch" },
+    { "vendorIdHex": "0x002A", "deviceIdHex": "0x0213", "family": "SCALANCE XB-200 / XC-200 Switch", "category": "Switch" },
+    { "vendorIdHex": "0x002A", "deviceIdHex": "0x0B05", "family": "IE/PB LINK PN IO (PROFIBUS Gateway)", "category": "Gateway" },
+
+    { "vendorIdHex": "0x0002", "deviceIdHex": "0x18BB", "family": "Beckhoff EL6631 PROFINET Terminal", "category": "Gateway" },
+    { "vendorIdHex": "0x0002", "deviceIdHex": "0x2454", "family": "Beckhoff EK9300 PROFINET Bus Coupler", "category": "RemoteIO" },
+
+    { "vendorIdHex": "0x00B0", "deviceIdHex": "0x0037", "family": "Phoenix Contact AXC F 2152 (PLCnext)", "category": "PLC" },
+    { "vendorIdHex": "0x00B0", "deviceIdHex": "0x001E", "family": "Phoenix Contact AXL F BK PN (Axioline)", "category": "RemoteIO" },
+    { "vendorIdHex": "0x00B0", "deviceIdHex": "0x0044", "family": "Phoenix Contact FL SWITCH 2000", "category": "Switch" },
+
+    { "vendorIdHex": "0x011D", "deviceIdHex": "0x0005", "family": "WAGO 750-375 PROFINET IO Coupler", "category": "RemoteIO" },
+    { "vendorIdHex": "0x011D", "deviceIdHex": "0x0012", "family": "WAGO PFC200 Controller", "category": "PLC" },
+
+    { "vendorIdHex": "0x0378", "deviceIdHex": "0x0301", "family": "Balluff BNI PNT IO-Link Master", "category": "RemoteIO" },
+
+    { "vendorIdHex": "0x012C", "deviceIdHex": "0x0003", "family": "Pilz PNOZmulti 2 PROFINET Module", "category": "Safety" },
+
+    { "vendorIdHex": "0x014D", "deviceIdHex": "0x000B", "family": "Festo CPX-AP / VTUG Valve Terminal", "category": "Drive" },
+    { "vendorIdHex": "0x014D", "deviceIdHex": "0x0032", "family": "Festo CMMT-AS-PN Servo Drive", "category": "Drive" },
+
+    { "vendorIdHex": "0x0198", "deviceIdHex": "0x0100", "family": "SICK PROFINET Vision / Barcode Sensor", "category": "Sensor" },
+
+    { "vendorIdHex": "0x03DF", "deviceIdHex": "0x0001", "family": "Moxa EDS-4000 / G4000 Industrial Switch", "category": "Switch" },
+
+    { "vendorIdHex": "0x027A", "deviceIdHex": "0x0401", "family": "Hirschmann HiOS / BRS Managed Switch", "category": "Switch" },
+
+    { "vendorIdHex": "0x0134", "deviceIdHex": "0x0010", "family": "Weidmüller u-remote UR20-FBC-PN", "category": "RemoteIO" },
+
+    { "vendorIdHex": "0x010B", "deviceIdHex": "0x0012", "family": "HMS Anybus X-gateway PROFINET-IO", "category": "Gateway" }
+  ]
+}

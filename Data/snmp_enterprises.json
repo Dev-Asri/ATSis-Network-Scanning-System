@@ -1,0 +1,36 @@
+{
+  "metadata": {
+    "description": "Çevrimdışı IANA Private Enterprise Number (1.3.6.1.4.1.<PEN>) Endüstriyel OT ve BT Sözlüğü"
+  },
+  "enterprises": [
+    { "pen": 4329, "vendor": "Siemens AG (SIMATIC NET / SCALANCE)", "categoryHint": "Switch" },
+    { "pen": 4196, "vendor": "Siemens AG (Industrial Automation)", "categoryHint": "PLC" },
+    { "pen": 2254, "vendor": "Delta Electronics, Inc.", "categoryHint": "Drive" },
+    { "pen": 3833, "vendor": "Schneider Electric (Modicon / Telemecanique)", "categoryHint": "PLC" },
+    { "pen": 318, "vendor": "APC by Schneider Electric", "categoryHint": "Gateway" },
+    { "pen": 16838, "vendor": "Omron Corporation", "categoryHint": "PLC" },
+    { "pen": 95, "vendor": "Rockwell Automation / Allen-Bradley", "categoryHint": "PLC" },
+    { "pen": 23157, "vendor": "Beckhoff Automation GmbH", "categoryHint": "PLC" },
+    { "pen": 4346, "vendor": "Phoenix Contact GmbH & Co. KG", "categoryHint": "Switch" },
+    { "pen": 13576, "vendor": "WAGO GmbH & Co. KG", "categoryHint": "PLC" },
+    { "pen": 21767, "vendor": "Balluff GmbH", "categoryHint": "RemoteIO" },
+    { "pen": 20996, "vendor": "Pilz GmbH & Co. KG", "categoryHint": "Safety" },
+    { "pen": 16667, "vendor": "Festo SE & Co. KG", "categoryHint": "Drive" },
+    { "pen": 19836, "vendor": "SICK AG", "categoryHint": "Sensor" },
+    { "pen": 8691, "vendor": "Moxa Inc.", "categoryHint": "Switch" },
+    { "pen": 248, "vendor": "Hirschmann Automation and Control GmbH", "categoryHint": "Switch" },
+    { "pen": 9, "vendor": "Cisco Systems, Inc.", "categoryHint": "Switch" },
+    { "pen": 31920, "vendor": "Weidmüller Interface GmbH & Co. KG", "categoryHint": "RemoteIO" },
+    { "pen": 21013, "vendor": "HMS Industrial Networks (Anybus)", "categoryHint": "Gateway" },
+    { "pen": 17268, "vendor": "ABB Automation", "categoryHint": "Drive" },
+    { "pen": 16177, "vendor": "Westermo Network Technologies", "categoryHint": "Switch" },
+    { "pen": 10297, "vendor": "Advantech Co., Ltd.", "categoryHint": "Gateway" },
+    { "pen": 311, "vendor": "Microsoft Corporation (Windows SNMP)", "categoryHint": "PC" },
+    { "pen": 8072, "vendor": "Net-SNMP (Linux / Embedded OT)", "categoryHint": "PC" },
+    { "pen": 11, "vendor": "Hewlett Packard Enterprise / Aruba", "categoryHint": "Switch" },
+    { "pen": 25506, "vendor": "H3C Technologies", "categoryHint": "Switch" },
+    { "pen": 41112, "vendor": "Ubiquiti Inc.", "categoryHint": "Switch" },
+    { "pen": 14988, "vendor": "MikroTik", "categoryHint": "Switch" },
+    { "pen": 12356, "vendor": "Fortinet, Inc.", "categoryHint": "Switch" }
+  ]
+}

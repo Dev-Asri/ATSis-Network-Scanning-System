@@ -1,0 +1,1010 @@
+<Window x:Class="OtNetworkDiscovery.UI.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:OtNetworkDiscovery.UI.ViewModels"
+        Title="ATSis Ağ Tarama Sistemi (%100 Salt-Okunur)"
+        Width="1480" Height="890" MinWidth="1120" MinHeight="700"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource BgWindow}"
+        Foreground="{DynamicResource TextMain}"
+        FontFamily="Segoe UI">
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+        <!-- ==================== DYNAMIC THEME BRUSHES (DEFAULT: DARK INDUSTRIAL THEME) ==================== -->
+        <SolidColorBrush x:Key="BgWindow" Color="#0B0F19" />
+        <SolidColorBrush x:Key="BgCard" Color="#131B2E" />
+        <SolidColorBrush x:Key="BgSubCard" Color="#0F172A" />
+        <SolidColorBrush x:Key="BorderCard" Color="#23304E" />
+        <SolidColorBrush x:Key="BorderSub" Color="#1E293B" />
+        <SolidColorBrush x:Key="TextMain" Color="#F1F5F9" />
+        <SolidColorBrush x:Key="TextMuted" Color="#94A3B8" />
+        <SolidColorBrush x:Key="TextAccent" Color="#38BDF8" />
+
+        <SolidColorBrush x:Key="DgBg" Color="#0B0F19" />
+        <SolidColorBrush x:Key="DgRowBg" Color="#0F172A" />
+        <SolidColorBrush x:Key="DgAltRowBg" Color="#131C31" />
+        <SolidColorBrush x:Key="DgHeaderBg" Color="#1E293B" />
+        <SolidColorBrush x:Key="DgHeaderFg" Color="#38BDF8" />
+        <SolidColorBrush x:Key="DgGridLines" Color="#1E293B" />
+
+        <SolidColorBrush x:Key="TabBg" Color="#1E293B" />
+        <SolidColorBrush x:Key="TabHoverBg" Color="#334155" />
+        <SolidColorBrush x:Key="TabActiveBg" Color="#0284C7" />
+        <SolidColorBrush x:Key="TabActiveFg" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="TabBorder" Color="#334155" />
+        <SolidColorBrush x:Key="TabActiveBorder" Color="#38BDF8" />
+
+        <SolidColorBrush x:Key="BtnMiniBg" Color="#1E293B" />
+        <SolidColorBrush x:Key="BtnMiniFg" Color="#F1F5F9" />
+        <SolidColorBrush x:Key="BtnMiniBorder" Color="#334155" />
+        <SolidColorBrush x:Key="BtnMiniHoverBg" Color="#334155" />
+
+        <Style TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource TextMain}" />
+        </Style>
+
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{DynamicResource TextMain}" />
+            <Setter Property="Margin" Value="0,0,0,5" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+
+        <!-- Temaya Uyumlu ComboBox & ComboBoxItem Stili -->
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Background" Value="{DynamicResource BgSubCard}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMain}" />
+            <Setter Property="Padding" Value="8,5" />
+            <Style.Triggers>
+                <Trigger Property="IsHighlighted" Value="True">
+                    <Setter Property="Background" Value="#0284C7" />
+                    <Setter Property="Foreground" Value="White" />
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style TargetType="ComboBox">
+            <Setter Property="Background" Value="{DynamicResource BgSubCard}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMain}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderCard}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton x:Name="ToggleButton"
+                                          Focusable="False"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                          ClickMode="Press"
+                                          Cursor="Hand">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="Bd"
+                                                Background="{DynamicResource BgSubCard}"
+                                                BorderBrush="{DynamicResource BorderCard}"
+                                                BorderThickness="1"
+                                                CornerRadius="4">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="24" />
+                                                </Grid.ColumnDefinitions>
+                                                <Path Grid.Column="1"
+                                                      Data="M 0 0 L 4 4 L 8 0 Z"
+                                                      Fill="{DynamicResource TextMuted}"
+                                                      HorizontalAlignment="Center"
+                                                      VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bd" Property="BorderBrush" Value="#0284C7" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter x:Name="ContentSite"
+                                              IsHitTestVisible="False"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"
+                                              Margin="8,3,26,3"
+                                              VerticalAlignment="Center"
+                                              HorizontalAlignment="Left" />
+                            <Popup x:Name="Popup"
+                                   Placement="Bottom"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   AllowsTransparency="True"
+                                   Focusable="False"
+                                   PopupAnimation="Slide">
+                                <Border x:Name="DropDownBorder"
+                                        MinWidth="{TemplateBinding ActualWidth}"
+                                        MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                                        Background="{DynamicResource BgSubCard}"
+                                        BorderBrush="{DynamicResource BorderCard}"
+                                        BorderThickness="1"
+                                        CornerRadius="4"
+                                        Margin="0,2,0,0">
+                                    <ScrollViewer SnapsToDevicePixels="True">
+                                        <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained" />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Dikey & Yatay GridSplitter Stilleri -->
+        <Style x:Key="VerticalSplitterStyle" TargetType="GridSplitter">
+            <Setter Property="Width" Value="8" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="ResizeDirection" Value="Columns" />
+            <Setter Property="ResizeBehavior" Value="PreviousAndNext" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Cursor" Value="SizeWE" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="GridSplitter">
+                        <Border Background="Transparent" Padding="3,0">
+                            <Border x:Name="GripLine" Width="2" CornerRadius="1"
+                                    Background="{DynamicResource BorderCard}"
+                                    VerticalAlignment="Stretch" HorizontalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="GripLine" Property="Background" Value="#0284C7" />
+                                <Setter TargetName="GripLine" Property="Width" Value="3" />
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="True">
+                                <Setter TargetName="GripLine" Property="Background" Value="#38BDF8" />
+                                <Setter TargetName="GripLine" Property="Width" Value="3" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="HorizontalSplitterStyle" TargetType="GridSplitter">
+            <Setter Property="Height" Value="6" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="ResizeDirection" Value="Rows" />
+            <Setter Property="ResizeBehavior" Value="PreviousAndNext" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Cursor" Value="SizeNS" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="GridSplitter">
+                        <Border Background="Transparent" Padding="0,2">
+                            <Border x:Name="GripLine" Height="2" CornerRadius="1"
+                                    Background="{DynamicResource BorderCard}"
+                                    HorizontalAlignment="Stretch" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="GripLine" Property="Background" Value="#0284C7" />
+                                <Setter TargetName="GripLine" Property="Height" Value="3" />
+                            </Trigger>
+                            <Trigger Property="IsDragging" Value="True">
+                                <Setter TargetName="GripLine" Property="Background" Value="#38BDF8" />
+                                <Setter TargetName="GripLine" Property="Height" Value="3" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ModernBtnBase" TargetType="Button">
+            <Setter Property="Padding" Value="12,5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="5"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.88" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.76" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource ModernBtnBase}">
+            <Setter Property="Background" Value="#0284C7" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+
+        <Style x:Key="SuccessButton" TargetType="Button" BasedOn="{StaticResource ModernBtnBase}">
+            <Setter Property="Background" Value="#16A34A" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+
+        <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource ModernBtnBase}">
+            <Setter Property="Background" Value="#DC2626" />
+            <Setter Property="Foreground" Value="White" />
+        </Style>
+
+        <Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource ModernBtnBase}">
+            <Setter Property="Background" Value="{DynamicResource BtnMiniBg}" />
+            <Setter Property="Foreground" Value="{DynamicResource BtnMiniFg}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BtnMiniBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+
+        <Style x:Key="MiniThemeButton" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource BtnMiniBg}" />
+            <Setter Property="Foreground" Value="{DynamicResource BtnMiniFg}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BtnMiniBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="5"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BtnMiniHoverBg}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter Property="Opacity" Value="0.75" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Kutu Görünümlü TabSheet Stili -->
+        <Style TargetType="TabItem">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
+            <Setter Property="Padding" Value="11,5" />
+            <Setter Property="Margin" Value="0,0,3,0" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="TabBorder"
+                                Background="{DynamicResource TabBg}"
+                                BorderBrush="{DynamicResource TabBorder}"
+                                BorderThickness="1,1,1,0"
+                                CornerRadius="5,5,0,0"
+                                Padding="{TemplateBinding Padding}"
+                                Margin="{TemplateBinding Margin}">
+                            <Border.Resources>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
+                                </Style>
+                            </Border.Resources>
+                            <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource TabActiveBg}" />
+                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="{DynamicResource TabActiveBorder}" />
+                                <Setter TargetName="TabBorder" Property="BorderThickness" Value="1,2,1,0" />
+                                <Setter Property="Foreground" Value="{DynamicResource TabActiveFg}" />
+                                <Setter Property="FontWeight" Value="Bold" />
+                            </Trigger>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True" />
+                                    <Condition Property="IsSelected" Value="False" />
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource TabHoverBg}" />
+                                <Setter Property="Foreground" Value="{DynamicResource TextMain}" />
+                            </MultiTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="DataGrid">
+            <Setter Property="Background" Value="{DynamicResource DgBg}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMain}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderCard}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="RowBackground" Value="{DynamicResource DgRowBg}" />
+            <Setter Property="AlternatingRowBackground" Value="{DynamicResource DgAltRowBg}" />
+            <Setter Property="RowHeaderWidth" Value="0" />
+            <Setter Property="GridLinesVisibility" Value="Horizontal" />
+            <Setter Property="HorizontalGridLinesBrush" Value="{DynamicResource DgGridLines}" />
+            <Setter Property="HeadersVisibility" Value="Column" />
+            <Setter Property="CanUserAddRows" Value="False" />
+            <Setter Property="CanUserDeleteRows" Value="False" />
+            <Setter Property="IsReadOnly" Value="True" />
+            <Setter Property="SelectionMode" Value="Single" />
+        </Style>
+
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="{DynamicResource DgHeaderBg}" />
+            <Setter Property="Foreground" Value="{DynamicResource DgHeaderFg}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="8,5" />
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderCard}" />
+            <Setter Property="BorderThickness" Value="0,0,1,1" />
+        </Style>
+    </Window.Resources>
+
+    <DockPanel>
+        <!-- ==================== ÜST HEADER ÇUBUĞU ==================== -->
+        <Border DockPanel.Dock="Top" Background="#0F172A" BorderBrush="#0284C7" BorderThickness="0,0,0,3" Padding="12,6">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Sol Marka & Güvenlik Rozeti -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Background="#0284C7" CornerRadius="6" Width="34" Height="32" Margin="0,0,10,0">
+                        <TextBlock Text="AT" FontWeight="Black" FontSize="13.5" Foreground="White"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+                        <TextBlock x:Name="TxtAppBrandTitle" Text="ATSis Ağ Tarama Sistemi"
+                                   Foreground="White" FontWeight="Bold" FontSize="13.5" />
+                        <TextBlock x:Name="TxtAppBrandSub" Text="%100 Salt-Okunur (Read-Only) • asriakdeniz@gmail.com - www.asriakdeniz.com"
+                                   Foreground="#94A3B8" FontSize="10.5" />
+                    </StackPanel>
+
+                    <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="5" Padding="9,4" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding EnvironmentBadgeText, Mode=OneWay}" FontSize="11" Foreground="#38BDF8" FontWeight="SemiBold" />
+                    </Border>
+                </StackPanel>
+
+                <!-- Orta-Sağ: Tek Tıkla CSV / JSON / Yatay PDF Dışa Aktarma -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                    <Button x:Name="BtnExportCsv" Content="📄 CSV Dışa Aktar" Click="BtnExportCsv_Click"
+                            Style="{StaticResource SuccessButton}" Height="28" Padding="10,0" Margin="0,0,6,0"
+                            ToolTip="Keşfedilen cihazları Excel uyumlu CSV dosyası olarak dışa aktar" />
+                    <Button x:Name="BtnExportJson" Content="📦 JSON Dışa Aktar" Click="BtnExportJson_Click"
+                            Style="{StaticResource PrimaryButton}" Height="28" Padding="10,0" Margin="0,0,6,0"
+                            ToolTip="Tüm ham protokol bulguları ve PROFIBUS alt ağıyla birlikte JSON olarak dışa aktar" />
+                    <Button x:Name="BtnExportPdf" Content="📑 PDF Dışa Aktar" Click="BtnExportPdf_Click"
+                            Style="{StaticResource DangerButton}" Height="28" Padding="10,0"
+                            ToolTip="Keşfedilen cihazları A4 Yatay (Landscape) sayfaya tam sığacak şekilde PDF olarak dışa aktar" />
+                </StackPanel>
+
+                <!-- Sağ Üst Köşe: Açık Tema / Koyu Tema / Üstte Tut / Dil / Yardım -->
+                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="BtnTopThemeLight" Content="☀️" Style="{StaticResource MiniThemeButton}"
+                            Width="30" Height="28" Padding="0" Margin="0,0,4,0"
+                            Click="BtnThemeLight_Click" ToolTip="Açık Tema / Light Theme" />
+                    <Button x:Name="BtnTopThemeDark" Content="🌙" Style="{StaticResource MiniThemeButton}"
+                            Width="30" Height="28" Padding="0" Margin="0,0,4,0"
+                            Click="BtnThemeDark_Click" ToolTip="Koyu Tema / Dark Theme" />
+                    <Button x:Name="BtnTopTopmost" Content="📌 Üstte" Style="{StaticResource MiniThemeButton}"
+                            Height="28" Padding="8,0" Margin="0,0,4,0"
+                            Click="BtnToggleTopmost_Click" ToolTip="Her Zaman Üstte Tut / Always On Top" />
+                    <Button x:Name="BtnTopLang" Content="TR" Style="{StaticResource MiniThemeButton}"
+                            Width="36" Height="28" Padding="0" Margin="0,0,4,0" FontWeight="Bold"
+                            Click="BtnToggleLanguage_Click" ToolTip="Dil Değiştir (TR / EN)" />
+                    <Button x:Name="BtnTopHelp" Content="❓ Yardım" Style="{StaticResource MiniThemeButton}"
+                            Height="28" Padding="9,0" FontWeight="Bold"
+                            Click="BtnHeaderHelp_Click" ToolTip="Detaylı Kullanım ve Protokol Kılavuzu (TR / EN)" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Uyarı Şeridi (Yalnızca Npcap veya Yönetici Yetkisi Eksikse Görünür) -->
+        <Border DockPanel.Dock="Top"
+                Visibility="{Binding HasEnvironmentWarning, Mode=OneWay, Converter={StaticResource BoolToVis}}"
+                Background="#422006" BorderBrush="#D97706" BorderThickness="1"
+                CornerRadius="6" Padding="10,5" Margin="8,8,8,0">
+            <DockPanel>
+                <TextBlock Text="⚠ UYARI:" FontWeight="Bold" Foreground="#FBBF24" Margin="0,0,8,0" />
+                <TextBlock Text="{Binding EnvironmentWarning, Mode=OneWay}" Foreground="#FDE68A" TextWrapping="Wrap" />
+            </DockPanel>
+        </Border>
+
+        <!-- ==================== ANA GÖVDE: SOL DİKEY AYAR & PROTOKOL SÜTUNU + SAĞ ÇALIŞMA ALANI ==================== -->
+        <Grid Margin="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="280" MinWidth="235" MaxWidth="440" />
+                <ColumnDefinition Width="8" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- ==================== SOL SÜTUN: YUKARIDAN AŞAĞIYA TARAMA AYARLARI VE PROTOKOLLER ==================== -->
+            <Border Grid.Column="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}"
+                    BorderThickness="1" CornerRadius="6" Padding="10">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <TextBlock x:Name="TxtSidebarTitle" Text="Tarama Ayarları"
+                                   FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TextAccent}" Margin="0,0,0,8" />
+
+                        <!-- 1. Ağ Adaptörü (NIC) -->
+                        <DockPanel Margin="0,0,0,3">
+                            <TextBlock x:Name="LblNic" Text="Ağ Adaptörü (NIC)" FontSize="11"
+                                       Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
+                            <Button x:Name="BtnRefreshNic" DockPanel.Dock="Right" Content="↻ Yenile"
+                                    Command="{Binding RefreshAdaptersCommand}"
+                                    Style="{StaticResource SecondaryButton}" Padding="7,2" FontSize="10.5" HorizontalAlignment="Right" />
+                        </DockPanel>
+                        <ComboBox ItemsSource="{Binding Adapters}" SelectedItem="{Binding SelectedAdapter}"
+                                  DisplayMemberPath="DisplayName" Height="29" Margin="0,0,0,8"
+                                  ToolTip="{Binding SelectedAdapter.DisplayName, Mode=OneWay}" />
+
+                        <!-- 2. Alt Ağ (CIDR / IP Aralığı) -->
+                        <TextBlock x:Name="LblCidr" Text="Alt Ağ (CIDR / IP Aralığı)" FontSize="11"
+                                   Foreground="{DynamicResource TextMuted}" Margin="0,0,0,3" />
+                        <TextBox Text="{Binding TargetCidr, UpdateSourceTrigger=PropertyChanged}"
+                                 Height="28" VerticalContentAlignment="Center" Padding="7,0" Margin="0,0,0,8"
+                                 Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}" />
+
+                        <!-- 3. Tahmini Cihaz Sayısı (Otomatik OT Trafik Hesaplama Girişi) -->
+                        <TextBlock x:Name="LblEstimatedDevices" Text="Tahmini Cihaz Sayısı (1-4094)" FontSize="11"
+                                   Foreground="{DynamicResource TextMuted}" Margin="0,0,0,3" />
+                        <TextBox Text="{Binding EstimatedDeviceCount, UpdateSourceTrigger=PropertyChanged}"
+                                 Height="27" VerticalContentAlignment="Center" Padding="7,0" Margin="0,0,0,8"
+                                 ToolTip="Taranacak ağdaki tahmini cihaz sayısı. Eşzamanlı tarama, bekleme ve ARP hızı bu değere göre otomatik hesaplanıp kilitlenir."
+                                 Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}" />
+
+                        <!-- 4. OT Hat Güvenlik Profili -->
+                        <TextBlock x:Name="LblSafetyProfile" Text="OT Hat Güvenlik Profili" FontSize="11"
+                                   Foreground="{DynamicResource TextMuted}" Margin="0,0,0,3" />
+                        <ComboBox ItemsSource="{Binding SafetyProfileOptions}"
+                                  SelectedIndex="{Binding SelectedSafetyProfileIndex}"
+                                  Height="28" Margin="0,0,0,8"
+                                  ToolTip="Canlı Üretim Hattı en düşük ağ yükünü kilitler; Bakım Modu duruş sırasında biraz daha hızlı tarama sağlar." />
+
+                        <!-- Otomatik Hesaplanan & Kilitli OT Trafik Bütçesi Kartı (Değiştirilemez) -->
+                        <Border Background="{DynamicResource BgSubCard}" BorderBrush="{DynamicResource BorderCard}"
+                                BorderThickness="1" CornerRadius="5" Padding="8,6" Margin="0,0,0,8"
+                                ToolTip="Ağda yoğun trafik ve PLC soket kilitlenmesini önlemek için otomatik hesaplanır ve değiştirilemez.">
+                            <StackPanel>
+                                <TextBlock x:Name="LblAutoTrafficHeader" Text="🔒 Otomatik OT Trafik Planı (Kilitli)"
+                                           FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextAccent}" Margin="0,0,0,4" />
+                                <TextBlock Text="{Binding TrafficTierLabel, Mode=OneWay}" FontSize="10"
+                                           Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,5" />
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <TextBlock x:Name="LblMaxConcurrency" Grid.Row="0" Grid.Column="0" Text="Eşzamanlı Hedef:" FontSize="10.5" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,2" />
+                                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding MaxConcurrency, Mode=OneWay}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}" Margin="0,0,0,2" />
+
+                                    <TextBlock x:Name="LblInterProbeDelay" Grid.Row="1" Grid.Column="0" Text="Sorgular Arası:" FontSize="10.5" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,2" />
+                                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding InterProbeDelayText, Mode=OneWay}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}" Margin="0,0,0,2" />
+
+                                    <TextBlock x:Name="LblSocketTimeout" Grid.Row="2" Grid.Column="0" Text="Soket Timeout:" FontSize="10.5" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,2" />
+                                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding SocketTimeoutText, Mode=OneWay}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}" Margin="0,0,0,2" />
+
+                                    <TextBlock x:Name="LblArpRate" Grid.Row="3" Grid.Column="0" Text="ARP Hız Sınırı:" FontSize="10.5" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,2" />
+                                    <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding ArpRateText, Mode=OneWay}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}" Margin="0,0,0,2" />
+
+                                    <TextBlock x:Name="LblTrafficLoad" Grid.Row="4" Grid.Column="0" Text="Tahmini Yük:" FontSize="10.5" Foreground="{DynamicResource TextMuted}" />
+                                    <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding TrafficBudgetSummary, Mode=OneWay}" FontSize="10" FontWeight="SemiBold" Foreground="#22C55E" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 5. SNMPv2c Community -->
+                        <TextBlock x:Name="LblSnmpCommunity" Text="SNMPv2c Community (Salt-Okunur)" FontSize="11"
+                                   Foreground="{DynamicResource TextMuted}" Margin="0,0,0,3" />
+                        <TextBox Text="{Binding SnmpCommunity, UpdateSourceTrigger=PropertyChanged}"
+                                 Height="27" VerticalContentAlignment="Center" Padding="7,0" Margin="0,0,0,10"
+                                 ToolTip="SNMPv2c Salt-Okunur Community String (varsayılan: public)"
+                                 Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}" />
+
+                        <!-- 6. Başlat / Durdur Düğmeleri -->
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.35*" />
+                                <ColumnDefinition Width="6" />
+                                <ColumnDefinition Width="0.95*" />
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="BtnStartScan" Grid.Column="0" Content="▶ Taramayı Başlat"
+                                    Command="{Binding StartScanCommand}"
+                                    Style="{StaticResource PrimaryButton}" Height="31" Padding="6,0" />
+                            <Button x:Name="BtnStopScan" Grid.Column="2" Content="■ Durdur"
+                                    Command="{Binding StopScanCommand}"
+                                    Style="{StaticResource DangerButton}" Height="31" Padding="6,0" />
+                        </Grid>
+
+                        <!-- 7. İlerleme Çubuğu ve Durum Metni -->
+                        <ProgressBar Value="{Binding ProgressValue, Mode=OneWay}" Minimum="0" Maximum="100" Height="7"
+                                     Background="{DynamicResource BgSubCard}" Foreground="#0EA5E9" BorderThickness="0" />
+                        <TextBlock Text="{Binding StatusText, Mode=OneWay}" FontSize="11"
+                                   Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,4,0,10" />
+
+                        <Border Height="1" Background="{DynamicResource BorderCard}" Margin="0,0,0,10" />
+
+                        <!-- 8. Protokol Seçimleri (Yukarıdan Aşağıya Dikey Liste) -->
+                        <DockPanel Margin="0,0,0,8">
+                            <TextBlock x:Name="LblProtocols" Text="Protokoller (Salt-Okunur)" FontWeight="Bold" FontSize="12.5"
+                                       Foreground="{DynamicResource TextAccent}" VerticalAlignment="Center" />
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button x:Name="BtnProtoAll" Content="Tümü" Command="{Binding SelectAllProtocolsCommand}"
+                                        Style="{StaticResource SecondaryButton}" Padding="6,1" FontSize="10" Margin="0,0,4,0" />
+                                <Button x:Name="BtnProtoNone" Content="Hiçbiri" Command="{Binding ClearAllProtocolsCommand}"
+                                        Style="{StaticResource SecondaryButton}" Padding="6,1" FontSize="10" />
+                            </StackPanel>
+                        </DockPanel>
+
+                        <StackPanel Orientation="Vertical">
+                            <CheckBox Content="ARP + IEEE OUI + LAA" IsChecked="{Binding EnableArp}" />
+                            <CheckBox Content="PROFINET DCP (0x8892)" IsChecked="{Binding EnableProfinetDcp}" />
+                            <CheckBox Content="PROFINET I&amp;M0/1 (34964)" IsChecked="{Binding EnableProfinetIm0}" />
+                            <CheckBox Content="LLDP Pasif (0x88CC)" IsChecked="{Binding EnableLldp}" />
+                            <CheckBox Content="EtherCAT / SERCOS Pasif" IsChecked="{Binding EnablePassiveMotion}" />
+                            <CheckBox Content="Siemens S7 + S7CommPlus" IsChecked="{Binding EnableS7Comm}" />
+                            <CheckBox Content="Modbus FC43 / FC17 (502)" IsChecked="{Binding EnableModbusTcp}" />
+                            <CheckBox Content="EtherNet/IP CIP (44818)" IsChecked="{Binding EnableEtherNetIp}" />
+                            <CheckBox Content="OPC UA (4840/TCP)" IsChecked="{Binding EnableOpcUa}" />
+                            <CheckBox Content="ADS / FINS / CODESYS / MC" IsChecked="{Binding EnableMultiVendorPlc}" />
+                            <CheckBox Content="ICMP Ping (TTL) + DNS PTR" IsChecked="{Binding EnableIcmpAndDns}" />
+                            <CheckBox Content="NetBIOS + SMB2/NTLMSSP" IsChecked="{Binding EnableNetBiosSmb}" />
+                            <CheckBox Content="WS-Discovery (3702/UDP)" IsChecked="{Binding EnableWsDiscoveryAndLlmnr}" />
+                            <CheckBox Content="SNMPv2c (161/UDP)" IsChecked="{Binding EnableSnmp}" />
+                            <CheckBox Content="HTTP / TLS (80/443/8080)" IsChecked="{Binding EnableHttpTls}" />
+                            <CheckBox Content="mDNS / SSDP + UPnP XML" IsChecked="{Binding EnableMdnsSsdp}" />
+                            <CheckBox Content="SSH / RDP / VNC &amp; HMI" IsChecked="{Binding EnableBannerAndHmiProbes}" />
+                            <CheckBox Content="PROFIBUS SZL Köprüsü" IsChecked="{Binding EnableProfibusSzl}" Margin="0" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+            <GridSplitter Grid.Column="1" Style="{StaticResource VerticalSplitterStyle}" />
+
+            <!-- ==================== SAĞ ÇALIŞMA ALANI (ANA SEKMELER) ==================== -->
+            <TabControl Grid.Column="2" Background="Transparent" BorderThickness="0" Padding="0">
+                <!-- ANA SEKME 1: AĞ TARAMA & ENVANTER -->
+                <TabItem x:Name="TabMainDiscovery" Header="🌐 Ağ Tarama &amp; Envanter">
+                    <Grid Margin="0,4,0,0">
+                        <Grid.RowDefinitions>
+                            <!-- Üst: En sağa kadar uzanan Bulunan Cihazlar Listesi -->
+                            <RowDefinition Height="1.15*" MinHeight="155" />
+                            <RowDefinition Height="6" />
+                            <!-- Alt: Solda Seçili Cihaz Detayları + Log | Sağda Aşağı Kadar Uzanan Kategori Ağacı TabSheet -->
+                            <RowDefinition Height="1.1*" MinHeight="185" />
+                        </Grid.RowDefinitions>
+
+                        <!-- 1. EN ÜSTTE SAĞA KADAR BULUNAN CİHAZLAR LİSTESİ -->
+                        <Border Grid.Row="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}"
+                                BorderThickness="1" CornerRadius="6" Padding="8">
+                            <DockPanel>
+                                <Grid DockPanel.Dock="Top" Margin="0,0,0,7">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="155" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <TextBlock x:Name="TxtDiscoveredHeader" Grid.Column="0" Text="Bulunan Cihazlar Listesi"
+                                               FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TextAccent}"
+                                               VerticalAlignment="Center" Margin="0,0,12,0" />
+
+                                    <TextBox x:Name="TxtSearchBox" Grid.Column="1"
+                                             Text="{Binding SearchFilter, UpdateSourceTrigger=PropertyChanged}"
+                                             Height="27" VerticalContentAlignment="Center" Padding="8,0" Margin="0,0,8,0"
+                                             Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}"
+                                             ToolTip="IP, MAC, Üretici, Model/MLFB, İstasyon Adı veya Protokole göre anlık filtrele" />
+
+                                    <ComboBox Grid.Column="2" ItemsSource="{Binding CategoryFilterOptions}"
+                                              SelectedItem="{Binding SelectedCategoryFilter}" Height="27" Margin="0,0,8,0" />
+
+                                    <Border Grid.Column="3" Background="{DynamicResource BgSubCard}" BorderBrush="{DynamicResource BorderCard}"
+                                            BorderThickness="1" CornerRadius="4" Padding="10,3" VerticalAlignment="Center">
+                                        <TextBlock>
+                                            <Run x:Name="RunFoundLabel" Text="Bulunan: " Foreground="{DynamicResource TextMuted}" />
+                                            <Run Text="{Binding Devices.Count, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource TextAccent}" />
+                                        </TextBlock>
+                                    </Border>
+                                </Grid>
+
+                                <DataGrid x:Name="DgDevices"
+                                          ItemsSource="{Binding DevicesView}"
+                                          SelectedItem="{Binding SelectedDevice}"
+                                          RowHeight="26"
+                                          EnableRowVirtualization="False"
+                                          EnableColumnVirtualization="False"
+                                          ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn x:Name="ColIp" Header="IP Adresi" Binding="{Binding IpAddress, Mode=OneWay}" SortMemberPath="IpSortKey" Width="115" />
+                                        <DataGridTextColumn x:Name="ColMac" Header="MAC Adresi" Binding="{Binding MacAddress, Mode=OneWay}" Width="128" />
+                                        <DataGridTextColumn x:Name="ColVendor" Header="Üretici" Binding="{Binding Manufacturer, Mode=OneWay}" Width="165" />
+                                        <DataGridTextColumn x:Name="ColCat" Header="Cihaz Türü" Binding="{Binding CategoryLabel, Mode=OneWay}" Width="118" />
+                                        <DataGridTextColumn x:Name="ColConf" Header="Güven" Binding="{Binding ConfidenceScore, Mode=OneWay}" Width="64" />
+                                        <DataGridTextColumn x:Name="ColModel" Header="Model / Sipariş Kodu" Binding="{Binding ModelOrOrderCode, Mode=OneWay}" Width="150" />
+                                        <DataGridTextColumn x:Name="ColHost" Header="Hostname / NetBIOS" Binding="{Binding Hostname, Mode=OneWay}" Width="130" />
+                                        <DataGridTextColumn x:Name="ColPnName" Header="PROFINET Adı" Binding="{Binding ProfinetStationName, Mode=OneWay}" Width="125" />
+                                        <DataGridTextColumn x:Name="ColFw" Header="Firmware" Binding="{Binding FirmwareVersion, Mode=OneWay}" Width="84" />
+                                        <DataGridTextColumn x:Name="ColState" Header="Durum" Binding="{Binding OperatingState, Mode=OneWay}" Width="84" />
+                                        <DataGridTextColumn x:Name="ColProtos" Header="Açık Protokoller" Binding="{Binding OpenProtocolsText, Mode=OneWay}" Width="*" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                        </Border>
+
+                        <GridSplitter Grid.Row="1" Style="{StaticResource HorizontalSplitterStyle}" />
+
+                        <!-- 2. ALT BÖLÜM: SOL (SEÇİLİ CİHAZ DETAYLARI LİSTESİ + ALTINDA MİNİMUM YÜKSEKLİKLİ LOG) | SAĞ (AŞAĞI KADAR KATEGORİ AĞACI TABSHEET) -->
+                        <Grid Grid.Row="2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.0*" MinWidth="280" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="1.2*" MinWidth="320" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <!-- Üst Sol: Seçili Cihaz Detayları Listesi -->
+                                <RowDefinition Height="*" MinHeight="105" />
+                                <RowDefinition Height="6" />
+                                <!-- Alt Sol: En az yükseklikte Canlı Log Paneli -->
+                                <RowDefinition Height="88" MinHeight="56" />
+                            </Grid.RowDefinitions>
+
+                            <!-- SOL ÜST: SEÇİLİ CİHAZ DETAYLARI LİSTESİ -->
+                            <Border Grid.Row="0" Grid.Column="0"
+                                    Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}"
+                                    BorderThickness="1" CornerRadius="6" Padding="8">
+                                <DockPanel>
+                                    <TextBlock x:Name="TxtDetailHeader" DockPanel.Dock="Top"
+                                               Text="Seçili Cihaz Detayları Listesi"
+                                               FontWeight="Bold" FontSize="12.5" Foreground="{DynamicResource TextAccent}" Margin="0,0,0,6" />
+
+                                    <DataGrid ItemsSource="{Binding SelectedDeviceDetails}" AutoGenerateColumns="False" RowHeight="23" FontSize="11.5">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn x:Name="ColDetailField" Header="Özellik" Binding="{Binding Field, Mode=OneWay}" Width="168" />
+                                            <DataGridTextColumn x:Name="ColDetailValue" Header="Değer" Binding="{Binding Value, Mode=OneWay}" Width="*" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </DockPanel>
+                            </Border>
+
+                            <!-- Yalnızca Sol Alt Sütunu Bölen Yatay Ayırıcı -->
+                            <GridSplitter Grid.Row="1" Grid.Column="0" Style="{StaticResource HorizontalSplitterStyle}" />
+
+                            <!-- SOL ALT: SEÇİLİ CİHAZ LİSTESİNİN ALTINDA EN AZ YÜKSEKLİKLİ LOG PANELİ -->
+                            <Border Grid.Row="2" Grid.Column="0"
+                                    Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}"
+                                    BorderThickness="1" CornerRadius="6" Padding="6,4">
+                                <DockPanel>
+                                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,3">
+                                        <TextBlock x:Name="TxtLogHeader" Text="Canlı Log"
+                                                   FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
+                                        <Button x:Name="BtnClearLogs" DockPanel.Dock="Right" Content="Temizle"
+                                                Command="{Binding ClearLogsCommand}"
+                                                Style="{StaticResource SecondaryButton}" Padding="7,1" FontSize="10" HorizontalAlignment="Right" />
+                                    </DockPanel>
+
+                                    <DataGrid ItemsSource="{Binding Logs}" AutoGenerateColumns="False" RowHeight="19" FontSize="10.5">
+                                        <DataGrid.Resources>
+                                            <Style TargetType="DataGridColumnHeader">
+                                                <Setter Property="Background" Value="{DynamicResource DgHeaderBg}" />
+                                                <Setter Property="Foreground" Value="{DynamicResource DgHeaderFg}" />
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                                <Setter Property="FontSize" Value="10.5" />
+                                                <Setter Property="Padding" Value="5,2" />
+                                                <Setter Property="BorderBrush" Value="{DynamicResource BorderCard}" />
+                                                <Setter Property="BorderThickness" Value="0,0,1,1" />
+                                            </Style>
+                                        </DataGrid.Resources>
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn x:Name="ColLogTime" Header="Saat" Binding="{Binding FormattedTime, Mode=OneWay}" Width="74" />
+                                            <DataGridTextColumn x:Name="ColLogSev" Header="Seviye" Binding="{Binding Severity, Mode=OneWay}" Width="62" />
+                                            <DataGridTextColumn x:Name="ColLogMod" Header="Modül" Binding="{Binding Module, Mode=OneWay}" Width="105" />
+                                            <DataGridTextColumn x:Name="ColLogMsg" Header="Açıklama" Binding="{Binding Message, Mode=OneWay}" Width="*" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </DockPanel>
+                            </Border>
+
+                            <!-- Sol ve Sağ Alt Alan Arasındaki Dikey Ayırıcı (Aşağı Kadar) -->
+                            <GridSplitter Grid.Row="0" Grid.RowSpan="3" Grid.Column="1" Style="{StaticResource VerticalSplitterStyle}" />
+
+                            <!-- SAĞ: YANINDA KATEGORİ AĞACININ OLDUĞU TABSHEET (EN AŞAĞI KADAR UZANIR - RowSpan="3") -->
+                            <Border Grid.Row="0" Grid.RowSpan="3" Grid.Column="2"
+                                    Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}"
+                                    BorderThickness="1" CornerRadius="6" Padding="8">
+                                <DockPanel>
+                                    <TextBlock x:Name="TxtProtocolTabsHeader" DockPanel.Dock="Top"
+                                               Text="Protokol İnceleyici &amp; Kategori Ağacı"
+                                               FontWeight="Bold" FontSize="12.5" Foreground="{DynamicResource TextAccent}" Margin="0,0,0,6" />
+
+                                    <TabControl Background="{DynamicResource BgSubCard}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
+                                        <!-- Sekme 1: Kategori Ağacı -->
+                                        <TabItem x:Name="TabCategoryTree" Header="🌳 Kategori Ağacı">
+                                            <TreeView ItemsSource="{Binding SelectedDevice.ProtocolGroups}"
+                                                      Background="{DynamicResource BgSubCard}" BorderThickness="0" Padding="6">
+                                                <TreeView.ItemContainerStyle>
+                                                    <Style TargetType="TreeViewItem">
+                                                        <Setter Property="IsExpanded" Value="True" />
+                                                        <Setter Property="Foreground" Value="{DynamicResource TextMain}" />
+                                                    </Style>
+                                                </TreeView.ItemContainerStyle>
+                                                <TreeView.Resources>
+                                                    <HierarchicalDataTemplate DataType="{x:Type vm:ProtocolCategoryGroup}" ItemsSource="{Binding Entries}">
+                                                        <TextBlock Text="{Binding CategoryName, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource TextAccent}" Margin="0,2" />
+                                                    </HierarchicalDataTemplate>
+                                                    <DataTemplate DataType="{x:Type vm:ProtocolFindingEntry}">
+                                                        <StackPanel Orientation="Horizontal" Margin="0,1">
+                                                            <TextBlock Text="{Binding Key, Mode=OneWay}" Foreground="{DynamicResource TextMuted}" Width="155" />
+                                                            <TextBlock Text=": " Foreground="{DynamicResource TextMuted}" />
+                                                            <TextBlock Text="{Binding Value, Mode=OneWay}" Foreground="{DynamicResource TextMain}" FontWeight="Medium" />
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </TreeView.Resources>
+                                            </TreeView>
+                                        </TabItem>
+
+                                        <!-- Sekme 2: Ham Veri Tablosu -->
+                                        <TabItem x:Name="TabRawTable" Header="📋 Ham Veri">
+                                            <DataGrid ItemsSource="{Binding SelectedDevice.FlatFindings}" AutoGenerateColumns="False" BorderThickness="0" RowHeight="24">
+                                                <DataGrid.Columns>
+                                                    <DataGridTextColumn x:Name="ColRawProto" Header="Protokol" Binding="{Binding Category, Mode=OneWay}" Width="125" />
+                                                    <DataGridTextColumn x:Name="ColRawKey" Header="Alan" Binding="{Binding Key, Mode=OneWay}" Width="145" />
+                                                    <DataGridTextColumn x:Name="ColRawVal" Header="Değer" Binding="{Binding Value, Mode=OneWay}" Width="*" />
+                                                </DataGrid.Columns>
+                                            </DataGrid>
+                                        </TabItem>
+
+                                        <!-- Sekme 3: PROFIBUS Alt Ağı (SZL / GSD) -->
+                                        <TabItem x:Name="TabProfibus" Header="🔌 PROFIBUS Alt Ağı">
+                                            <DockPanel>
+                                                <Border DockPanel.Dock="Top" Background="{DynamicResource BgCard}" Padding="8,5" BorderBrush="{DynamicResource BorderCard}" BorderThickness="0,0,0,1">
+                                                    <TextBlock x:Name="TxtProfibusHint"
+                                                               Text="Siemens S7 SZL (0x0094/0x0294/0x00B4) üzerinden okunan bağlı PROFIBUS DP istasyonları ve GSD eşleşmeleri:"
+                                                               FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" />
+                                                </Border>
+                                                <DataGrid ItemsSource="{Binding SelectedDevice.ProfibusStations}" AutoGenerateColumns="False" BorderThickness="0" RowHeight="24">
+                                                    <DataGrid.Columns>
+                                                        <DataGridTextColumn x:Name="ColPbMaster" Header="DP#" Binding="{Binding MasterSystemId, Mode=OneWay}" Width="46" />
+                                                        <DataGridTextColumn x:Name="ColPbAddr" Header="Adres" Binding="{Binding StationAddress, Mode=OneWay}" Width="52" />
+                                                        <DataGridTextColumn x:Name="ColPbIdent" Header="Ident_No" Binding="{Binding IdentHex, Mode=OneWay}" Width="74" />
+                                                        <DataGridTextColumn x:Name="ColPbModel" Header="Model (GSD)" Binding="{Binding ModelName, Mode=OneWay}" Width="165" />
+                                                        <DataGridTextColumn x:Name="ColPbStatus" Header="Durum" Binding="{Binding StatusSummary, Mode=OneWay}" Width="*" />
+                                                    </DataGrid.Columns>
+                                                </DataGrid>
+                                            </DockPanel>
+                                        </TabItem>
+                                    </TabControl>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </TabItem>
+
+                <!-- ANA SEKME 2: BİLİNMEYEN IP / PASİF DİNLEME & ETHERNET SÖK-TAK -->
+                <TabItem x:Name="TabUnknownIpPassive" Header="🔌 Bilinmeyen IP / Pasif Dinleme &amp; Sök-Tak">
+                    <Grid Margin="0,4,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" MinHeight="180" />
+                            <RowDefinition Height="6" />
+                            <RowDefinition Height="155" MinHeight="95" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Üst Kontrol & Sök-Tak Rehber Kartı -->
+                        <Border Grid.Row="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}"
+                                BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="0,0,0,6">
+                            <StackPanel>
+                                <!-- Başlık + Link Durumu + Sayaçlar -->
+                                <DockPanel Margin="0,0,0,7">
+                                    <TextBlock x:Name="TxtPassiveHeader" DockPanel.Dock="Left"
+                                               Text="Bilinmeyen IP / Farklı Alt Ağ Keşfi — Pasif Dinleme &amp; Ethernet Sök-Tak"
+                                               FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TextAccent}" VerticalAlignment="Center" />
+
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <Border Background="{DynamicResource BgSubCard}" BorderBrush="{DynamicResource BorderCard}"
+                                                BorderThickness="1" CornerRadius="4" Padding="8,3" Margin="0,0,6,0">
+                                            <TextBlock Text="{Binding AdapterLinkBadgeText, Mode=OneWay}" FontSize="11.5" FontWeight="SemiBold" />
+                                        </Border>
+                                        <Border Background="{DynamicResource BgSubCard}" BorderBrush="{DynamicResource BorderCard}"
+                                                BorderThickness="1" CornerRadius="4" Padding="8,3" Margin="0,0,6,0">
+                                            <TextBlock FontSize="11.5">
+                                                <Run x:Name="RunPassivePktLbl" Text="Paket: " Foreground="{DynamicResource TextMuted}" />
+                                                <Run Text="{Binding PassiveTotalPackets, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource TextAccent}" />
+                                            </TextBlock>
+                                        </Border>
+                                        <Border Background="{DynamicResource BgSubCard}" BorderBrush="{DynamicResource BorderCard}"
+                                                BorderThickness="1" CornerRadius="4" Padding="8,3" Margin="0,0,6,0">
+                                            <TextBlock FontSize="11.5">
+                                                <Run x:Name="RunPassiveDiffLbl" Text="Farklı Alt Ağ: " Foreground="{DynamicResource TextMuted}" />
+                                                <Run Text="{Binding PassiveDifferentSubnetCount, Mode=OneWay}" FontWeight="Bold" Foreground="#F59E0B" />
+                                            </TextBlock>
+                                        </Border>
+                                        <Border Background="{DynamicResource BgSubCard}" BorderBrush="{DynamicResource BorderCard}"
+                                                BorderThickness="1" CornerRadius="4" Padding="8,3">
+                                            <TextBlock FontSize="11.5">
+                                                <Run x:Name="RunPassiveSwapLbl" Text="Sök-Tak: " Foreground="{DynamicResource TextMuted}" />
+                                                <Run Text="{Binding PassiveCableSwapMatches, Mode=OneWay}" FontWeight="Bold" Foreground="#22C55E" />
+                                            </TextBlock>
+                                        </Border>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <!-- Aksiyon Butonları -->
+                                <WrapPanel Margin="0,0,0,7">
+                                    <Button x:Name="BtnPassiveStart" Content="👂 Pasif Dinlemeyi Başlat"
+                                            Command="{Binding StartPassiveListenCommand}"
+                                            Style="{StaticResource PrimaryButton}" Height="29" Margin="0,0,6,4"
+                                            ToolTip="Seçili ağ kartını Npcap Promiscuous modda açar; PC'den farklı IP grubundaki tüm paketleri salt-okunur dinler." />
+                                    <Button x:Name="BtnPassiveStop" Content="■ Durdur"
+                                            Command="{Binding StopPassiveListenCommand}"
+                                            Style="{StaticResource DangerButton}" Height="29" Margin="0,0,6,4" />
+                                    <Button x:Name="BtnCableSwapArm" Content="🔌 Sök-Tak Modu (Referans Al)"
+                                            Command="{Binding ArmCableSwapCommand}"
+                                            Style="{StaticResource SuccessButton}" Height="29" Margin="0,0,6,4"
+                                            ToolTip="Mevcut cihazları referans alır. Ardından hedefin Ethernet kablosunu söküp taktığınızda gönderdiği ARP Probe / Gratuitous ARP / DHCP / DCP paketini anında vurgular." />
+                                    <Button x:Name="BtnSubnetProbe" Content="📡 Alt Ağ Bağımsız Dürt (L2/Broadcast)"
+                                            Command="{Binding SendSubnetIndependentProbeCommand}"
+                                            Style="{StaticResource SecondaryButton}" Height="29" Margin="0,0,6,4"
+                                            ToolTip="PC IP'sinden bağımsız %100 salt-okunur PROFINET DCP (0x8892) ve 255.255.255.255 UDP broadcast (EtherNet/IP, ADS, CODESYS) sorgusu gönderir." />
+                                    <Button x:Name="BtnPassiveImport" Content="➕ Seçilenleri Envantere Aktar"
+                                            Command="{Binding ImportPassiveToInventoryCommand}"
+                                            Style="{StaticResource SecondaryButton}" Height="29" Margin="0,0,6,4"
+                                            ToolTip="Yalnızca 'Aktar' kutusu işaretli cihazları ana envanter tablosuna (CSV/JSON/PDF ihracı için) aktarır." />
+                                    <Button x:Name="BtnPassiveClear" Content="🧹 Temizle"
+                                            Command="{Binding ClearPassiveListCommand}"
+                                            Style="{StaticResource SecondaryButton}" Height="29" Margin="0,0,0,4" />
+                                </WrapPanel>
+
+                                <!-- Sök-Tak & Durum Rehber Şeridi -->
+                                <Border Background="{DynamicResource BgSubCard}" BorderBrush="{DynamicResource BorderCard}"
+                                        BorderThickness="1" CornerRadius="4" Padding="9,6">
+                                    <TextBlock Text="{Binding CableSwapGuideText, Mode=OneWay}"
+                                               FontSize="11.5" Foreground="{DynamicResource TextMain}" TextWrapping="Wrap" />
+                                </Border>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Orta: Pasif & Sök-Tak İle Tespit Edilen Cihazlar Tablosu -->
+                        <Border Grid.Row="1" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}"
+                                BorderThickness="1" CornerRadius="6" Padding="8">
+                            <DockPanel>
+                                <TextBlock x:Name="TxtPassiveDevicesHeader" DockPanel.Dock="Top"
+                                           Text="Yakalanan Cihazlar (Farklı Alt Ağ &amp; Sök-Tak Eşleşmeleri Üstte Vurgulanır)"
+                                           FontWeight="Bold" FontSize="12.5" Foreground="{DynamicResource TextAccent}" Margin="0,0,0,6" />
+
+                                <DataGrid x:Name="DgPassiveDevices"
+                                          ItemsSource="{Binding PassiveDevices}"
+                                          AutoGenerateColumns="False"
+                                          RowHeight="26"
+                                          ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                    <DataGrid.RowStyle>
+                                        <Style TargetType="DataGridRow">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsDifferentSubnet, Mode=OneWay}" Value="True">
+                                                    <Setter Property="Background" Value="#26D97706" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsCableSwapMatch, Mode=OneWay}" Value="True">
+                                                    <Setter Property="Background" Value="#3316A34A" />
+                                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsMonitoringStopped, Mode=OneWay}" Value="True">
+                                                    <Setter Property="Background" Value="{DynamicResource BgSubCard}" />
+                                                    <Setter Property="Opacity" Value="0.52" />
+                                                    <Setter Property="FontStyle" Value="Italic" />
+                                                    <Setter Property="FontWeight" Value="Normal" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </DataGrid.RowStyle>
+                                    <DataGrid.Columns>
+                                        <DataGridTemplateColumn x:Name="ColPasSelectImport" Width="64" CanUserResize="False">
+                                            <DataGridTemplateColumn.Header>
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <CheckBox IsChecked="{Binding DataContext.SelectAllPassiveForImport, RelativeSource={RelativeSource AncestorType=Window}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                              Margin="0,0,4,0" VerticalAlignment="Center"
+                                                              ToolTip="Tüm satırları ana envantere aktarmak için seç / kaldır" />
+                                                    <TextBlock x:Name="TxtColPasSelectImport" Text="Aktar" VerticalAlignment="Center"
+                                                               Foreground="{DynamicResource DgHeaderFg}" />
+                                                </StackPanel>
+                                            </DataGridTemplateColumn.Header>
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <CheckBox IsChecked="{Binding IsSelectedForImport, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                              HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0"
+                                                              ToolTip="Ana envantere aktarmak için işaretle" />
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTemplateColumn x:Name="ColPasStopMonitor" Header="İzleme Durdur" Width="96" CanUserResize="False">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <CheckBox IsChecked="{Binding IsMonitoringStopped, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                              HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0"
+                                                              ToolTip="İşaretlendiğinde bu cihaz/IP'nin izlenmesi durdurulur ve satır en alta taşınır; işaret kaldırıldığında izleme devam eder." />
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn x:Name="ColPasStatus" Header="Durum" Binding="{Binding StatusBadge, Mode=OneWay}" Width="165" />
+                                        <DataGridTextColumn x:Name="ColPasIp" Header="Tespit Edilen IP" Binding="{Binding DetectedIp, Mode=OneWay}" Width="120" />
+                                        <DataGridTextColumn x:Name="ColPasSubnet" Header="Alt Ağ Durumu" Binding="{Binding SubnetStatus, Mode=OneWay}" Width="245" />
+                                        <DataGridTextColumn x:Name="ColPasMac" Header="MAC Adresi" Binding="{Binding MacAddress, Mode=OneWay}" Width="130" />
+                                        <DataGridTextColumn x:Name="ColPasVendor" Header="OUI Üretici" Binding="{Binding OuiVendor, Mode=OneWay}" Width="165" />
+                                        <DataGridTextColumn x:Name="ColPasHost" Header="İstasyon / Host" Binding="{Binding StationOrHostName, Mode=OneWay}" Width="125" />
+                                        <DataGridTextColumn x:Name="ColPasProto" Header="Yakalanan Protokoller" Binding="{Binding ProtocolsText, Mode=OneWay}" Width="165" />
+                                        <DataGridTextColumn x:Name="ColPasVlan" Header="VLAN" Binding="{Binding VlanText, Mode=OneWay}" Width="66" />
+                                        <DataGridTextColumn x:Name="ColPasCount" Header="Paket" Binding="{Binding PacketCount, Mode=OneWay}" Width="56" />
+                                        <DataGridTextColumn x:Name="ColPasTime" Header="Son Görülme" Binding="{Binding LastSeenTime, Mode=OneWay}" Width="82" />
+                                        <DataGridTextColumn x:Name="ColPasSummary" Header="Son Paket Özeti" Binding="{Binding LastPacketSummary, Mode=OneWay}" Width="*" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                        </Border>
+
+                        <GridSplitter Grid.Row="2" Style="{StaticResource HorizontalSplitterStyle}" />
+
+                        <!-- Alt: Canlı Paket & Link-UP/DOWN Akışı -->
+                        <Border Grid.Row="3" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}"
+                                BorderThickness="1" CornerRadius="6" Padding="8,6">
+                            <DockPanel>
+                                <TextBlock x:Name="TxtPassiveEventsHeader" DockPanel.Dock="Top"
+                                           Text="Canlı Paket &amp; Link UP/DOWN Olay Akışı (ARP Probe, Gratuitous ARP, DHCP, PROFINET DCP Hello, LLDP)"
+                                           FontWeight="SemiBold" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4" />
+
+                                <DataGrid ItemsSource="{Binding PassivePacketEvents}" AutoGenerateColumns="False" RowHeight="21" FontSize="11">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn x:Name="ColEvtTime" Header="Saat" Binding="{Binding Time, Mode=OneWay}" Width="86" />
+                                        <DataGridTextColumn x:Name="ColEvtType" Header="Olay / Protokol" Binding="{Binding EventType, Mode=OneWay}" Width="155" />
+                                        <DataGridTextColumn x:Name="ColEvtMac" Header="Kaynak MAC" Binding="{Binding SourceMac, Mode=OneWay}" Width="130" />
+                                        <DataGridTextColumn x:Name="ColEvtIp" Header="Tespit Edilen IP" Binding="{Binding DetectedIp, Mode=OneWay}" Width="118" />
+                                        <DataGridTextColumn x:Name="ColEvtDetail" Header="Paket / Olay Detayı" Binding="{Binding Details, Mode=OneWay}" Width="*" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </TabItem>
+            </TabControl>
+        </Grid>
+    </DockPanel>
+</Window>

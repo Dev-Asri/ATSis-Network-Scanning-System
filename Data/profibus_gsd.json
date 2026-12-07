@@ -1,0 +1,31 @@
+{
+  "metadata": {
+    "description": "Çevrimdışı PROFIBUS DP/PA GSD Ident_Number Eşleştirme Sözlüğü (EN 50170 / PI Standard)"
+  },
+  "slaves": [
+    { "identHex": "0x80E0", "vendor": "Siemens AG", "model": "SIMATIC ET 200S IM 151-1 Basic/Standard DP", "category": "RemoteIO" },
+    { "identHex": "0x806A", "vendor": "Siemens AG", "model": "SIMATIC ET 200M IM 153-1 DP", "category": "RemoteIO" },
+    { "identHex": "0x801D", "vendor": "Siemens AG", "model": "SIMATIC ET 200M IM 153-2 HF DP", "category": "RemoteIO" },
+    { "identHex": "0x81AA", "vendor": "Siemens AG", "model": "SIMATIC ET 200SP IM 155-6 DP HF", "category": "RemoteIO" },
+    { "identHex": "0x813F", "vendor": "Siemens AG", "model": "SINAMICS G120 CU240S/E DP Drive", "category": "Drive" },
+    { "identHex": "0x80F4", "vendor": "Siemens AG", "model": "MICROMASTER 420/440 PROFIBUS CB", "category": "Drive" },
+    { "identHex": "0x8155", "vendor": "Siemens AG", "model": "SINAMICS S120 CU320-2 DP", "category": "Drive" },
+    { "identHex": "0x80C1", "vendor": "Siemens AG", "model": "SIMATIC DP/PA Coupler / Link", "category": "Gateway" },
+    { "identHex": "0x04A9", "vendor": "WAGO GmbH & Co. KG", "model": "WAGO 750-333 PROFIBUS DP Fieldbus Coupler", "category": "RemoteIO" },
+    { "identHex": "0x0B72", "vendor": "WAGO GmbH & Co. KG", "model": "WAGO 750-343 PROFIBUS DP Coupler", "category": "RemoteIO" },
+    { "identHex": "0x059E", "vendor": "Festo SE & Co. KG", "model": "Festo CPX-FB13 PROFIBUS DP Valve Terminal", "category": "Drive" },
+    { "identHex": "0x091F", "vendor": "Beckhoff Automation GmbH", "model": "Beckhoff EL6731 / BK3120 PROFIBUS Slave", "category": "RemoteIO" },
+    { "identHex": "0x0641", "vendor": "Phoenix Contact GmbH & Co. KG", "model": "Phoenix Contact IL PB BK DI8 DO4-PAC", "category": "RemoteIO" },
+    { "identHex": "0x0B44", "vendor": "Balluff GmbH", "model": "Balluff BNI PBS IO-Link / PROFIBUS Module", "category": "RemoteIO" },
+    { "identHex": "0x082D", "vendor": "Pilz GmbH & Co. KG", "model": "Pilz PNOZmulti mc3p PROFIBUS DP", "category": "Safety" },
+    { "identHex": "0x076D", "vendor": "SICK AG", "model": "SICK CLV / DME PROFIBUS Sensor", "category": "Sensor" },
+    { "identHex": "0x0A12", "vendor": "Weidmüller Interface GmbH & Co. KG", "model": "Weidmüller u-remote UR20-FBC-PB-DP", "category": "RemoteIO" },
+    { "identHex": "0x040E", "vendor": "Schneider Electric", "model": "Altivar VW3-A3-307 PROFIBUS DP Drive", "category": "Drive" },
+    { "identHex": "0x089A", "vendor": "Omron Corporation", "model": "Omron CJ1W-PRT21 PROFIBUS Slave Unit", "category": "PLC" },
+    { "identHex": "0x09D4", "vendor": "Delta Electronics, Inc.", "model": "Delta CMC-PD01 VFD PROFIBUS Card", "category": "Drive" },
+    { "identHex": "0x0D14", "vendor": "Moxa Inc.", "model": "Moxa MGate 4101-MB-PBS Modbus-to-PROFIBUS Gateway", "category": "Gateway" },
+    { "identHex": "0x0C31", "vendor": "ABB Automation", "model": "ABB FPBA-01 / RPBA-01 PROFIBUS DP Adapter", "category": "Drive" },
+    { "identHex": "0x095E", "vendor": "Danfoss Drives A/S", "model": "Danfoss VLT MCA 101 PROFIBUS DP", "category": "Drive" },
+    { "identHex": "0x0610", "vendor": "HMS Industrial Networks (Anybus)", "model": "Anybus-S / X-gateway PROFIBUS DP Slave", "category": "Gateway" }
+  ]
+}

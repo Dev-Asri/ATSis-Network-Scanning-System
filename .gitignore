@@ -1,0 +1,26 @@
+# .NET / Visual Studio / Rider
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.suo
+*.cache
+*.log
+crash.log
+selftest.txt
+
+# Runtime user preferences & generated exports
+selected_theme.txt
+selected_language.txt
+selected_topmost.txt
+OT_Cihaz_Envanteri_*.csv
+OT_Cihaz_Envanteri_*.json
+OT_Cihaz_Envanteri_*.pdf
+OT_Tarama_Ozeti_*.txt
+
+# OS & local scratch artifacts
+Thumbs.db
+Desktop.ini
+.DS_Store
+Yeni Metin Belgesi.txt

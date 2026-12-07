@@ -1,0 +1,40 @@
+{
+  "metadata": {
+    "description": "Çevrimdışı ODVA EtherNet/IP (CIP) Vendor ID ve Device Type Sözlüğü"
+  },
+  "vendors": [
+    { "id": 1, "name": "Rockwell Automation / Allen-Bradley" },
+    { "id": 44, "name": "Banner Engineering Corp." },
+    { "id": 48, "name": "Turck Inc." },
+    { "id": 50, "name": "Real Time Automation (RTA)" },
+    { "id": 90, "name": "HMS Industrial Networks (Anybus)" },
+    { "id": 131, "name": "Omron Corporation" },
+    { "id": 243, "name": "Schneider Electric" },
+    { "id": 265, "name": "Festo SE & Co. KG" },
+    { "id": 283, "name": "WAGO GmbH & Co. KG" },
+    { "id": 301, "name": "Balluff GmbH" },
+    { "id": 344, "name": "SICK AG" },
+    { "id": 356, "name": "Pilz GmbH & Co. KG" },
+    { "id": 477, "name": "Delta Electronics, Inc." },
+    { "id": 552, "name": "Siemens AG" },
+    { "id": 562, "name": "Phoenix Contact GmbH & Co. KG" },
+    { "id": 580, "name": "Cisco Systems, Inc." },
+    { "id": 622, "name": "Moxa Inc." },
+    { "id": 652, "name": "Weidmüller Interface GmbH & Co. KG" },
+    { "id": 734, "name": "Hirschmann Automation and Control" },
+    { "id": 775, "name": "Beckhoff Automation GmbH" }
+  ],
+  "deviceTypes": [
+    { "code": 0, "name": "Generic Device", "category": "Unknown" },
+    { "code": 2, "name": "AC Drive", "category": "Drive" },
+    { "code": 7, "name": "General Purpose Discrete I/O", "category": "RemoteIO" },
+    { "code": 12, "name": "Communications Adapter", "category": "RemoteIO" },
+    { "code": 14, "name": "Programmable Logic Controller (PLC)", "category": "PLC" },
+    { "code": 16, "name": "Position / Motion Controller", "category": "Drive" },
+    { "code": 19, "name": "DC Drive", "category": "Drive" },
+    { "code": 24, "name": "Human-Machine Interface (HMI)", "category": "HMI" },
+    { "code": 37, "name": "CIP Motion Drive", "category": "Drive" },
+    { "code": 43, "name": "Safety Discrete I/O / Controller", "category": "Safety" },
+    { "code": 44, "name": "Managed Ethernet Switch", "category": "Switch" }
+  ]
+}

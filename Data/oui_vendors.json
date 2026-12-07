@@ -1,0 +1,107 @@
+{
+  "metadata": {
+    "description": "Çevrimdışı IEEE MAC OUI (İlk 3 Bayt) Endüstriyel OT ve BT Üretici Sözlüğü",
+    "format": "XX:XX:XX -> Vendor & DefaultCategoryHint"
+  },
+  "entries": [
+    { "oui": "00:01:E3", "vendor": "Siemens AG", "categoryHint": "PLC" },
+    { "oui": "00:0B:A3", "vendor": "Siemens AG", "categoryHint": "PLC" },
+    { "oui": "00:0E:8C", "vendor": "Siemens AG", "categoryHint": "PLC" },
+    { "oui": "00:1B:1B", "vendor": "Siemens AG", "categoryHint": "PLC" },
+    { "oui": "00:1C:06", "vendor": "Siemens Numerical Control / SIMATIC", "categoryHint": "PLC" },
+    { "oui": "00:1F:F8", "vendor": "Siemens AG", "categoryHint": "PLC" },
+    { "oui": "08:00:06", "vendor": "Siemens AG", "categoryHint": "PLC" },
+    { "oui": "10:DF:FC", "vendor": "Siemens AG", "categoryHint": "PLC" },
+    { "oui": "20:87:56", "vendor": "Siemens AG", "categoryHint": "PLC" },
+    { "oui": "28:63:36", "vendor": "Siemens AG", "categoryHint": "PLC" },
+    { "oui": "30:2F:1E", "vendor": "Siemens Industrial Automation", "categoryHint": "PLC" },
+    { "oui": "38:4B:24", "vendor": "Siemens AG", "categoryHint": "PLC" },
+    { "oui": "AC:64:17", "vendor": "Siemens AG", "categoryHint": "PLC" },
+    { "oui": "D4:F5:27", "vendor": "Siemens AG", "categoryHint": "PLC" },
+    { "oui": "E0:DC:A0", "vendor": "Siemens AG", "categoryHint": "PLC" },
+
+    { "oui": "00:1E:3B", "vendor": "Delta Electronics", "categoryHint": "Drive" },
+    { "oui": "C0:FF:D4", "vendor": "Delta Electronics", "categoryHint": "PLC" },
+    { "oui": "00:18:23", "vendor": "Delta Electronics", "categoryHint": "Drive" },
+    { "oui": "7C:AD:74", "vendor": "Delta Electronics", "categoryHint": "PLC" },
+
+    { "oui": "00:00:54", "vendor": "Schneider Electric (Modicon)", "categoryHint": "PLC" },
+    { "oui": "00:80:F4", "vendor": "Schneider Electric (Telemecanique)", "categoryHint": "PLC" },
+    { "oui": "00:C0:5B", "vendor": "Schneider Electric", "categoryHint": "PLC" },
+    { "oui": "00:23:CA", "vendor": "Schneider Electric", "categoryHint": "PLC" },
+    { "oui": "AC:E2:D3", "vendor": "Schneider Electric", "categoryHint": "PLC" },
+
+    { "oui": "00:00:0A", "vendor": "Omron Corporation", "categoryHint": "PLC" },
+    { "oui": "00:20:F6", "vendor": "Omron Corporation", "categoryHint": "PLC" },
+    { "oui": "3C:F7:D1", "vendor": "Omron Corporation", "categoryHint": "PLC" },
+
+    { "oui": "00:00:BC", "vendor": "Rockwell Automation (Allen-Bradley)", "categoryHint": "PLC" },
+    { "oui": "00:1D:9C", "vendor": "Rockwell Automation (Allen-Bradley)", "categoryHint": "PLC" },
+    { "oui": "08:61:95", "vendor": "Rockwell Automation", "categoryHint": "PLC" },
+    { "oui": "5C:21:67", "vendor": "Rockwell Automation", "categoryHint": "PLC" },
+    { "oui": "5C:88:16", "vendor": "Rockwell Automation", "categoryHint": "PLC" },
+    { "oui": "68:C8:EB", "vendor": "Rockwell Automation", "categoryHint": "PLC" },
+    { "oui": "BC:F4:99", "vendor": "Rockwell Automation", "categoryHint": "PLC" },
+    { "oui": "E4:8E:BB", "vendor": "Rockwell Automation", "categoryHint": "PLC" },
+    { "oui": "E4:90:69", "vendor": "Rockwell Automation", "categoryHint": "PLC" },
+    { "oui": "F4:54:33", "vendor": "Rockwell Automation", "categoryHint": "PLC" },
+
+    { "oui": "00:01:05", "vendor": "Beckhoff Automation GmbH", "categoryHint": "PLC" },
+    { "oui": "B8:76:3F", "vendor": "Beckhoff Automation GmbH", "categoryHint": "PLC" },
+
+    { "oui": "00:A0:45", "vendor": "Phoenix Contact GmbH & Co. KG", "categoryHint": "PLC" },
+    { "oui": "00:04:1C", "vendor": "Phoenix Contact GmbH & Co. KG", "categoryHint": "Switch" },
+    { "oui": "CF:F4:46", "vendor": "Phoenix Contact GmbH & Co. KG", "categoryHint": "RemoteIO" },
+    { "oui": "A8:74:1D", "vendor": "Phoenix Contact GmbH & Co. KG", "categoryHint": "PLC" },
+
+    { "oui": "00:30:DE", "vendor": "WAGO GmbH & Co. KG", "categoryHint": "PLC" },
+
+    { "oui": "00:19:31", "vendor": "Balluff GmbH", "categoryHint": "RemoteIO" },
+
+    { "oui": "00:02:48", "vendor": "Pilz GmbH & Co. KG", "categoryHint": "Safety" },
+
+    { "oui": "00:0E:F0", "vendor": "Festo SE & Co. KG", "categoryHint": "Drive" },
+
+    { "oui": "00:06:77", "vendor": "SICK AG", "categoryHint": "Sensor" },
+
+    { "oui": "00:90:E8", "vendor": "Moxa Inc.", "categoryHint": "Switch" },
+    { "oui": "50:0B:88", "vendor": "Moxa Inc.", "categoryHint": "Gateway" },
+
+    { "oui": "00:80:63", "vendor": "Hirschmann Automation and Control (Belden)", "categoryHint": "Switch" },
+    { "oui": "64:60:38", "vendor": "Hirschmann Automation and Control", "categoryHint": "Switch" },
+    { "oui": "EC:E5:55", "vendor": "Hirschmann Automation and Control", "categoryHint": "Switch" },
+    { "oui": "A0:B0:86", "vendor": "Hirschmann Automation and Control", "categoryHint": "Switch" },
+
+    { "oui": "00:00:0C", "vendor": "Cisco Systems, Inc.", "categoryHint": "Switch" },
+    { "oui": "00:1C:0F", "vendor": "Cisco Systems, Inc.", "categoryHint": "Switch" },
+    { "oui": "00:1E:BD", "vendor": "Cisco Systems, Inc.", "categoryHint": "Switch" },
+    { "oui": "00:25:45", "vendor": "Cisco Systems, Inc.", "categoryHint": "Switch" },
+    { "oui": "58:AC:78", "vendor": "Cisco Systems, Inc.", "categoryHint": "Switch" },
+    { "oui": "70:EA:1A", "vendor": "Cisco Systems, Inc.", "categoryHint": "Switch" },
+    { "oui": "F8:72:EA", "vendor": "Cisco Systems, Inc.", "categoryHint": "Switch" },
+
+    { "oui": "00:12:AF", "vendor": "Weidmüller Interface GmbH & Co. KG", "categoryHint": "RemoteIO" },
+
+    { "oui": "00:30:11", "vendor": "HMS Industrial Networks (Anybus)", "categoryHint": "Gateway" },
+    { "oui": "00:21:60", "vendor": "ABB Automation", "categoryHint": "Drive" },
+    { "oui": "00:24:59", "vendor": "ABB Oy Drives", "categoryHint": "Drive" },
+    { "oui": "00:07:4B", "vendor": "Turck GmbH & Co. KG", "categoryHint": "RemoteIO" },
+    { "oui": "00:0B:FA", "vendor": "Pepperl+Fuchs SE", "categoryHint": "Sensor" },
+    { "oui": "00:40:AD", "vendor": "Mitsubishi Electric Corporation", "categoryHint": "PLC" },
+    { "oui": "00:0C:E7", "vendor": "Advantech Co., Ltd.", "categoryHint": "Gateway" },
+    { "oui": "00:07:7C", "vendor": "Westermo Network Technologies", "categoryHint": "Switch" },
+    { "oui": "00:60:65", "vendor": "B&R Industrial Automation", "categoryHint": "PLC" },
+    { "oui": "00:E0:E4", "vendor": "FANUC Corporation", "categoryHint": "PLC" },
+    { "oui": "00:0F:E2", "vendor": "H3C / HP Networking", "categoryHint": "Switch" },
+    { "oui": "00:50:56", "vendor": "VMware, Inc.", "categoryHint": "PC" },
+    { "oui": "00:0C:29", "vendor": "VMware, Inc.", "categoryHint": "PC" },
+    { "oui": "00:15:5D", "vendor": "Microsoft Corporation (Hyper-V)", "categoryHint": "PC" },
+    { "oui": "08:00:27", "vendor": "Oracle VirtualBox", "categoryHint": "PC" },
+    { "oui": "00:E0:4C", "vendor": "Realtek Semiconductor Corp.", "categoryHint": "PC" },
+    { "oui": "D8:BB:C1", "vendor": "Micro-Star International (MSI)", "categoryHint": "PC" },
+    { "oui": "3C:7C:3F", "vendor": "ASUSTek Computer Inc.", "categoryHint": "PC" },
+    { "oui": "F8:75:A4", "vendor": "LCFC / Lenovo", "categoryHint": "PC" },
+    { "oui": "00:1B:21", "vendor": "Intel Corporate", "categoryHint": "PC" },
+    { "oui": "A4:BB:6D", "vendor": "Dell Inc.", "categoryHint": "PC" }
+  ]
+}

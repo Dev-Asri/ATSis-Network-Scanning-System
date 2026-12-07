@@ -12,6 +12,8 @@
 
 **Developer & Contact:** Asri Akdeniz — `asriakdeniz@gmail.com` • [www.asriakdeniz.com](https://www.asriakdeniz.com)
 
+![ATSis Network Scanning System — Main Inventory & Passive Cable-Swap Tabs](atsis%20ag%20tarama%20sistemi.jpg)
+
 ---
 
 ## Download Compiled Binary (Ready to Run)

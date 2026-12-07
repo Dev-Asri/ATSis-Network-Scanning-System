@@ -12,6 +12,8 @@
 
 **Geliştirici & İletişim:** Asri Akdeniz — `asriakdeniz@gmail.com` • [www.asriakdeniz.com](https://www.asriakdeniz.com)
 
+![ATSis Ağ Tarama Sistemi — Ana Envanter ve Pasif Dinleme & Sök-Tak Sekmeleri](atsis%20ag%20tarama%20sistemi.jpg)
+
 ---
 
 ## Derlenmiş Hazır Sürümü İndir (Kurulumsuz Çalıştır)

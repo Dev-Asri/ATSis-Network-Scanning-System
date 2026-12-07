@@ -16,12 +16,12 @@
 
 ---
 
-## Derlenmiş Hazır Sürümü İndir (Kurulumsuz Çalıştır)
+## Portable (Kurulumsuz) Hazır Sürümü İndir
 
-Hazır derlenmiş Windows x64 sürümünü **[GitHub Releases](https://github.com/Dev-Asri/ATSis-Network-Scanning-System/releases/latest)** sayfasından tek tıkla indirebilirsiniz:
-1. **`ATSis-Network-Scanning-System-v1.0.0-win-x64.zip`** arşivini istediğiniz klasöre çıkarın.
-2. Bilgisayarınızda **.NET 8 Desktop Runtime (x64)** yüklü olduğundan emin olun (Layer 2 PROFINET DCP, LLDP ve Pasif Sök-Tak özellikleri için **[Npcap](https://npcap.com/)** önerilir).
-3. **`ATSisNetworkScanningSystem.exe`** dosyasını çalıştırın (tam Layer 2 yetenekleri için Yönetici olarak çalıştırın; Npcap veya Yönetici yetkisi yoksa uygulama otomatik olarak Layer 3 modunda güvenle açılır).
+**Self-Contained Portable** (`.NET 8` kurulumu gerektirmeyen, USB bellekten bile doğrudan çalışan) Windows x64 paketini **[GitHub Releases](https://github.com/Dev-Asri/ATSis-Network-Scanning-System/releases/latest)** sayfasından indirin:
+1. **`ATSis-Network-Scanning-System-v1.0.0-win-x64-Portable.zip`** arşivini istediğiniz klasöre veya USB belleğe çıkarın (`ATSisNetworkScanningSystem.exe` + `Data/`).
+2. *(İsteğe Bağlı)* Katman 2 PROFINET DCP, LLDP ve Pasif Sök-Tak özellikleri için **[Npcap](https://npcap.com/)** kurabilirsiniz.
+3. **`ATSisNetworkScanningSystem.exe`** dosyasını çalıştırın (tam Katman 2 erişimi için Yönetici olarak çalıştırın; Npcap veya Yönetici yetkisi yoksa otomatik olarak Layer 3 modunda güvenle açılır).
 
 ---
 

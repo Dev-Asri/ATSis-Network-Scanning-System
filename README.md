@@ -16,11 +16,11 @@
 
 ---
 
-## Download Compiled Binary (Ready to Run)
+## Download Portable Compiled Binary (No Installation Required)
 
-Download the pre-compiled Windows x64 package from **[GitHub Releases](https://github.com/Dev-Asri/ATSis-Network-Scanning-System/releases/latest)**:
-1. Extract **`ATSis-Network-Scanning-System-v1.0.0-win-x64.zip`** to any folder.
-2. Ensure **.NET 8 Desktop Runtime (x64)** is installed (and optionally **[Npcap](https://npcap.com/)** for Layer 2 PROFINET DCP, LLDP & Passive Cable-Swap features).
+Download the **Self-Contained Portable** Windows x64 package from **[GitHub Releases](https://github.com/Dev-Asri/ATSis-Network-Scanning-System/releases/latest)** (no `.NET 8 Runtime` installation needed — runs directly from any folder or USB drive):
+1. Extract **`ATSis-Network-Scanning-System-v1.0.0-win-x64-Portable.zip`** to any folder or USB stick (`ATSisNetworkScanningSystem.exe` + `Data/`).
+2. *(Optional)* Install **[Npcap](https://npcap.com/)** for full Layer 2 PROFINET DCP, LLDP & Passive Cable-Swap features.
 3. Run **`ATSisNetworkScanningSystem.exe`** (Run as Administrator for full Layer 2 access; runs safely in Layer 3 fallback mode without Admin/Npcap).
 
 ---

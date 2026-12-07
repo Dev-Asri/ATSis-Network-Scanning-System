@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
-using OtNetworkDiscovery.Core.Models;
+using ATSisNetworkScanningSystem.Core.Models;
 
-namespace OtNetworkDiscovery.Core.Fingerprinting;
+namespace ATSisNetworkScanningSystem.Core.Fingerprinting;
 
 /// <summary>
 /// Sınıflandırma, üretici filtreleme, placeholder temizliği ve kategori eşleştirmesi için

@@ -1,9 +1,9 @@
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
-using OtNetworkDiscovery.Core.Models;
+using ATSisNetworkScanningSystem.Core.Models;
 using SharpPcap;
 
-namespace OtNetworkDiscovery.Core.Services;
+namespace ATSisNetworkScanningSystem.Core.Services;
 
 public sealed class NetworkInterfaceService
 {

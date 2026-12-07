@@ -1,6 +1,6 @@
-using OtNetworkDiscovery.Core.Services;
+using ATSisNetworkScanningSystem.Core.Services;
 
-namespace OtNetworkDiscovery.Core.Models;
+namespace ATSisNetworkScanningSystem.Core.Models;
 
 public sealed class ScanConfig
 {

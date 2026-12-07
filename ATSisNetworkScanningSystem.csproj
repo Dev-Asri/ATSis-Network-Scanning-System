@@ -9,9 +9,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <AssemblyName>OtNetworkDiscovery</AssemblyName>
-    <RootNamespace>OtNetworkDiscovery</RootNamespace>
-    <Title>ATSis Ağ Tarama Sistemi</Title>
+    <AssemblyName>ATSisNetworkScanningSystem</AssemblyName>
+    <RootNamespace>ATSisNetworkScanningSystem</RootNamespace>
+    <Title>ATSis Network Scanning System</Title>
     <Product>ATSis Network Scanning System</Product>
     <Authors>Asri Akdeniz (asriakdeniz@gmail.com)</Authors>
     <Company>www.asriakdeniz.com</Company>

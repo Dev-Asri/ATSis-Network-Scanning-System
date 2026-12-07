@@ -2,15 +2,15 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Data;
-using OtNetworkDiscovery.Core.Fingerprinting;
-using OtNetworkDiscovery.Core.Interfaces;
-using OtNetworkDiscovery.Core.Models;
-using OtNetworkDiscovery.Core.Services;
-using OtNetworkDiscovery.Probes.Active;
-using OtNetworkDiscovery.Probes.Fieldbus;
-using OtNetworkDiscovery.Probes.Layer2;
+using ATSisNetworkScanningSystem.Core.Fingerprinting;
+using ATSisNetworkScanningSystem.Core.Interfaces;
+using ATSisNetworkScanningSystem.Core.Models;
+using ATSisNetworkScanningSystem.Core.Services;
+using ATSisNetworkScanningSystem.Probes.Active;
+using ATSisNetworkScanningSystem.Probes.Fieldbus;
+using ATSisNetworkScanningSystem.Probes.Layer2;
 
-namespace OtNetworkDiscovery.UI.ViewModels;
+namespace ATSisNetworkScanningSystem.UI.ViewModels;
 
 public sealed class MainViewModel : ObservableObject
 {

@@ -1,13 +1,13 @@
 using System.Collections.Concurrent;
 using System.Text;
-using OtNetworkDiscovery.Core.Fingerprinting;
-using OtNetworkDiscovery.Core.Interfaces;
-using OtNetworkDiscovery.Core.Models;
-using OtNetworkDiscovery.Core.Services;
-using OtNetworkDiscovery.Probes.Active;
+using ATSisNetworkScanningSystem.Core.Fingerprinting;
+using ATSisNetworkScanningSystem.Core.Interfaces;
+using ATSisNetworkScanningSystem.Core.Models;
+using ATSisNetworkScanningSystem.Core.Services;
+using ATSisNetworkScanningSystem.Probes.Active;
 using Xunit;
 
-namespace OtNetworkDiscovery.Tests;
+namespace ATSisNetworkScanningSystem.Tests;
 
 /// <summary>
 /// 5 gerçek saha regresyon senaryosu:

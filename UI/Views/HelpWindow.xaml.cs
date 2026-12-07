@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 
-namespace OtNetworkDiscovery.UI.Views;
+namespace ATSisNetworkScanningSystem.UI.Views;
 
 public partial class HelpWindow : Window
 {

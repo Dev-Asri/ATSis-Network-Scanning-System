@@ -3,10 +3,10 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using NModbus;
-using OtNetworkDiscovery.Core.Interfaces;
-using OtNetworkDiscovery.Core.Models;
+using ATSisNetworkScanningSystem.Core.Interfaces;
+using ATSisNetworkScanningSystem.Core.Models;
 
-namespace OtNetworkDiscovery.Probes.Active;
+namespace ATSisNetworkScanningSystem.Probes.Active;
 
 /// <summary>
 /// Modbus TCP (502/TCP) salt-okunur kimlik okuma modülü.

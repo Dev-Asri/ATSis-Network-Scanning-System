@@ -2,10 +2,10 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Xml.Linq;
-using OtNetworkDiscovery.Core.Interfaces;
-using OtNetworkDiscovery.Core.Models;
+using ATSisNetworkScanningSystem.Core.Interfaces;
+using ATSisNetworkScanningSystem.Core.Models;
 
-namespace OtNetworkDiscovery.Probes.Active;
+namespace ATSisNetworkScanningSystem.Probes.Active;
 
 /// <summary>
 /// WS-Discovery (3702/UDP - 239.255.255.250) salt-okunur SOAP Probe multicast keşif modülü.

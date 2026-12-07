@@ -1,6 +1,6 @@
 using System.Windows.Input;
 
-namespace OtNetworkDiscovery.UI.ViewModels;
+namespace ATSisNetworkScanningSystem.UI.ViewModels;
 
 public sealed class RelayCommand : ICommand
 {

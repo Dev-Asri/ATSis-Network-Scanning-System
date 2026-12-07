@@ -2,10 +2,10 @@ using System.Buffers.Binary;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-using OtNetworkDiscovery.Core.Interfaces;
-using OtNetworkDiscovery.Core.Models;
+using ATSisNetworkScanningSystem.Core.Interfaces;
+using ATSisNetworkScanningSystem.Core.Models;
 
-namespace OtNetworkDiscovery.Probes.Active;
+namespace ATSisNetworkScanningSystem.Probes.Active;
 
 /// <summary>
 /// NetBIOS-NS (137/UDP NBSTAT + 1 tekrar deneme) ve SMB2 / NTLMSSP Challenge (445/TCP) salt-okunur bilgisayar kimlik modülü (G11, G12c).

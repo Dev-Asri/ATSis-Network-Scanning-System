@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
-namespace OtNetworkDiscovery.UI.ViewModels;
+namespace ATSisNetworkScanningSystem.UI.ViewModels;
 
 public abstract class ObservableObject : INotifyPropertyChanged
 {

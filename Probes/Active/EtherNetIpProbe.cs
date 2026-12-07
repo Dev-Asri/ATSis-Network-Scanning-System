@@ -2,11 +2,11 @@ using System.Buffers.Binary;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-using OtNetworkDiscovery.Core.Interfaces;
-using OtNetworkDiscovery.Core.Models;
-using OtNetworkDiscovery.Core.Services;
+using ATSisNetworkScanningSystem.Core.Interfaces;
+using ATSisNetworkScanningSystem.Core.Models;
+using ATSisNetworkScanningSystem.Core.Services;
 
-namespace OtNetworkDiscovery.Probes.Active;
+namespace ATSisNetworkScanningSystem.Probes.Active;
 
 /// <summary>
 /// EtherNet/IP - CIP (44818/UDP ve 44818/TCP) salt-okunur ListIdentity (0x0063) yoklama ve broadcast modülü.

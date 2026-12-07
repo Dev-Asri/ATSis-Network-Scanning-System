@@ -1,11 +1,11 @@
 using System.Collections.Concurrent;
-using OtNetworkDiscovery.Core.Fingerprinting;
-using OtNetworkDiscovery.Core.Interfaces;
-using OtNetworkDiscovery.Core.Models;
-using OtNetworkDiscovery.Core.Services;
+using ATSisNetworkScanningSystem.Core.Fingerprinting;
+using ATSisNetworkScanningSystem.Core.Interfaces;
+using ATSisNetworkScanningSystem.Core.Models;
+using ATSisNetworkScanningSystem.Core.Services;
 using Xunit;
 
-namespace OtNetworkDiscovery.Tests;
+namespace ATSisNetworkScanningSystem.Tests;
 
 /// <summary>
 /// Aşama 1 (G1–G9) kabul ve regresyon testleri.

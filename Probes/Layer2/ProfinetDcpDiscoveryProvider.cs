@@ -3,12 +3,12 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Text;
-using OtNetworkDiscovery.Core.Interfaces;
-using OtNetworkDiscovery.Core.Models;
-using OtNetworkDiscovery.Core.Services;
+using ATSisNetworkScanningSystem.Core.Interfaces;
+using ATSisNetworkScanningSystem.Core.Models;
+using ATSisNetworkScanningSystem.Core.Services;
 using SharpPcap;
 
-namespace OtNetworkDiscovery.Probes.Layer2;
+namespace ATSisNetworkScanningSystem.Probes.Layer2;
 
 /// <summary>
 /// PROFINET DCP (Discovery and Basic Configuration Protocol - EtherType 0x8892) modülü.

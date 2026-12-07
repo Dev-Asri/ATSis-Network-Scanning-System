@@ -1,9 +1,9 @@
 using System.Collections.Concurrent;
-using OtNetworkDiscovery.Core.Fingerprinting;
-using OtNetworkDiscovery.Core.Interfaces;
-using OtNetworkDiscovery.Core.Models;
+using ATSisNetworkScanningSystem.Core.Fingerprinting;
+using ATSisNetworkScanningSystem.Core.Interfaces;
+using ATSisNetworkScanningSystem.Core.Models;
 
-namespace OtNetworkDiscovery.Core.Services;
+namespace ATSisNetworkScanningSystem.Core.Services;
 
     public sealed class ScanOrchestrator
     {

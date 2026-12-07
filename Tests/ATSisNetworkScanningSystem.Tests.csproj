@@ -17,7 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\OtNetworkDiscovery.csproj" />
+    <ProjectReference Include="..\ATSisNetworkScanningSystem.csproj" />
   </ItemGroup>
 
 </Project>

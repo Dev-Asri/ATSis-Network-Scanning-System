@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 
-namespace OtNetworkDiscovery.Core.Services;
+namespace ATSisNetworkScanningSystem.Core.Services;
 
 public static class CidrHelper
 {

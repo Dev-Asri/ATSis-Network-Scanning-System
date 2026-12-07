@@ -1,9 +1,9 @@
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
-using OtNetworkDiscovery.Core.Models;
+using ATSisNetworkScanningSystem.Core.Models;
 
-namespace OtNetworkDiscovery.Core.Services;
+namespace ATSisNetworkScanningSystem.Core.Services;
 
 public enum TcpPortProbeState
 {

@@ -2,13 +2,13 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
-using OtNetworkDiscovery.Core.Interfaces;
-using OtNetworkDiscovery.Core.Models;
-using OtNetworkDiscovery.Core.Services;
+using ATSisNetworkScanningSystem.Core.Interfaces;
+using ATSisNetworkScanningSystem.Core.Models;
+using ATSisNetworkScanningSystem.Core.Services;
 using PacketDotNet;
 using SharpPcap;
 
-namespace OtNetworkDiscovery.Probes.Layer2;
+namespace ATSisNetworkScanningSystem.Probes.Layer2;
 
 /// <summary>
 /// Alt ağdaki aktif IP-MAC eşleşmelerini salt-okunur ARP (0x0806) ile keşfeder.

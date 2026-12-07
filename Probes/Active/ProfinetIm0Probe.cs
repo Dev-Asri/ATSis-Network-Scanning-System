@@ -3,11 +3,11 @@ using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
-using OtNetworkDiscovery.Core.Interfaces;
-using OtNetworkDiscovery.Core.Models;
-using OtNetworkDiscovery.Core.Services;
+using ATSisNetworkScanningSystem.Core.Interfaces;
+using ATSisNetworkScanningSystem.Core.Models;
+using ATSisNetworkScanningSystem.Core.Services;
 
-namespace OtNetworkDiscovery.Probes.Active;
+namespace ATSisNetworkScanningSystem.Probes.Active;
 
 /// <summary>
 /// PROFINET IO Connectionless DCE/RPC (34964/UDP - PNIO ReadImplicit) üzerinden

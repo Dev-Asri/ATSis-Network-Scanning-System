@@ -1,4 +1,4 @@
-namespace OtNetworkDiscovery.UI.ViewModels;
+namespace ATSisNetworkScanningSystem.UI.ViewModels;
 
 public sealed class PassiveCapturedDeviceViewModel : ObservableObject
 {

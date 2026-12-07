@@ -1,8 +1,8 @@
-using OtNetworkDiscovery.Core.Interfaces;
-using OtNetworkDiscovery.Core.Models;
-using OtNetworkDiscovery.Core.Services;
+using ATSisNetworkScanningSystem.Core.Interfaces;
+using ATSisNetworkScanningSystem.Core.Models;
+using ATSisNetworkScanningSystem.Core.Services;
 
-namespace OtNetworkDiscovery.Probes.Fieldbus;
+namespace ATSisNetworkScanningSystem.Probes.Fieldbus;
 
 /// <summary>
 /// Fiziksel USB / PCI PROFIBUS RS-485 saha adaptörleri (Siemens CP5711, PC Adapter USB A2, Softing PROFIusb)

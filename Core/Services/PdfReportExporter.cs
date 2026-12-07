@@ -1,11 +1,11 @@
 using System.IO;
-using OtNetworkDiscovery.Core.Models;
+using ATSisNetworkScanningSystem.Core.Models;
 using PdfSharp;
 using PdfSharp.Drawing;
 using PdfSharp.Fonts;
 using PdfSharp.Pdf;
 
-namespace OtNetworkDiscovery.Core.Services;
+namespace ATSisNetworkScanningSystem.Core.Services;
 
 /// <summary>
 /// Keşfedilen OT/IT cihaz envanterini A4 Yatay (Landscape) sayfaya yatayda tam sığacak şekilde

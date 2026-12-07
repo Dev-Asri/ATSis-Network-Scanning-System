@@ -1,6 +1,6 @@
-using OtNetworkDiscovery.Core.Models;
+using ATSisNetworkScanningSystem.Core.Models;
 
-namespace OtNetworkDiscovery.Core.Interfaces;
+namespace ATSisNetworkScanningSystem.Core.Interfaces;
 
 /// <summary>
 /// Bulunan bir IP adresini ilgili tanımlı port/protokol üzerinden salt-okunur zenginleştiren modüller için arayüz.

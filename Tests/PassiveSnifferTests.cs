@@ -1,9 +1,9 @@
 using System.Buffers.Binary;
 using System.Net;
-using OtNetworkDiscovery.Core.Services;
+using ATSisNetworkScanningSystem.Core.Services;
 using Xunit;
 
-namespace OtNetworkDiscovery.Tests;
+namespace ATSisNetworkScanningSystem.Tests;
 
 public sealed class PassiveSnifferTests
 {

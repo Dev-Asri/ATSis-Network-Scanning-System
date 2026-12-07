@@ -1,6 +1,8 @@
 # .NET / Visual Studio / Rider
 bin/
 obj/
+publish/
+*.zip
 .vs/
 .idea/
 *.user

@@ -1,11 +1,11 @@
 using System.Buffers.Binary;
 using System.Collections.Concurrent;
-using OtNetworkDiscovery.Core.Interfaces;
-using OtNetworkDiscovery.Core.Models;
-using OtNetworkDiscovery.Core.Services;
+using ATSisNetworkScanningSystem.Core.Interfaces;
+using ATSisNetworkScanningSystem.Core.Models;
+using ATSisNetworkScanningSystem.Core.Services;
 using SharpPcap;
 
-namespace OtNetworkDiscovery.Probes.Layer2;
+namespace ATSisNetworkScanningSystem.Probes.Layer2;
 
 /// <summary>
 /// Gerçek zamanlı hareket kontrol (Motion) ağları için %100 PASİF Layer 2 dinleme modülü:

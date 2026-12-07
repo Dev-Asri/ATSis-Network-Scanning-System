@@ -1,4 +1,4 @@
-namespace OtNetworkDiscovery.Core.Models;
+namespace ATSisNetworkScanningSystem.Core.Models;
 
 public enum LogSeverity
 {

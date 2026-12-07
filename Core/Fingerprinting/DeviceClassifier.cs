@@ -1,8 +1,8 @@
 using System.Text.RegularExpressions;
-using OtNetworkDiscovery.Core.Models;
-using OtNetworkDiscovery.Core.Services;
+using ATSisNetworkScanningSystem.Core.Models;
+using ATSisNetworkScanningSystem.Core.Services;
 
-namespace OtNetworkDiscovery.Core.Fingerprinting;
+namespace ATSisNetworkScanningSystem.Core.Fingerprinting;
 
 /// <summary>
 /// Sınıflandırma sırasında tarayıcı makinenin yerel ağ bağlamını (varsayılan ağ geçidi ve yerel NIC IP/MAC) taşır.

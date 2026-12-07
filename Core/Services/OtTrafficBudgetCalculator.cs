@@ -1,4 +1,4 @@
-namespace OtNetworkDiscovery.Core.Services;
+namespace ATSisNetworkScanningSystem.Core.Services;
 
 public enum OtSafetyProfile
 {

@@ -3,12 +3,12 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Text;
-using OtNetworkDiscovery.Core.Models;
-using OtNetworkDiscovery.Probes.Active;
-using OtNetworkDiscovery.Probes.Layer2;
+using ATSisNetworkScanningSystem.Core.Models;
+using ATSisNetworkScanningSystem.Probes.Active;
+using ATSisNetworkScanningSystem.Probes.Layer2;
 using SharpPcap;
 
-namespace OtNetworkDiscovery.Core.Services;
+namespace ATSisNetworkScanningSystem.Core.Services;
 
 public sealed class ParsedPassiveFrame
 {

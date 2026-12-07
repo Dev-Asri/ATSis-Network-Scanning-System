@@ -6,10 +6,10 @@ title ATSis Ag Tarama Sistemi - Baslatici
 :: Calisma dizinini betigin bulundugu klasore sabitle (Win32 Unicode API uzerinden)
 pushd "%~dp0"
 
-set "REL_EXE=.\bin\x64\Debug\net8.0-windows\OtNetworkDiscovery.exe"
+set "REL_EXE=.\bin\x64\Debug\net8.0-windows\ATSisNetworkScanningSystem.exe"
 
 :: Uygulama zaten calisiyorsa derleme dosya kilidi hatasi vermemek icin kontrol et
-tasklist /FI "IMAGENAME eq OtNetworkDiscovery.exe" 2>nul | find /I "OtNetworkDiscovery.exe" >nul
+tasklist /FI "IMAGENAME eq ATSisNetworkScanningSystem.exe" 2>nul | find /I "ATSisNetworkScanningSystem.exe" >nul
 if !errorlevel! equ 0 (
     echo [BILGI] ATSis Ag Tarama Sistemi zaten acik durumda.
     popd
@@ -26,7 +26,7 @@ if !errorlevel! neq 0 (
 )
 
 echo [1/2] Proje derleniyor...
-dotnet build "OtNetworkDiscovery.sln" -c Debug --nologo -v q
+dotnet build "ATSisNetworkScanningSystem.sln" -c Debug --nologo -v q
 if !errorlevel! neq 0 (
     echo.
     echo [HATA] Derleme basarisiz oldu! Yukaridaki hata mesajlarini kontrol edin.

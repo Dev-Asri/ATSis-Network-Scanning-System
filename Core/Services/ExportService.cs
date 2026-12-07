@@ -2,9 +2,9 @@ using System.IO;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
-using OtNetworkDiscovery.Core.Models;
+using ATSisNetworkScanningSystem.Core.Models;
 
-namespace OtNetworkDiscovery.Core.Services;
+namespace ATSisNetworkScanningSystem.Core.Services;
 
 /// <summary>
 /// Keşfedilen OT/IT cihaz envanterini 33 mevcut sütunun ad ve sırasını birebir koruyup

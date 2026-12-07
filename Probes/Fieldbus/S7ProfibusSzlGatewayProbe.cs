@@ -1,10 +1,10 @@
 using System.Buffers.Binary;
-using OtNetworkDiscovery.Core.Interfaces;
-using OtNetworkDiscovery.Core.Models;
-using OtNetworkDiscovery.Core.Services;
+using ATSisNetworkScanningSystem.Core.Interfaces;
+using ATSisNetworkScanningSystem.Core.Models;
+using ATSisNetworkScanningSystem.Core.Services;
 using Sharp7;
 
-namespace OtNetworkDiscovery.Probes.Fieldbus;
+namespace ATSisNetworkScanningSystem.Probes.Fieldbus;
 
 /// <summary>
 /// Ethernet üzerinden erişilen bir Siemens S7 PLC'nin (S7-300/400/1200/1500) SZL diagnostik bloklarını

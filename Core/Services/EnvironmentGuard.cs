@@ -1,7 +1,7 @@
 using System.Security.Principal;
 using SharpPcap;
 
-namespace OtNetworkDiscovery.Core.Services;
+namespace ATSisNetworkScanningSystem.Core.Services;
 
 public sealed record EnvironmentStatus(
     bool IsAdministrator,

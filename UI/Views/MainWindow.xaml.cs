@@ -6,9 +6,9 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
-using OtNetworkDiscovery.UI.ViewModels;
+using ATSisNetworkScanningSystem.UI.ViewModels;
 
-namespace OtNetworkDiscovery.UI.Views;
+namespace ATSisNetworkScanningSystem.UI.Views;
 
 public partial class MainWindow : Window
 {

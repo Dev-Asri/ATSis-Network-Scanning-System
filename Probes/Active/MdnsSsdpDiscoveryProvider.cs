@@ -5,11 +5,11 @@ using System.Net.Http;
 using System.Net.Sockets;
 using System.Text;
 using System.Xml.Linq;
-using OtNetworkDiscovery.Core.Fingerprinting;
-using OtNetworkDiscovery.Core.Interfaces;
-using OtNetworkDiscovery.Core.Models;
+using ATSisNetworkScanningSystem.Core.Fingerprinting;
+using ATSisNetworkScanningSystem.Core.Interfaces;
+using ATSisNetworkScanningSystem.Core.Models;
 
-namespace OtNetworkDiscovery.Probes.Active;
+namespace ATSisNetworkScanningSystem.Probes.Active;
 
 /// <summary>
 /// mDNS (5353/UDP - 224.0.0.251) ve SSDP (1900/UDP - 239.255.255.250) salt-okunur multicast keşif modülü (G12).

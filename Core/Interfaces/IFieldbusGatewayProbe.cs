@@ -1,6 +1,6 @@
-using OtNetworkDiscovery.Core.Models;
+using ATSisNetworkScanningSystem.Core.Models;
 
-namespace OtNetworkDiscovery.Core.Interfaces;
+namespace ATSisNetworkScanningSystem.Core.Interfaces;
 
 public sealed class ProfibusStationInfo
 {

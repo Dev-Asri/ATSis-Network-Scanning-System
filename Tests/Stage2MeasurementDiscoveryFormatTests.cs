@@ -1,13 +1,13 @@
 using System.Buffers.Binary;
 using System.IO;
 using System.Text;
-using OtNetworkDiscovery.Core.Fingerprinting;
-using OtNetworkDiscovery.Core.Models;
-using OtNetworkDiscovery.Core.Services;
-using OtNetworkDiscovery.Probes.Active;
+using ATSisNetworkScanningSystem.Core.Fingerprinting;
+using ATSisNetworkScanningSystem.Core.Models;
+using ATSisNetworkScanningSystem.Core.Services;
+using ATSisNetworkScanningSystem.Probes.Active;
 using Xunit;
 
-namespace OtNetworkDiscovery.Tests;
+namespace ATSisNetworkScanningSystem.Tests;
 
 /// <summary>
 /// Aşama 2 (G10–G15) ölçüm, keşif, biçim ve uçtan uca CSV/Özet kabul testleri.

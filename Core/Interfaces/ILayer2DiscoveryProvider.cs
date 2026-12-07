@@ -1,6 +1,6 @@
-using OtNetworkDiscovery.Core.Models;
+using ATSisNetworkScanningSystem.Core.Models;
 
-namespace OtNetworkDiscovery.Core.Interfaces;
+namespace ATSisNetworkScanningSystem.Core.Interfaces;
 
 /// <summary>
 /// Ham Ethernet çerçevesi (Layer 2) veya yerel ARP ile pasif/aktif keşif yapan modüller için arayüz.

@@ -1,12 +1,12 @@
 using System.Collections.ObjectModel;
 using System.IO;
-using OtNetworkDiscovery.Core.Models;
-using OtNetworkDiscovery.Core.Services;
-using OtNetworkDiscovery.UI.ViewModels;
+using ATSisNetworkScanningSystem.Core.Models;
+using ATSisNetworkScanningSystem.Core.Services;
+using ATSisNetworkScanningSystem.UI.ViewModels;
 using PdfSharp.Pdf.IO;
 using Xunit;
 
-namespace OtNetworkDiscovery.Tests;
+namespace ATSisNetworkScanningSystem.Tests;
 
 public sealed class PassiveMonitoringAndPdfTests
 {

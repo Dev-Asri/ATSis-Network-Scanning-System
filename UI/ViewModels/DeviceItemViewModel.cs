@@ -1,10 +1,10 @@
 using System.Collections.ObjectModel;
 using System.Net;
-using OtNetworkDiscovery.Core.Interfaces;
-using OtNetworkDiscovery.Core.Models;
-using OtNetworkDiscovery.Core.Services;
+using ATSisNetworkScanningSystem.Core.Interfaces;
+using ATSisNetworkScanningSystem.Core.Models;
+using ATSisNetworkScanningSystem.Core.Services;
 
-namespace OtNetworkDiscovery.UI.ViewModels;
+namespace ATSisNetworkScanningSystem.UI.ViewModels;
 
 public sealed class ProtocolFindingEntry
 {

@@ -4,12 +4,12 @@ using System.Net.Http;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Text.RegularExpressions;
-using OtNetworkDiscovery.Core.Fingerprinting;
-using OtNetworkDiscovery.Core.Interfaces;
-using OtNetworkDiscovery.Core.Models;
-using OtNetworkDiscovery.Core.Services;
+using ATSisNetworkScanningSystem.Core.Fingerprinting;
+using ATSisNetworkScanningSystem.Core.Interfaces;
+using ATSisNetworkScanningSystem.Core.Models;
+using ATSisNetworkScanningSystem.Core.Services;
 
-namespace OtNetworkDiscovery.Probes.Active;
+namespace ATSisNetworkScanningSystem.Probes.Active;
 
 /// <summary>
 /// HTTP/HTTPS (80, 443, 8080, 8443, 8000/TCP) salt-okunur başlık, HTML &lt;title&gt; ve X.509 sertifika kimlik okuma modülü.
@@ -100,7 +100,7 @@ public sealed partial class HttpTlsProbe : IProtocolProbe
         {
             Timeout = TimeSpan.FromMilliseconds(Math.Clamp(timeoutMs * 2, 1200, 2600))
         };
-        httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("OT-Network-Discovery-ReadOnly/1.0");
+        httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("ATSis-Network-Scanning-System-ReadOnly/1.0");
 
         try
         {

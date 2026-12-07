@@ -2,11 +2,11 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Threading;
-using OtNetworkDiscovery.Core.Models;
-using OtNetworkDiscovery.UI.ViewModels;
-using OtNetworkDiscovery.UI.Views;
+using ATSisNetworkScanningSystem.Core.Models;
+using ATSisNetworkScanningSystem.UI.ViewModels;
+using ATSisNetworkScanningSystem.UI.Views;
 
-namespace OtNetworkDiscovery;
+namespace ATSisNetworkScanningSystem;
 
 public partial class App : Application
 {

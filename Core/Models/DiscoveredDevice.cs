@@ -1,6 +1,6 @@
-using OtNetworkDiscovery.Core.Interfaces;
+using ATSisNetworkScanningSystem.Core.Interfaces;
 
-namespace OtNetworkDiscovery.Core.Models;
+namespace ATSisNetworkScanningSystem.Core.Models;
 
 public sealed class DiscoveredDevice
 {

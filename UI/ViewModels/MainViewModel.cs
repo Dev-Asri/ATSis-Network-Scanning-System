@@ -12,7 +12,7 @@ using ATSisNetworkScanningSystem.Probes.Layer2;
 
 namespace ATSisNetworkScanningSystem.UI.ViewModels;
 
-public sealed class MainViewModel : ObservableObject
+public sealed partial class MainViewModel : ObservableObject
 {
     private readonly NetworkInterfaceService _nicService;
     private readonly OfflineLookupService _lookupService;
@@ -89,7 +89,8 @@ public sealed class MainViewModel : ObservableObject
             etherNetIpModule,
             new OpcUaProbe(),
             new SnmpProbe(_lookupService),
-            new MultiVendorPlcProbe()
+            new MultiVendorPlcProbe(),
+            new NtpAndDnsProbe()
         };
 
         var fieldbusProbes = new IFieldbusGatewayProbe[]
@@ -155,7 +156,9 @@ public sealed class MainViewModel : ObservableObject
         };
 
         RefreshSelectedDeviceDetails();
+        InitializeNtpDnsModule();
         InitializeEnvironment();
+        LoadAdapterDnsDefaultsIfEmpty();
     }
 
     public ObservableCollection<NetworkAdapterInfo> Adapters { get; }
@@ -228,6 +231,7 @@ public sealed class MainViewModel : ObservableObject
                     EditableAdapterIp = value.IpAddress;
                     EditableAdapterSubnetMask = string.IsNullOrWhiteSpace(value.SubnetMask) ? "255.255.255.0" : value.SubnetMask;
                     EditableAdapterGateway = value.GatewayIpAddresses.FirstOrDefault() ?? string.Empty;
+                    LoadAdapterDnsDefaultsIfEmpty();
                 }
                 StartScanCommand.RaiseCanExecuteChanged();
                 StartPassiveListenCommand.RaiseCanExecuteChanged();
@@ -351,6 +355,12 @@ public sealed class MainViewModel : ObservableObject
 
     private bool _enableBannerAndHmiProbes = true;
     public bool EnableBannerAndHmiProbes { get => _enableBannerAndHmiProbes; set => SetProperty(ref _enableBannerAndHmiProbes, value); }
+
+    private bool _enableNtp = true;
+    public bool EnableNtp { get => _enableNtp; set => SetProperty(ref _enableNtp, value); }
+
+    private bool _enableDnsAudit = true;
+    public bool EnableDnsAudit { get => _enableDnsAudit; set => SetProperty(ref _enableDnsAudit, value); }
 
     // OT Otomatik Trafik & Hız Sınırlama (Kullanıcı yalnızca tahmini cihaz sayısı ve profili belirler; alt değerler kilitlidir)
     private int _estimatedDeviceCount = 25;
@@ -483,6 +493,8 @@ public sealed class MainViewModel : ObservableObject
         EnableMdnsSsdp = enabled;
         EnableBannerAndHmiProbes = enabled;
         EnableProfibusSzl = enabled;
+        EnableNtp = enabled;
+        EnableDnsAudit = enabled;
     }
 
     private void RefreshSelectedDeviceDetails()
@@ -633,6 +645,7 @@ public sealed class MainViewModel : ObservableObject
         RecalculateTrafficBudget();
         RefreshSelectedDeviceDetails();
         OnPropertyChanged(nameof(SelectedPingTargetsSummary));
+        OnPropertyChanged(nameof(SelectedNtpTargetsSummary));
     }
 
     private void RefreshAdapters() => RefreshAdapters(SelectedAdapter?.Id);
@@ -705,6 +718,8 @@ public sealed class MainViewModel : ObservableObject
             EnableMdnsSsdp = EnableMdnsSsdp,
             EnableBannerAndHmiProbes = EnableBannerAndHmiProbes,
             EnableProfibusSzl = EnableProfibusSzl,
+            EnableNtp = EnableNtp,
+            EnableDnsAudit = EnableDnsAudit,
             EstimatedDeviceCount = EstimatedDeviceCount,
             SafetyProfile = SelectedSafetyProfile,
             EnforceAutoTrafficBudget = true,
@@ -2291,7 +2306,7 @@ public sealed class MainViewModel : ObservableObject
 
     public AppStateSnapshot ExportStateSnapshot()
     {
-        return new AppStateSnapshot
+        var snapshot = new AppStateSnapshot
         {
             SelectedAdapterId = SelectedAdapter?.Id,
             TargetCidr = TargetCidr,
@@ -2322,6 +2337,8 @@ public sealed class MainViewModel : ObservableObject
             EnableMdnsSsdp = EnableMdnsSsdp,
             EnableBannerHmi = EnableBannerAndHmiProbes,
             EnableProfibusBridge = EnableProfibusSzl,
+            EnableNtp = EnableNtp,
+            EnableDnsAudit = EnableDnsAudit,
 
             SelectedPingModeIndex = SelectedPingModeIndex,
             PingTcpPort = PingTcpPort,
@@ -2409,6 +2426,9 @@ public sealed class MainViewModel : ObservableObject
                 Status = h.Status
             }).ToList()
         };
+
+        ExportNtpDnsState(snapshot);
+        return snapshot;
     }
 
     public void RestoreStateSnapshot(AppStateSnapshot state)
@@ -2453,6 +2473,8 @@ public sealed class MainViewModel : ObservableObject
         EnableMdnsSsdp = state.EnableMdnsSsdp;
         EnableBannerAndHmiProbes = state.EnableBannerHmi;
         EnableProfibusSzl = state.EnableProfibusBridge;
+        EnableNtp = state.EnableNtp;
+        EnableDnsAudit = state.EnableDnsAudit;
 
         SelectedPingModeIndex = state.SelectedPingModeIndex;
         PingTcpPort = state.PingTcpPort;
@@ -2651,6 +2673,7 @@ public sealed class MainViewModel : ObservableObject
         UpdateSelectedPingChartSummary();
         SelectedTargetPingRawSamplesView.Refresh();
         PingChartUpdated?.Invoke();
+        RestoreNtpDnsState(state);
     }
 
     private void UpsertDeviceOnUi(DiscoveredDevice device)

@@ -47,7 +47,7 @@ Download the **Self-Contained Portable** Windows x64 package from **[GitHub Rele
 
 ---
 
-## 3. Supported Read-Only Discovery Modules (18 Protocols)
+## 3. Supported Read-Only Discovery Modules (20 Protocols)
 
 | Layer / Domain | Protocol Module | Port / EtherType | Data Extracted |
 | :--- | :--- | :--- | :--- |
@@ -69,6 +69,8 @@ Download the **Self-Contained Portable** Windows x64 package from **[GitHub Rele
 | **IT / Web** | HTTP / HTTPS & X.509 TLS | `80`, `443`, `8080`, `8443`, `8000` | Server header, meaningful `<title>` (HTTPS priority), TLS Certificate CN/Subject/Issuer, HTTPS→HTTP redirect check |
 | **IT / Discovery** | mDNS / SSDP + Consolidated UPnP XML | `5353/UDP`, `1900/UDP` | Multi-XML UPnP consolidation (IGD root vendor preserved over nested SoC vendors like EcoNet/MediaTek), Android detection |
 | **Remote / HMI** | SSH / RDP / VNC & HMI Banners | `22`, `3389`, `5900`, `5800`, `2308`, `20248` | Zero-login greeting banners, EOL OpenSSH (`< 8.0`) alerting, RDP X.224, VNC/Sm@rtServer & WinCC/Weintek HMI ports |
+| **Time / OT Sync** | NTPv4 Server & Clock Drift | `123/UDP` | Read-only Mode 3 Stratum, RefID (`GPS`/`LOCL`/IP), Server Time, Offset (ms), Delay, Leap status & Clock Drift / Unsynchronized alerts (+ HTTP `Date` drift check) |
+| **Network / DNS** | Local DNS Server & Stale DDNS | `53/UDP` | Active local DNS discovery, rogue/unknown DNS warning & FCrDNS (`PTR ↔ A`) stale DDNS mismatch detection |
 
 ---
 
@@ -96,7 +98,14 @@ Switch to **`📶 Advanced Ping Test`** for continuous or counted OT/IT line sta
 
 ---
 
-## 6. Smart Classification, Local IP Assignment, Persistence & Reporting
+## 6. NTP Clock Test & Local DNS / DDNS Diagnostics Tabs
+
+- **`🕒 NTP Clock Test` (123/UDP — Read-Only):** Multi-target local NTP comparison (Stratum, RefID, Server Time, Offset ms, Avg Offset, Delay, Jitter, Root Dispersion, Leap), Inventory import dialog, **`Top`** pin-to-top, zoomable live **Offset (ms) Chart** with **Save PNG**, engineering PC clock comparison box, and drift/unsynchronized alert log.
+- **`🔎 DNS & DDNS` (53/UDP — Read-Only):** Query & compare **`A / AAAA / PTR / CNAME / SRV / TXT / SOA / NS`** records across multiple local DNS servers (**DNS Replication Mismatch** detection), one-click **PTR↔A (Stale DDNS)** audit, **AD / Enterprise SRV** (`_ldap`, `_kerberos`, `_gc`, `_ntp`) discovery, and periodic **DDNS IP Change Monitor**. Passive sniffing also decodes UDP 123 (NTP), DNS `NXDOMAIN`, and RFC 2136 `DDNS Update` packets.
+
+---
+
+## 7. Smart Classification, Local IP Assignment, Persistence & Reporting
 
 - **Local Ethernet IP Assignment & 3-Tab Left Sidebar:** Assign static IPv4 / Subnet Mask / Gateway or revert to DHCP directly from the **`Network`** tab, configure locked OT traffic budgets in **`Device Count`**, and toggle all 18 protocols in **`Protocols`** — with Start/Stop and live progress bar pinned at the bottom.
 - **Priority Classification Engine:** Default Gateway IP, `UPnP InternetGatewayDevice / WANDevice / WANConnectionDevice`, and router models (`EX3501`, `VMG3625`, etc.) are classified as `Router / Gateway` ahead of AP/Repeater signatures; WinCC Unified / IIS hosts rejecting S7 COTP remain `PC`.
@@ -109,7 +118,7 @@ Switch to **`📶 Advanced Ping Test`** for continuous or counted OT/IT line sta
 
 ---
 
-## 7. Build from Source & Tests
+## 8. Build from Source & Tests
 
 ### Requirements
 - Windows 10 / 11 (x64)
@@ -121,7 +130,7 @@ Switch to **`📶 Advanced Ping Test`** for continuous or counted OT/IT line sta
 # Build Release
 dotnet build ATSisNetworkScanningSystem.sln -c Release
 
-# Run all 76 unit & regression tests
+# Run all 81 unit & regression tests
 dotnet test ATSisNetworkScanningSystem.sln -c Release --no-build
 
 # One-click build & launch on Windows

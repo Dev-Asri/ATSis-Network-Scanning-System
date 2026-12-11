@@ -699,7 +699,9 @@
                                         <CheckBox Content="HTTP / TLS (80/443/8080)" IsChecked="{Binding EnableHttpTls}" />
                                         <CheckBox Content="mDNS / SSDP + UPnP XML" IsChecked="{Binding EnableMdnsSsdp}" />
                                         <CheckBox Content="SSH / RDP / VNC &amp; HMI" IsChecked="{Binding EnableBannerAndHmiProbes}" />
-                                        <CheckBox Content="PROFIBUS SZL Köprüsü" IsChecked="{Binding EnableProfibusSzl}" Margin="0" />
+                                        <CheckBox Content="PROFIBUS SZL Köprüsü" IsChecked="{Binding EnableProfibusSzl}" />
+                                        <CheckBox Content="NTP Saat &amp; Sapma (123/UDP)" IsChecked="{Binding EnableNtp}" />
+                                        <CheckBox Content="DNS &amp; Bayat DDNS (53/UDP)" IsChecked="{Binding EnableDnsAudit}" Margin="0" />
                                     </StackPanel>
                                 </ScrollViewer>
                             </DockPanel>
@@ -712,6 +714,12 @@
 
             <!-- ==================== SAĞ ÇALIŞMA ALANI (ANA SEKMELER) ==================== -->
             <TabControl x:Name="TcMainRight" Grid.Column="2" Background="Transparent" BorderThickness="0" Padding="0">
+                <TabControl.Resources>
+                    <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+                        <Setter Property="FontSize" Value="11.5" />
+                        <Setter Property="Padding" Value="9,5" />
+                    </Style>
+                </TabControl.Resources>
                 <!-- ANA SEKME 1: AĞ TARAMA & ENVANTER -->
                 <TabItem x:Name="TabMainDiscovery" Header="🌐 Ağ Tarama &amp; Envanter">
                     <Grid Margin="0,4,0,0">
@@ -1578,6 +1586,502 @@
                                 </TabItem>
                             </TabControl>
                         </Grid>
+                    </Grid>
+                </TabItem>
+
+                <!-- SEKME 4: NTP SAAT & SENKRONİZASYON TESTİ -->
+                <TabItem x:Name="TabNtpDiagnostics" Header="🕒 NTP Saat Testi">
+                    <Grid Margin="6">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="1.25*" MinHeight="160" />
+                            <RowDefinition Height="5" />
+                            <RowDefinition Height="1.05*" MinHeight="165" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Üst Kontrol Kartı -->
+                        <Border Grid.Row="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}"
+                                BorderThickness="1" CornerRadius="6" Padding="9,7" Margin="0,0,0,7">
+                            <StackPanel>
+                                <WrapPanel Margin="0,0,0,6">
+                                    <TextBlock x:Name="LblNtpTarget" Text="NTP Sunucu / IP:" VerticalAlignment="Center"
+                                               FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,5,4" />
+                                    <TextBox x:Name="TxtNtpTargetInput"
+                                             Text="{Binding NewNtpTargetInput, UpdateSourceTrigger=PropertyChanged}"
+                                             KeyDown="TxtNtpTargetInput_KeyDown"
+                                             Width="200" Height="27" VerticalContentAlignment="Center" Padding="6,0" Margin="0,0,6,4"
+                                             Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}"
+                                             ToolTip="Yerel NTP sunucu / PLC / Switch IP veya hostname girin (virgülle çoklu giriş desteklenir)." />
+                                    <Button x:Name="BtnNtpAdd" Content="➕ Ekle"
+                                            Command="{Binding AddNtpTargetCommand}"
+                                            Style="{StaticResource PrimaryButton}" Height="27" Padding="10,0" Margin="0,0,6,4" />
+                                    <Button x:Name="BtnNtpImportInv" Content="📥 Envanterden Aktar"
+                                            Click="BtnNtpImportInv_Click"
+                                            Style="{StaticResource SecondaryButton}" Height="27" Padding="9,0" Margin="0,0,10,4" />
+
+                                    <TextBlock x:Name="LblNtpInterval" Text="Aralık (ms):" VerticalAlignment="Center"
+                                               FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,4,4" />
+                                    <TextBox Text="{Binding NtpIntervalMs, UpdateSourceTrigger=PropertyChanged}"
+                                             Width="58" Height="25" VerticalContentAlignment="Center" Padding="4,0" Margin="0,0,8,4"
+                                             Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}" />
+
+                                    <TextBlock x:Name="LblNtpTimeout" Text="Timeout (ms):" VerticalAlignment="Center"
+                                               FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,4,4" />
+                                    <TextBox Text="{Binding NtpTimeoutMs, UpdateSourceTrigger=PropertyChanged}"
+                                             Width="56" Height="25" VerticalContentAlignment="Center" Padding="4,0" Margin="0,0,8,4"
+                                             Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}" />
+
+                                    <TextBlock x:Name="LblNtpDriftAlert" Text="Sapma Alarmı (±ms):" VerticalAlignment="Center"
+                                               FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,4,4" />
+                                    <TextBox Text="{Binding NtpOffsetAlertThresholdMs, UpdateSourceTrigger=PropertyChanged}"
+                                             Width="56" Height="25" VerticalContentAlignment="Center" Padding="4,0" Margin="0,0,8,4"
+                                             Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}" />
+
+                                    <CheckBox x:Name="ChkNtpContinuous" Content="Sürekli" IsChecked="{Binding NtpContinuous}"
+                                              VerticalAlignment="Center" FontSize="11" Margin="0,0,6,4" />
+                                    <TextBlock x:Name="LblNtpCount" Text="Adet:" VerticalAlignment="Center"
+                                               FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,4,4" />
+                                    <TextBox Text="{Binding NtpMaxCount, UpdateSourceTrigger=PropertyChanged}"
+                                             IsEnabled="{Binding IsNtpCountEditable, Mode=OneWay}"
+                                             Width="48" Height="25" VerticalContentAlignment="Center" Padding="4,0" Margin="0,0,0,4"
+                                             Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}" />
+                                </WrapPanel>
+
+                                <WrapPanel>
+                                    <Button x:Name="BtnNtpStart" Content="▶ NTP Başlat"
+                                            Command="{Binding StartNtpTestCommand}"
+                                            Style="{StaticResource PrimaryButton}" Height="27" Padding="12,0" Margin="0,0,6,2" />
+                                    <Button x:Name="BtnNtpStop" Content="■ Durdur"
+                                            Command="{Binding StopNtpTestCommand}"
+                                            Style="{StaticResource DangerButton}" Height="27" Padding="10,0" Margin="0,0,6,2" />
+                                    <Button x:Name="BtnNtpReset" Content="↻ Sıfırla"
+                                            Command="{Binding ResetNtpStatsCommand}"
+                                            Style="{StaticResource SecondaryButton}" Height="27" Padding="9,0" Margin="0,0,6,2" />
+                                    <Button x:Name="BtnNtpExportCsv" Content="📄 NTP CSV"
+                                            Click="BtnNtpExportCsv_Click"
+                                            Style="{StaticResource SuccessButton}" Height="27" Padding="9,0" Margin="0,0,6,2" />
+                                    <Button x:Name="BtnNtpExportPdf" Content="📑 NTP PDF"
+                                            Click="BtnNtpExportPdf_Click"
+                                            Style="{StaticResource DangerButton}" Height="27" Padding="9,0" Margin="0,0,10,2" />
+                                    <TextBlock Text="{Binding NtpStatusText, Mode=OneWay}" VerticalAlignment="Center"
+                                               FontSize="11" Foreground="{DynamicResource TextMuted}" TextTrimming="CharacterEllipsis" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Orta: NTP Hedef Karşılaştırma Tablosu -->
+                        <Border Grid.Row="1" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}"
+                                BorderThickness="1" CornerRadius="6" Padding="8">
+                            <DockPanel>
+                                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                    <Button x:Name="BtnNtpRemove" Content="🗑 Sil" Command="{Binding RemoveSelectedNtpTargetCommand}"
+                                            Style="{StaticResource SecondaryButton}" Height="25" Padding="9,0" FontSize="11" Margin="0,0,5,2" />
+                                    <Button x:Name="BtnNtpClear" Content="🧹 Temizle" Command="{Binding ClearNtpTargetsCommand}"
+                                            Style="{StaticResource SecondaryButton}" Height="25" Padding="9,0" FontSize="11" Margin="0,0,10,2" />
+                                    <Button x:Name="BtnNtpSelectAll" Content="☑ Tümünü Seç" Command="{Binding SelectAllNtpTargetsCommand}"
+                                            Style="{StaticResource SecondaryButton}" Height="25" Padding="9,0" FontSize="11" Margin="0,0,5,2" />
+                                    <Button x:Name="BtnNtpDeselectAll" Content="☐ Tümünü İptal Et" Command="{Binding DeselectAllNtpTargetsCommand}"
+                                            Style="{StaticResource SecondaryButton}" Height="25" Padding="9,0" FontSize="11" Margin="0,0,10,2" />
+                                    <Border Background="{DynamicResource BgSubCard}" BorderBrush="{DynamicResource BorderCard}"
+                                            BorderThickness="1" CornerRadius="4" Padding="7,2" Margin="0,0,10,2" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding SelectedNtpTargetsSummary, Mode=OneWay}"
+                                                   FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextAccent}" />
+                                    </Border>
+                                    <TextBlock x:Name="TxtNtpTableHeader" Text="Yerel NTP Sunucuları &amp; Saat Sapması (Clock Drift) Karşılaştırması"
+                                               VerticalAlignment="Center" FontWeight="Bold" FontSize="11.5" Foreground="{DynamicResource TextMuted}" />
+                                </WrapPanel>
+
+                                <DataGrid x:Name="DgNtpTargets"
+                                          ItemsSource="{Binding NtpTargets}"
+                                          SelectedItem="{Binding SelectedNtpTarget}"
+                                          AutoGenerateColumns="False"
+                                          RowHeight="25"
+                                          EnableRowVirtualization="False"
+                                          EnableColumnVirtualization="False"
+                                          ScrollViewer.HorizontalScrollBarVisibility="Visible"
+                                          ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                    <DataGrid.RowStyle>
+                                        <Style TargetType="DataGridRow">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsPinnedTop, Mode=OneWay}" Value="True">
+                                                    <Setter Property="Background" Value="#1A0284C7" />
+                                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsAlert, Mode=OneWay}" Value="True">
+                                                    <Setter Property="Background" Value="#26D97706" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsError, Mode=OneWay}" Value="True">
+                                                    <Setter Property="Background" Value="#33DC2626" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </DataGrid.RowStyle>
+                                    <DataGrid.Columns>
+                                        <DataGridTemplateColumn x:Name="ColNtpSelect" Header="Seç" Width="44" CanUserResize="False">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <CheckBox IsChecked="{Binding IsSelectedForTest, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                              HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0" />
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTemplateColumn x:Name="ColNtpPinTop" Header="Üstte" Width="48" CanUserResize="False">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <CheckBox IsChecked="{Binding IsPinnedTop, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                              HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0" />
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn x:Name="ColNtpStatus" Header="Durum" Binding="{Binding StatusBadge, Mode=OneWay}" Width="125" />
+                                        <DataGridTextColumn x:Name="ColNtpHost" Header="Hedef" Binding="{Binding TargetHost, Mode=OneWay}" Width="120" />
+                                        <DataGridTextColumn x:Name="ColNtpLabel" Header="Etiket" Binding="{Binding Label, Mode=OneWay}" Width="135" />
+                                        <DataGridTextColumn x:Name="ColNtpStratum" Header="Stratum" Binding="{Binding StratumText, Mode=OneWay}" Width="62" />
+                                        <DataGridTextColumn x:Name="ColNtpRefId" Header="RefID" Binding="{Binding ReferenceId, Mode=OneWay}" Width="105" />
+                                        <DataGridTextColumn x:Name="ColNtpServerTime" Header="Sunucu Saati" Binding="{Binding ServerTimeText, Mode=OneWay}" Width="98" />
+                                        <DataGridTextColumn x:Name="ColNtpOffset" Header="Sapma (Offset)" Binding="{Binding OffsetText, Mode=OneWay}" Width="105" />
+                                        <DataGridTextColumn x:Name="ColNtpAvgOffset" Header="Ort Sapma" Binding="{Binding AvgOffsetText, Mode=OneWay}" Width="92" />
+                                        <DataGridTextColumn x:Name="ColNtpDelay" Header="Delay" Binding="{Binding DelayText, Mode=OneWay}" Width="72" />
+                                        <DataGridTextColumn x:Name="ColNtpJitter" Header="Jitter" Binding="{Binding JitterText, Mode=OneWay}" Width="72" />
+                                        <DataGridTextColumn x:Name="ColNtpDisp" Header="Dispersion" Binding="{Binding DispersionText, Mode=OneWay}" Width="80" />
+                                        <DataGridTextColumn x:Name="ColNtpLeap" Header="Leap" Binding="{Binding LeapText, Mode=OneWay}" Width="105" />
+                                        <DataGridTextColumn x:Name="ColNtpSent" Header="Gönderilen" Binding="{Binding SentCount, Mode=OneWay}" Width="74" />
+                                        <DataGridTextColumn x:Name="ColNtpLoss" Header="Kayıp %" Binding="{Binding LossPercentText, Mode=OneWay}" Width="68" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                        </Border>
+
+                        <GridSplitter Grid.Row="2" Style="{StaticResource HorizontalSplitterStyle}" />
+
+                        <!-- Alt: Sol Canlı Offset Grafiği & Seçili NTP Verisi | Sağ PC Saat Karşılaştırma + NTP Alarmları -->
+                        <Grid Grid.Row="3">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.2*" MinWidth="300" />
+                                <ColumnDefinition Width="5" />
+                                <ColumnDefinition Width="1.0*" MinWidth="280" />
+                            </Grid.ColumnDefinitions>
+
+                            <TabControl x:Name="TcNtpBottomLeft" Grid.Column="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
+                                <TabItem x:Name="TabNtpChart" Header="📈 Offset Grafiği">
+                                    <DockPanel Margin="6">
+                                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,5">
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
+                                                <Button Content="🔍+" Click="BtnNtpZoomIn_Click" Style="{StaticResource SecondaryButton}" Height="22" Padding="6,0" FontSize="10.5" Margin="0,0,3,0" />
+                                                <Button Content="🔍−" Click="BtnNtpZoomOut_Click" Style="{StaticResource SecondaryButton}" Height="22" Padding="6,0" FontSize="10.5" Margin="0,0,3,0" />
+                                                <Button Content="1:1" Click="BtnNtpZoomReset_Click" Style="{StaticResource SecondaryButton}" Height="22" Padding="6,0" FontSize="10.5" Margin="0,0,4,0" />
+                                                <TextBlock x:Name="TxtNtpZoomLevel" Text="1.0x" VerticalAlignment="Center" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" Margin="0,0,5,0" />
+                                                <Button x:Name="BtnSaveNtpChartImage" Content="🖼 Resim Kaydet" Click="BtnSaveNtpChartImage_Click"
+                                                        Style="{StaticResource PrimaryButton}" Height="22" Padding="7,0" FontSize="10.5" Margin="0,0,4,0" />
+                                                <Button x:Name="BtnClearSelectedNtpChart" Content="🧹 Temizle" Command="{Binding ClearSelectedNtpDataCommand}"
+                                                        Style="{StaticResource SecondaryButton}" Height="22" Padding="7,0" FontSize="10.5" />
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding SelectedNtpChartSummary, Mode=OneWay}" VerticalAlignment="Center"
+                                                       FontWeight="SemiBold" FontSize="11" Foreground="{DynamicResource TextAccent}" TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
+                                        <Border x:Name="BorderNtpChartCapture" Background="{DynamicResource BgSubCard}" BorderBrush="{DynamicResource BorderSub}"
+                                                BorderThickness="1" CornerRadius="4" Padding="2" MouseWheel="NtpChartCanvas_MouseWheel">
+                                            <Canvas x:Name="NtpChartCanvas" ClipToBounds="True" Background="Transparent" SizeChanged="NtpChartCanvas_SizeChanged" />
+                                        </Border>
+                                    </DockPanel>
+                                </TabItem>
+
+                                <TabItem x:Name="TabNtpRawData" Header="📋 NTP Verisi">
+                                    <DockPanel Margin="4">
+                                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                <Button x:Name="BtnSelectedNtpDataCsv" Content="📄 CSV Kaydet" Click="BtnSelectedNtpDataCsv_Click"
+                                                        Style="{StaticResource SuccessButton}" Height="22" Padding="8,0" FontSize="10.5" Margin="0,0,4,0" />
+                                                <Button x:Name="BtnSelectedNtpDataPdf" Content="📑 PDF Kaydet" Click="BtnSelectedNtpDataPdf_Click"
+                                                        Style="{StaticResource DangerButton}" Height="22" Padding="8,0" FontSize="10.5" Margin="0,0,4,0" />
+                                                <Button x:Name="BtnClearSelectedNtpData" Content="🧹 Temizle" Command="{Binding ClearSelectedNtpDataCommand}"
+                                                        Style="{StaticResource SecondaryButton}" Height="22" Padding="7,0" FontSize="10.5" />
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding SelectedNtpTarget.TargetHost, Mode=OneWay, TargetNullValue='Seçili NTP yok', StringFormat='Seçili Hedef: {0}'}"
+                                                       VerticalAlignment="Center" FontWeight="SemiBold" FontSize="11" Foreground="{DynamicResource TextAccent}" Margin="2,0,8,0" />
+                                        </DockPanel>
+                                        <DataGrid x:Name="DgNtpRawSamples" ItemsSource="{Binding SelectedTargetNtpRawSamplesView}"
+                                                  AutoGenerateColumns="False" RowHeight="22" FontSize="11"
+                                                  EnableRowVirtualization="False" EnableColumnVirtualization="False"
+                                                  ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn Header="#" Binding="{Binding Sequence, Mode=OneWay}" Width="44" />
+                                                <DataGridTextColumn Header="Saat" Binding="{Binding Time, Mode=OneWay}" Width="82" />
+                                                <DataGridTextColumn Header="Hedef" Binding="{Binding Target, Mode=OneWay}" Width="110" />
+                                                <DataGridTextColumn Header="Durum" Binding="{Binding Status, Mode=OneWay}" Width="105" />
+                                                <DataGridTextColumn Header="Stratum" Binding="{Binding Stratum, Mode=OneWay}" Width="56" />
+                                                <DataGridTextColumn Header="RefID" Binding="{Binding RefId, Mode=OneWay}" Width="90" />
+                                                <DataGridTextColumn Header="Sapma (Offset)" Binding="{Binding OffsetText, Mode=OneWay}" Width="96" />
+                                                <DataGridTextColumn Header="Delay" Binding="{Binding DelayText, Mode=OneWay}" Width="66" />
+                                                <DataGridTextColumn Header="Sunucu Saati" Binding="{Binding ServerTimeText, Mode=OneWay}" Width="94" />
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                    </DockPanel>
+                                </TabItem>
+                            </TabControl>
+
+                            <GridSplitter Grid.Column="1" Style="{StaticResource VerticalSplitterStyle}" />
+
+                            <Border Grid.Column="2" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}"
+                                    BorderThickness="1" CornerRadius="6" Padding="8">
+                                <DockPanel>
+                                    <!-- Mühendislik PC Saat Karşılaştırma Kutusu -->
+                                    <Border DockPanel.Dock="Top" Background="{DynamicResource BgSubCard}" BorderBrush="{DynamicResource BorderCard}"
+                                            BorderThickness="1" CornerRadius="4" Padding="8,6" Margin="0,0,0,6">
+                                        <TextBlock Text="{Binding LocalPcClockComparisonText, Mode=OneWay}" FontSize="11"
+                                                   FontWeight="SemiBold" Foreground="{DynamicResource TextMain}" TextWrapping="Wrap" />
+                                    </Border>
+
+                                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                                        <Button x:Name="BtnClearNtpEvents" DockPanel.Dock="Right" Content="🧹 Temizle"
+                                                Command="{Binding ClearNtpEventsCommand}"
+                                                Style="{StaticResource SecondaryButton}" Height="22" Padding="8,0" FontSize="10.5" />
+                                        <TextBlock x:Name="TxtNtpEventsHeader" Text="🔔 NTP Sapma &amp; Senkron Alarm Günlüğü"
+                                                   VerticalAlignment="Center" FontWeight="Bold" FontSize="11.5" Foreground="{DynamicResource TextAccent}" />
+                                    </DockPanel>
+
+                                    <DataGrid x:Name="DgNtpEvents" ItemsSource="{Binding NtpEvents}"
+                                              AutoGenerateColumns="False" RowHeight="22" FontSize="11"
+                                              EnableRowVirtualization="False" EnableColumnVirtualization="False"
+                                              ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Saat" Binding="{Binding Time, Mode=OneWay}" Width="66" />
+                                            <DataGridTextColumn Header="Hedef" Binding="{Binding Target, Mode=OneWay}" Width="110" />
+                                            <DataGridTextColumn Header="Olay" Binding="{Binding EventType, Mode=OneWay}" Width="120" />
+                                            <DataGridTextColumn Header="Detay" Binding="{Binding Details, Mode=OneWay}" Width="240" MinWidth="150" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </DockPanel>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </TabItem>
+
+                <!-- SEKME 5: YEREL DNS & DDNS TANILAMA -->
+                <TabItem x:Name="TabDnsDiagnostics" Header="🔎 DNS &amp; DDNS">
+                    <Grid Margin="6">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Üst Sorgulama & Karşılaştırma Kartı -->
+                        <Border Grid.Row="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}"
+                                BorderThickness="1" CornerRadius="6" Padding="9,7" Margin="0,0,0,7">
+                            <StackPanel>
+                                <WrapPanel Margin="0,0,0,6">
+                                    <TextBlock x:Name="LblDnsServers" Text="Yerel DNS Sunucu(lar):" VerticalAlignment="Center"
+                                               FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,5,4" />
+                                    <TextBox Text="{Binding DnsServersInput, UpdateSourceTrigger=PropertyChanged}"
+                                             Width="215" Height="27" VerticalContentAlignment="Center" Padding="6,0" Margin="0,0,5,4"
+                                             Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}"
+                                             ToolTip="Çoklu yerel DNS karşılaştırması için virgülle ayırarak girin (ör. 192.168.1.1, 192.168.1.10)." />
+                                    <Button x:Name="BtnLoadAdapterDns" Content="↻ Adaptör DNS"
+                                            Command="{Binding LoadAdapterDnsCommand}"
+                                            Style="{StaticResource SecondaryButton}" Height="27" Padding="8,0" Margin="0,0,10,4" />
+
+                                    <TextBlock x:Name="LblDnsQuery" Text="Sorgu Adı / IP:" VerticalAlignment="Center"
+                                               FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,5,4" />
+                                    <TextBox x:Name="TxtDnsQueryInput"
+                                             Text="{Binding DnsQueryName, UpdateSourceTrigger=PropertyChanged}"
+                                             KeyDown="TxtDnsQueryInput_KeyDown"
+                                             Width="185" Height="27" VerticalContentAlignment="Center" Padding="6,0" Margin="0,0,6,4"
+                                             Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}"
+                                             ToolTip="Sorgulanacak hostname (ör. scada.fabrika.local) veya PTR/FCrDNS için IP adresi." />
+
+                                    <TextBlock x:Name="LblDnsType" Text="Tip:" VerticalAlignment="Center"
+                                               FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,4,4" />
+                                    <ComboBox ItemsSource="{Binding DnsRecordTypeOptions}"
+                                              SelectedIndex="{Binding SelectedDnsRecordTypeIndex}"
+                                              Width="78" Height="27" Margin="0,0,6,4" />
+
+                                    <Button x:Name="BtnDnsQueryCompare" Content="🔍 Sorgula &amp; Karşılaştır"
+                                            Command="{Binding RunDnsQueryCompareCommand}"
+                                            Style="{StaticResource PrimaryButton}" Height="27" Padding="10,0" Margin="0,0,6,4" />
+                                    <Button x:Name="BtnDnsFcrVerify" Content="🔄 PTR↔A (Bayat DDNS)"
+                                            Command="{Binding RunFcrDnsVerifyCommand}"
+                                            Style="{StaticResource SuccessButton}" Height="27" Padding="9,0" Margin="0,0,0,4"
+                                            ToolTip="Girilen IP (veya boşsa ana envanterdeki tüm IP'ler) için PTR → Forward A bayat DDNS kontrolü yapar." />
+                                </WrapPanel>
+
+                                <WrapPanel>
+                                    <TextBlock x:Name="LblDnsSrvDomain" Text="AD / SRV Domain:" VerticalAlignment="Center"
+                                               FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,5,2" />
+                                    <TextBox Text="{Binding DnsSrvDomain, UpdateSourceTrigger=PropertyChanged}"
+                                             Width="180" Height="25" VerticalContentAlignment="Center" Padding="6,0" Margin="0,0,6,2"
+                                             Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}"
+                                             ToolTip="Yerel Active Directory / kurumsal domain adı (ör. fabrika.local)." />
+                                    <Button x:Name="BtnDnsSrvDiscover" Content="🏢 AD / SRV Servis Keşfi"
+                                            Command="{Binding RunDnsSrvDiscoveryCommand}"
+                                            Style="{StaticResource SecondaryButton}" Height="25" Padding="9,0" Margin="0,0,12,2" />
+                                    <TextBlock Text="{Binding DnsStatusText, Mode=OneWay}" VerticalAlignment="Center"
+                                               FontSize="11" Foreground="{DynamicResource TextMuted}" TextTrimming="CharacterEllipsis" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Alt: 3 Sekme (DNS Sonuçları | AD/SRV Servisleri | DDNS IP Değişim İzleyici) -->
+                        <TabControl x:Name="TcDnsBottom" Grid.Row="1" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
+                            <TabItem x:Name="TabDnsResults" Header="📋 DNS Sorgu &amp; Replikasyon Karşılaştırma">
+                                <DockPanel Margin="6">
+                                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,5">
+                                        <Button x:Name="BtnClearDnsResults" DockPanel.Dock="Right" Content="🧹 Temizle"
+                                                Command="{Binding ClearDnsResultsCommand}"
+                                                Style="{StaticResource SecondaryButton}" Height="23" Padding="9,0" FontSize="11" />
+                                        <TextBlock x:Name="TxtDnsResultsInfo" Text="Çoklu Yerel DNS Sunucusu Sorgu ve Bayat DDNS (PTR↔A) Sonuçları (Sağ Tık: CSV / PDF)"
+                                                   VerticalAlignment="Center" FontWeight="SemiBold" FontSize="11.5" Foreground="{DynamicResource TextAccent}" />
+                                    </DockPanel>
+                                    <DataGrid x:Name="DgDnsResults" ItemsSource="{Binding DnsQueryResults}"
+                                              AutoGenerateColumns="False" RowHeight="24"
+                                              EnableRowVirtualization="False" EnableColumnVirtualization="False"
+                                              ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                        <DataGrid.RowStyle>
+                                            <Style TargetType="DataGridRow">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsMismatch, Mode=OneWay}" Value="True">
+                                                        <Setter Property="Background" Value="#26D97706" />
+                                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsError, Mode=OneWay}" Value="True">
+                                                        <Setter Property="Background" Value="#33DC2626" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </DataGrid.RowStyle>
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="DNS Sunucusu" Binding="{Binding DnsServer, Mode=OneWay}" Width="125" />
+                                            <DataGridTextColumn Header="Sorgu" Binding="{Binding QueryName, Mode=OneWay}" Width="165" />
+                                            <DataGridTextColumn Header="Tip" Binding="{Binding RecordType, Mode=OneWay}" Width="68" />
+                                            <DataGridTextColumn Header="RCODE" Binding="{Binding RCode, Mode=OneWay}" Width="88" />
+                                            <DataGridTextColumn Header="Kayıt Değeri / Sonuç" Binding="{Binding Value, Mode=OneWay}" Width="280" MinWidth="180" />
+                                            <DataGridTextColumn Header="TTL" Binding="{Binding TtlText, Mode=OneWay}" Width="72" />
+                                            <DataGridTextColumn Header="Süre" Binding="{Binding ElapsedMsText, Mode=OneWay}" Width="66" />
+                                            <DataGridTextColumn Header="Tutarlılık" Binding="{Binding ConsistencyBadge, Mode=OneWay}" Width="145" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </DockPanel>
+                            </TabItem>
+
+                            <TabItem x:Name="TabDnsSrv" Header="🏢 AD / Kurumsal SRV Servisleri">
+                                <DockPanel Margin="6">
+                                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,5">
+                                        <Button x:Name="BtnClearDnsSrv" DockPanel.Dock="Right" Content="🧹 Temizle"
+                                                Command="{Binding ClearDnsSrvResultsCommand}"
+                                                Style="{StaticResource SecondaryButton}" Height="23" Padding="9,0" FontSize="11" />
+                                        <TextBlock x:Name="TxtDnsSrvInfo" Text="Active Directory / LDAP / Kerberos / Global Catalog / NTP SRV Kayıtları"
+                                                   VerticalAlignment="Center" FontWeight="SemiBold" FontSize="11.5" Foreground="{DynamicResource TextAccent}" />
+                                    </DockPanel>
+                                    <DataGrid x:Name="DgDnsSrvResults" ItemsSource="{Binding DnsSrvResults}"
+                                              AutoGenerateColumns="False" RowHeight="24"
+                                              EnableRowVirtualization="False" EnableColumnVirtualization="False"
+                                              ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Servis" Binding="{Binding ServiceName, Mode=OneWay}" Width="130" />
+                                            <DataGridTextColumn Header="Öncelik" Binding="{Binding Priority, Mode=OneWay}" Width="66" />
+                                            <DataGridTextColumn Header="Ağırlık" Binding="{Binding Weight, Mode=OneWay}" Width="66" />
+                                            <DataGridTextColumn Header="Port" Binding="{Binding Port, Mode=OneWay}" Width="64" />
+                                            <DataGridTextColumn Header="Hedef Sunucu" Binding="{Binding TargetHost, Mode=OneWay}" Width="220" />
+                                            <DataGridTextColumn Header="Çözülen IP" Binding="{Binding ResolvedIp, Mode=OneWay}" Width="140" />
+                                            <DataGridTextColumn Header="TTL" Binding="{Binding TtlText, Mode=OneWay}" Width="74" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </DockPanel>
+                            </TabItem>
+
+                            <TabItem x:Name="TabDdnsMonitor" Header="🔄 DDNS IP Değişim İzleyici">
+                                <Grid Margin="6">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                    </Grid.RowDefinitions>
+
+                                    <WrapPanel Grid.Row="0" Margin="0,0,0,6">
+                                        <TextBlock x:Name="LblDdnsHost" Text="İzlenecek Hostname:" VerticalAlignment="Center"
+                                                   FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,5,3" />
+                                        <TextBox x:Name="TxtDdnsWatchInput"
+                                                 Text="{Binding NewDdnsWatchInput, UpdateSourceTrigger=PropertyChanged}"
+                                                 KeyDown="TxtDdnsWatchInput_KeyDown"
+                                                 Width="200" Height="26" VerticalContentAlignment="Center" Padding="6,0" Margin="0,0,5,3"
+                                                 Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}" />
+                                        <Button x:Name="BtnDdnsAdd" Content="➕ Ekle" Command="{Binding AddDdnsWatchTargetCommand}"
+                                                Style="{StaticResource PrimaryButton}" Height="26" Padding="9,0" Margin="0,0,5,3" />
+                                        <Button x:Name="BtnDdnsRemove" Content="🗑 Sil" Command="{Binding RemoveSelectedDdnsWatchCommand}"
+                                                Style="{StaticResource SecondaryButton}" Height="26" Padding="8,0" Margin="0,0,5,3" />
+                                        <Button x:Name="BtnDdnsClear" Content="🧹 Temizle" Command="{Binding ClearDdnsWatchCommand}"
+                                                Style="{StaticResource SecondaryButton}" Height="26" Padding="8,0" Margin="0,0,10,3" />
+
+                                        <TextBlock x:Name="LblDdnsInterval" Text="Aralık (sn):" VerticalAlignment="Center"
+                                                   FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,4,3" />
+                                        <TextBox Text="{Binding DdnsIntervalSec, UpdateSourceTrigger=PropertyChanged}"
+                                                 Width="48" Height="25" VerticalContentAlignment="Center" Padding="4,0" Margin="0,0,8,3"
+                                                 Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}" />
+
+                                        <Button x:Name="BtnDdnsStart" Content="▶ İzlemeyi Başlat" Command="{Binding StartDdnsWatchCommand}"
+                                                Style="{StaticResource SuccessButton}" Height="26" Padding="10,0" Margin="0,0,5,3" />
+                                        <Button x:Name="BtnDdnsStop" Content="■ Durdur" Command="{Binding StopDdnsWatchCommand}"
+                                                Style="{StaticResource DangerButton}" Height="26" Padding="9,0" Margin="0,0,0,3" />
+                                    </WrapPanel>
+
+                                    <Grid Grid.Row="1">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="1.2*" MinWidth="300" />
+                                            <ColumnDefinition Width="5" />
+                                            <ColumnDefinition Width="1.0*" MinWidth="260" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <DataGrid x:Name="DgDdnsWatch" Grid.Column="0"
+                                                  ItemsSource="{Binding DdnsWatchTargets}"
+                                                  SelectedItem="{Binding SelectedDdnsWatchTarget}"
+                                                  AutoGenerateColumns="False" RowHeight="24"
+                                                  EnableRowVirtualization="False" EnableColumnVirtualization="False"
+                                                  ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                            <DataGrid.Columns>
+                                                <DataGridTemplateColumn x:Name="ColDdnsSelect" Header="İzle" Width="42" CanUserResize="False">
+                                                    <DataGridTemplateColumn.CellTemplate>
+                                                        <DataTemplate>
+                                                            <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                      HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0" />
+                                                        </DataTemplate>
+                                                    </DataGridTemplateColumn.CellTemplate>
+                                                </DataGridTemplateColumn>
+                                                <DataGridTextColumn Header="Durum" Binding="{Binding StatusBadge, Mode=OneWay}" Width="118" />
+                                                <DataGridTextColumn Header="Hostname" Binding="{Binding Hostname, Mode=OneWay}" Width="155" />
+                                                <DataGridTextColumn Header="DNS Sunucu" Binding="{Binding DnsServer, Mode=OneWay}" Width="105" />
+                                                <DataGridTextColumn Header="İlk IP" Binding="{Binding FirstIp, Mode=OneWay}" Width="105" />
+                                                <DataGridTextColumn Header="Güncel IP" Binding="{Binding CurrentIp, Mode=OneWay}" Width="105" />
+                                                <DataGridTextColumn Header="Değişim" Binding="{Binding ChangeCount, Mode=OneWay}" Width="62" />
+                                                <DataGridTextColumn Header="Son Kontrol" Binding="{Binding LastCheckedText, Mode=OneWay}" Width="82" />
+                                                <DataGridTextColumn Header="Son Değişim" Binding="{Binding LastChangedText, Mode=OneWay}" Width="84" />
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+
+                                        <GridSplitter Grid.Column="1" Style="{StaticResource VerticalSplitterStyle}" />
+
+                                        <DockPanel Grid.Column="2">
+                                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                                                <Button x:Name="BtnClearDdnsEvents" DockPanel.Dock="Right" Content="🧹 Temizle"
+                                                        Command="{Binding ClearDdnsEventsCommand}"
+                                                        Style="{StaticResource SecondaryButton}" Height="22" Padding="8,0" FontSize="10.5" />
+                                                <TextBlock x:Name="TxtDdnsEventsHeader" Text="🔔 DDNS IP Değişim Günlüğü"
+                                                           VerticalAlignment="Center" FontWeight="SemiBold" FontSize="11.5" Foreground="{DynamicResource TextAccent}" />
+                                            </DockPanel>
+                                            <DataGrid x:Name="DgDdnsEvents" ItemsSource="{Binding DdnsChangeEvents}"
+                                                      AutoGenerateColumns="False" RowHeight="22" FontSize="11"
+                                                      EnableRowVirtualization="False" EnableColumnVirtualization="False"
+                                                      ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                                <DataGrid.Columns>
+                                                    <DataGridTextColumn Header="Saat" Binding="{Binding Time, Mode=OneWay}" Width="66" />
+                                                    <DataGridTextColumn Header="Hostname" Binding="{Binding Hostname, Mode=OneWay}" Width="125" />
+                                                    <DataGridTextColumn Header="Eski IP" Binding="{Binding OldIp, Mode=OneWay}" Width="100" />
+                                                    <DataGridTextColumn Header="Yeni IP" Binding="{Binding NewIp, Mode=OneWay}" Width="100" />
+                                                    <DataGridTextColumn Header="Detay" Binding="{Binding Details, Mode=OneWay}" Width="190" />
+                                                </DataGrid.Columns>
+                                            </DataGrid>
+                                        </DockPanel>
+                                    </Grid>
+                                </Grid>
+                            </TabItem>
+                        </TabControl>
                     </Grid>
                 </TabItem>
             </TabControl>

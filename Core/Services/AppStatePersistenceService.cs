@@ -77,6 +77,35 @@ public sealed class SavedTracerouteHopState
     public string Status { get; set; } = string.Empty;
 }
 
+public sealed class SavedNtpTargetState
+{
+    public bool IsSelectedForTest { get; set; } = true;
+    public bool IsPinnedTop { get; set; }
+    public string TargetHost { get; set; } = string.Empty;
+    public string Label { get; set; } = "—";
+}
+
+public sealed class SavedDdnsWatchTargetState
+{
+    public bool IsSelected { get; set; } = true;
+    public string Hostname { get; set; } = string.Empty;
+    public string DnsServer { get; set; } = string.Empty;
+    public string FirstIp { get; set; } = "—";
+    public string CurrentIp { get; set; } = "—";
+    public int ChangeCount { get; set; }
+    public string LastChangedText { get; set; } = "—";
+}
+
+public sealed class SavedDdnsChangeEventState
+{
+    public string Time { get; set; } = string.Empty;
+    public string Hostname { get; set; } = string.Empty;
+    public string DnsServer { get; set; } = string.Empty;
+    public string OldIp { get; set; } = "—";
+    public string NewIp { get; set; } = "—";
+    public string Details { get; set; } = string.Empty;
+}
+
 public sealed class AppStateSnapshot
 {
     public int Version { get; set; } = 1;
@@ -122,6 +151,8 @@ public sealed class AppStateSnapshot
     public bool EnableMdnsSsdp { get; set; } = true;
     public bool EnableBannerHmi { get; set; } = true;
     public bool EnableProfibusBridge { get; set; } = true;
+    public bool EnableNtp { get; set; } = true;
+    public bool EnableDnsAudit { get; set; } = true;
 
     // Gelişmiş Ping Ayar Seçimleri
     public int SelectedPingModeIndex { get; set; } = 0;
@@ -147,6 +178,23 @@ public sealed class AppStateSnapshot
     public List<SavedPingEventState> PingEvents { get; set; } = new();
     public List<SavedPingSampleLogState> PingRawSamples { get; set; } = new();
     public List<SavedTracerouteHopState> TracerouteHops { get; set; } = new();
+
+    // NTP Saat Testi & DNS / DDNS Seçimleri ve Listeleri
+    public int NtpIntervalMs { get; set; } = 2000;
+    public int NtpTimeoutMs { get; set; } = 1500;
+    public int NtpOffsetAlertThresholdMs { get; set; } = 500;
+    public bool NtpContinuous { get; set; } = true;
+    public int NtpMaxCount { get; set; } = 20;
+    public List<SavedNtpTargetState> NtpTargets { get; set; } = new();
+    public string? SelectedNtpTargetKey { get; set; }
+
+    public string DnsServersInput { get; set; } = string.Empty;
+    public string DnsQueryName { get; set; } = string.Empty;
+    public int SelectedDnsRecordTypeIndex { get; set; } = 0;
+    public string DnsSrvDomain { get; set; } = string.Empty;
+    public int DdnsIntervalSec { get; set; } = 15;
+    public List<SavedDdnsWatchTargetState> DdnsWatchTargets { get; set; } = new();
+    public List<SavedDdnsChangeEventState> DdnsChangeEvents { get; set; } = new();
 }
 
 /// <summary>

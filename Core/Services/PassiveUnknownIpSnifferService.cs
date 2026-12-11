@@ -466,9 +466,87 @@ public sealed class PassiveUnknownIpSnifferService : IDisposable
                 };
             }
 
+            // NTP (123/UDP — Unicast / Broadcast / Multicast 224.0.1.1)
+            if ((srcPort == 123 || dstPort == 123) && ipv4.Length >= ihl + 8 + 48)
+            {
+                int ntpOff = ihl + 8;
+                int ntpMode = ipv4[ntpOff] & 0x07;
+                int stratum = ipv4[ntpOff + 1];
+                string roleLabel = ntpMode switch
+                {
+                    3 => $"NTP İstemci → Sunucu: {dstIp}",
+                    4 => $"NTP Sunucu (Stratum={stratum}) → {dstIp}",
+                    5 => $"NTP Broadcast/Multicast (Stratum={stratum}) → {dstIp}",
+                    _ => $"NTP (Mod={ntpMode}, Stratum={stratum}) {srcIp} → {dstIp}"
+                };
+                return new ParsedPassiveFrame
+                {
+                    SourceMac = srcMac,
+                    DetectedIp = srcIp == "0.0.0.0" ? string.Empty : srcIp,
+                    ProtocolTag = "NTP (123/UDP)",
+                    Summary = roleLabel,
+                    IsLinkUpTrigger = false,
+                    VlanId = vlanId
+                };
+            }
+
+            // DNS & RFC 2136 Dynamic DNS (DDNS) Update (53/UDP)
+            if ((srcPort == 53 || dstPort == 53) && ipv4.Length >= ihl + 8 + 12)
+            {
+                byte[] udpPayload = ipv4[(ihl + 8)..].ToArray();
+                var dns = DnsDiagnosticsService.TryParsePassiveDnsHeader(udpPayload, 0, udpPayload.Length);
+                if (dns.IsValid)
+                {
+                    string qLabel = string.IsNullOrWhiteSpace(dns.QuestionName) ? "(alan adı yok)" : dns.QuestionName;
+
+                    if (dns.Opcode == 5) // RFC 2136 Dynamic DNS Update
+                    {
+                        string ddnsSummary = dns.IsResponse
+                            ? $"DDNS Update Yanıtı ({dns.RCodeName}): {qLabel} ({srcIp} → {dstIp})"
+                            : $"DDNS Update İsteği: {qLabel} → DNS {dstIp}";
+                        return new ParsedPassiveFrame
+                        {
+                            SourceMac = srcMac,
+                            DetectedIp = srcIp == "0.0.0.0" ? string.Empty : srcIp,
+                            StationOrHostName = dns.QuestionName,
+                            ProtocolTag = "DDNS Update (RFC 2136)",
+                            Summary = ddnsSummary,
+                            IsLinkUpTrigger = false,
+                            VlanId = vlanId
+                        };
+                    }
+
+                    if (dns.IsResponse && (dns.RCode == 3 || dns.RCode == 2))
+                    {
+                        return new ParsedPassiveFrame
+                        {
+                            SourceMac = srcMac,
+                            DetectedIp = srcIp == "0.0.0.0" ? string.Empty : srcIp,
+                            ProtocolTag = $"DNS Hata ({dns.RCodeName})",
+                            Summary = $"DNS {dns.RCodeName}: {qLabel} (DNS {srcIp} → {dstIp})",
+                            IsLinkUpTrigger = false,
+                            VlanId = vlanId
+                        };
+                    }
+
+                    return new ParsedPassiveFrame
+                    {
+                        SourceMac = srcMac,
+                        DetectedIp = srcIp == "0.0.0.0" ? string.Empty : srcIp,
+                        ProtocolTag = "DNS (53/UDP)",
+                        Summary = dns.IsResponse
+                            ? $"DNS Yanıtı ({dns.RCodeName}): {qLabel} ({srcIp} → {dstIp})"
+                            : $"DNS Sorgusu: {qLabel} → {dstIp}",
+                        IsLinkUpTrigger = false,
+                        VlanId = vlanId
+                    };
+                }
+            }
+
             string udpTag = (srcPort, dstPort) switch
             {
                 (_, 5353) or (5353, _) => "mDNS (5353/UDP)",
+                (_, 5355) or (5355, _) => "LLMNR (5355/UDP)",
                 (_, 1900) or (1900, _) => "SSDP (1900/UDP)",
                 (_, 137) or (_, 138) => "NetBIOS (UDP)",
                 (_, 3702) => "WS-Discovery",

@@ -299,10 +299,23 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- 9. SINIFLANDIRMA, LAA VE GÜVENLİK UYARILARI -->
+                    <!-- 9. ANA SEKME 4 & 5: NTP SAAT TESTİ & YEREL DNS / DDNS TANILAMA -->
+                    <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="20,16" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="🕒 9. Sekme 4 &amp; 5: NTP Saat Testi ve Yerel DNS / DDNS Tanılama" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
+                                • <Bold>🕒 NTP Saat &amp; Senkronizasyon Testi (123/UDP — Salt-Okunur):</Bold> Yerel NTP sunucuları, SCADA PC'ler, switch'ler ve PLC'lerin Stratum, RefID, Sunucu Saati, Saat Sapması (Offset ms), Gecikme (Delay), Jitter ve Leap durumlarını ölçer; canlı zoom'lu Offset grafiği (PNG kayıt), Mühendislik PC saat karşılaştırması ve sapma alarmları sunar.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap">
+                                • <Bold>🔎 Yerel DNS &amp; DDNS Tanılama (53/UDP — Salt-Okunur):</Bold> Çoklu yerel DNS sunucusunda <Run FontFamily="Consolas" Foreground="#7DD3FC">A / AAAA / PTR / CNAME / SRV / TXT / SOA / NS</Run> sorgulama ve replikasyon farkı tespiti, <Bold>PTR↔A (Bayat DDNS)</Bold> doğrulaması, <Bold>AD / Kurumsal SRV</Bold> (<Italic>_ldap, _kerberos, _gc, _ntp</Italic>) keşfi ve periyodik <Bold>DDNS IP Değişim İzleyici</Bold> içerir. Pasif sekmede UDP 123 (NTP) ve UDP 53 (DNS <Italic>NXDOMAIN</Italic> / RFC 2136 <Italic>DDNS Update</Italic>) trafiği de yakalanır.
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 10. SINIFLANDIRMA, LAA VE GÜVENLİK UYARILARI -->
                     <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="20,16">
                         <StackPanel>
-                            <TextBlock Text="🧠 9. Akıllı Sınıflandırma, LAA Türetilmiş OUI ve Güvenlik Uyarıları" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
+                            <TextBlock Text="🧠 10. Akıllı Sınıflandırma, LAA Türetilmiş OUI ve Güvenlik Uyarıları" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
                             <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
                                 • <Bold>Router / Gateway Önceliği &amp; UPnP Konsolidasyonu:</Bold> Default Gateway IP, <Italic>UPnP InternetGatewayDevice / WANDevice / WANConnectionDevice</Italic> ve Zyxel IAD/Router modelleri (<Run FontFamily="Consolas" Foreground="#7DD3FC">EX3501</Run> vb.) AP/Repeater metin imzalarından yüksek öncelik alır. Çoklu UPnP XML yanıtlarında root üretici korunur; alt servislerdeki SoC üreticileri (Econet, MediaTek vb.) ana üreticiyi ezmez.
                             </TextBlock>
@@ -421,10 +434,23 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- 6. CLASSIFICATION & WARNINGS -->
+                    <!-- 6. NTP & DNS/DDNS DIAGNOSTICS -->
+                    <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="20,16" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="🕒 6. Tabs 4 &amp; 5: NTP Clock Test &amp; Local DNS / DDNS Diagnostics" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
+                                • <Bold>🕒 NTP Clock &amp; Sync Test (123/UDP — Read-Only):</Bold> Probes local NTP servers, switches, SCADA hosts, and PLCs for Stratum, RefID, Offset (ms), Delay, Jitter, Dispersion, and Leap status with a zoomable live Offset chart (PNG export), local PC clock comparison, and drift alerts.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap">
+                                • <Bold>🔎 Local DNS &amp; DDNS Diagnostics (53/UDP — Read-Only):</Bold> Multi-server <Run FontFamily="Consolas" Foreground="#7DD3FC">A / AAAA / PTR / CNAME / SRV / TXT / SOA / NS</Run> replication comparison, <Bold>PTR↔A (Stale DDNS)</Bold> verification, <Bold>AD / Enterprise SRV</Bold> discovery, and a periodic <Bold>DDNS IP Change Monitor</Bold>. Passive capture also decodes NTP (UDP 123), DNS <Italic>NXDOMAIN</Italic>, and RFC 2136 <Italic>DDNS Update</Italic> frames.
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 7. CLASSIFICATION & WARNINGS -->
                     <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="20,16">
                         <StackPanel>
-                            <TextBlock Text="🧠 6. Smart Classification, Virtual/Proxy LAA &amp; Security Alerts" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
+                            <TextBlock Text="🧠 7. Smart Classification, Virtual/Proxy LAA &amp; Security Alerts" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
                             <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
                                 • <Bold>Router/Gateway Priority &amp; UPnP Consolidation:</Bold> Default Gateway IP, <Italic>UPnP InternetGatewayDevice / WANDevice</Italic>, and router models (<Run FontFamily="Consolas" Foreground="#7DD3FC">EX3501</Run>) take priority over AP/Repeater signatures; root UPnP manufacturers are preserved over nested SoC vendors (Econet, MediaTek).
                             </TextBlock>

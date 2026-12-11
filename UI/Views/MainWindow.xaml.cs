@@ -27,6 +27,7 @@ public partial class MainWindow : Window
     private bool _isStateLoaded;
     private bool _isSelfTest;
     private double _pingChartZoom = 1.0;
+    private double _ntpChartZoom = 1.0;
 
     public MainWindow()
     {
@@ -47,6 +48,12 @@ public partial class MainWindow : Window
         _viewModel.PingTestStopped += () =>
         {
             AutoSizePingColumns();
+            SaveAppState();
+        };
+        _viewModel.NtpChartUpdated += RedrawNtpChart;
+        _viewModel.NtpTestStopped += () =>
+        {
+            AutoSizeNtpColumns();
             SaveAppState();
         };
         _viewModel.Layer2PrerequisiteRequested += async autoArmCableSwap =>
@@ -85,6 +92,8 @@ public partial class MainWindow : Window
         _viewModel.StopPassiveListen();
         _viewModel.StopPingTest();
         _viewModel.StopTraceroute();
+        _viewModel.StopNtpTest();
+        _viewModel.StopDdnsWatch();
         SaveAppState();
         if (_helpWindow is { IsVisible: true })
         {
@@ -268,6 +277,7 @@ public partial class MainWindow : Window
 
         UpdateThemeButtonHighlights();
         RedrawPingChart();
+        RedrawNtpChart();
         if (_helpWindow is { IsVisible: true })
             _helpWindow.ApplyTheme(isDark);
     }
@@ -547,6 +557,71 @@ public partial class MainWindow : Window
         TabPingTraceroute.Header = "🧭 Traceroute";
         BtnClearTraceroute.Content = isEn ? "🧹 Clear" : "🧹 Temizle";
         TxtTracerouteBarInfo.Text = isEn ? "Read-Only ICMP Hop Path" : "Salt-Okunur ICMP Atlama Yolu (Hop Path)";
+
+        // Sekme 4: NTP Saat Testi
+        TabNtpDiagnostics.Header = isEn ? "🕒 NTP Clock Test" : "🕒 NTP Saat Testi";
+        LblNtpTarget.Text = isEn ? "NTP Server / IP:" : "NTP Sunucu / IP:";
+        BtnNtpAdd.Content = isEn ? "➕ Add" : "➕ Ekle";
+        BtnNtpImportInv.Content = isEn ? "📥 From Inventory" : "📥 Envanterden Aktar";
+        LblNtpInterval.Text = isEn ? "Interval (ms):" : "Aralık (ms):";
+        LblNtpTimeout.Text = isEn ? "Timeout (ms):" : "Timeout (ms):";
+        LblNtpDriftAlert.Text = isEn ? "Drift Alert (±ms):" : "Sapma Alarmı (±ms):";
+        ChkNtpContinuous.Content = isEn ? "Continuous" : "Sürekli";
+        LblNtpCount.Text = isEn ? "Count:" : "Adet:";
+        BtnNtpStart.Content = isEn ? "▶ Start NTP" : "▶ NTP Başlat";
+        BtnNtpStop.Content = isEn ? "■ Stop" : "■ Durdur";
+        BtnNtpReset.Content = isEn ? "↻ Reset" : "↻ Sıfırla";
+        BtnNtpRemove.Content = isEn ? "🗑 Remove" : "🗑 Sil";
+        BtnNtpClear.Content = isEn ? "🧹 Clear" : "🧹 Temizle";
+        BtnNtpSelectAll.Content = isEn ? "☑ Select All" : "☑ Tümünü Seç";
+        BtnNtpDeselectAll.Content = isEn ? "☐ Deselect All" : "☐ Tümünü İptal Et";
+        TxtNtpTableHeader.Text = isEn
+            ? "Local NTP Servers & Clock Drift Comparison"
+            : "Yerel NTP Sunucuları & Saat Sapması (Clock Drift) Karşılaştırması";
+        ColNtpSelect.Header = isEn ? "Pick" : "Seç";
+        ColNtpPinTop.Header = isEn ? "Top" : "Üstte";
+        ColNtpStatus.Header = isEn ? "Status" : "Durum";
+        ColNtpHost.Header = isEn ? "Target" : "Hedef";
+        ColNtpLabel.Header = isEn ? "Label" : "Etiket";
+        ColNtpServerTime.Header = isEn ? "Server Time" : "Sunucu Saati";
+        ColNtpOffset.Header = isEn ? "Offset" : "Sapma (Offset)";
+        ColNtpAvgOffset.Header = isEn ? "Avg Offset" : "Ort Sapma";
+        ColNtpSent.Header = isEn ? "Sent" : "Gönderilen";
+        ColNtpLoss.Header = isEn ? "Loss %" : "Kayıp %";
+        TabNtpChart.Header = isEn ? "📈 Offset Chart" : "📈 Offset Grafiği";
+        BtnSaveNtpChartImage.Content = isEn ? "🖼 Save PNG" : "🖼 Resim Kaydet";
+        BtnClearSelectedNtpChart.Content = isEn ? "🧹 Clear" : "🧹 Temizle";
+        TabNtpRawData.Header = isEn ? "📋 NTP Data" : "📋 NTP Verisi";
+        BtnSelectedNtpDataCsv.Content = isEn ? "📄 Save CSV" : "📄 CSV Kaydet";
+        BtnSelectedNtpDataPdf.Content = isEn ? "📑 Save PDF" : "📑 PDF Kaydet";
+        BtnClearSelectedNtpData.Content = isEn ? "🧹 Clear" : "🧹 Temizle";
+        BtnClearNtpEvents.Content = isEn ? "🧹 Clear" : "🧹 Temizle";
+        TxtNtpEventsHeader.Text = isEn ? "🔔 NTP Drift & Sync Alert Log" : "🔔 NTP Sapma & Senkron Alarm Günlüğü";
+
+        // Sekme 5: DNS & DDNS
+        TabDnsDiagnostics.Header = "🔎 DNS & DDNS";
+        LblDnsServers.Text = isEn ? "Local DNS Server(s):" : "Yerel DNS Sunucu(lar):";
+        BtnLoadAdapterDns.Content = isEn ? "↻ Adapter DNS" : "↻ Adaptör DNS";
+        LblDnsQuery.Text = isEn ? "Query Name / IP:" : "Sorgu Adı / IP:";
+        LblDnsType.Text = isEn ? "Type:" : "Tip:";
+        BtnDnsQueryCompare.Content = isEn ? "🔍 Query & Compare" : "🔍 Sorgula & Karşılaştır";
+        BtnDnsFcrVerify.Content = isEn ? "🔄 PTR↔A (Stale DDNS)" : "🔄 PTR↔A (Bayat DDNS)";
+        LblDnsSrvDomain.Text = isEn ? "AD / SRV Domain:" : "AD / SRV Domain:";
+        BtnDnsSrvDiscover.Content = isEn ? "🏢 Discover AD / SRV" : "🏢 AD / SRV Servis Keşfi";
+        TabDnsResults.Header = isEn ? "📋 DNS Query & Replication" : "📋 DNS Sorgu & Replikasyon Karşılaştırma";
+        BtnClearDnsResults.Content = isEn ? "🧹 Clear" : "🧹 Temizle";
+        TabDnsSrv.Header = isEn ? "🏢 AD / Enterprise SRV" : "🏢 AD / Kurumsal SRV Servisleri";
+        BtnClearDnsSrv.Content = isEn ? "🧹 Clear" : "🧹 Temizle";
+        TabDdnsMonitor.Header = isEn ? "🔄 DDNS IP Change Monitor" : "🔄 DDNS IP Değişim İzleyici";
+        LblDdnsHost.Text = isEn ? "Hostname to Watch:" : "İzlenecek Hostname:";
+        BtnDdnsAdd.Content = isEn ? "➕ Add" : "➕ Ekle";
+        BtnDdnsRemove.Content = isEn ? "🗑 Remove" : "🗑 Sil";
+        BtnDdnsClear.Content = isEn ? "🧹 Clear" : "🧹 Temizle";
+        LblDdnsInterval.Text = isEn ? "Interval (s):" : "Aralık (sn):";
+        BtnDdnsStart.Content = isEn ? "▶ Start Watch" : "▶ İzlemeyi Başlat";
+        BtnDdnsStop.Content = isEn ? "■ Stop" : "■ Durdur";
+        BtnClearDdnsEvents.Content = isEn ? "🧹 Clear" : "🧹 Temizle";
+        TxtDdnsEventsHeader.Text = isEn ? "🔔 DDNS IP Change Log" : "🔔 DDNS IP Değişim Günlüğü";
         ColPingEvtTime.Header = isEn ? "Time" : "Saat";
         ColPingEvtTarget.Header = isEn ? "Target" : "Hedef";
         ColPingEvtType.Header = isEn ? "Event" : "Olay";
@@ -756,6 +831,20 @@ public partial class MainWindow : Window
             return (isEn ? "PROFIBUS DP Subnet" : "PROFIBUS DP Alt Ağı", "ATSis_PROFIBUS_Alt_Agi");
         if (ReferenceEquals(grid, DgLogs))
             return (isEn ? "Live Activity Log" : "Canlı Log Kayıtları", "ATSis_Canli_Log");
+        if (ReferenceEquals(grid, DgNtpTargets))
+            return (isEn ? "NTP Clock Comparison" : "NTP Saat Karşılaştırma Listesi", "ATSis_NTP_Hedefleri");
+        if (ReferenceEquals(grid, DgNtpRawSamples))
+            return (isEn ? "NTP Target Samples" : "NTP Hedef Verisi", "ATSis_NTP_Verisi");
+        if (ReferenceEquals(grid, DgNtpEvents))
+            return (isEn ? "NTP Drift & Sync Alerts" : "NTP Sapma ve Alarm Günlüğü", "ATSis_NTP_Alarmlari");
+        if (ReferenceEquals(grid, DgDnsResults))
+            return (isEn ? "DNS Query & Replication Results" : "DNS Sorgu ve Replikasyon Sonuçları", "ATSis_DNS_Sonuclari");
+        if (ReferenceEquals(grid, DgDnsSrvResults))
+            return (isEn ? "AD / SRV Services" : "AD ve Kurumsal SRV Servisleri", "ATSis_DNS_SRV");
+        if (ReferenceEquals(grid, DgDdnsWatch))
+            return (isEn ? "DDNS Watch Targets" : "DDNS İzlenen Hostlar", "ATSis_DDNS_Izleme");
+        if (ReferenceEquals(grid, DgDdnsEvents))
+            return (isEn ? "DDNS IP Change Log" : "DDNS IP Değişim Günlüğü", "ATSis_DDNS_Degisimleri");
 
         return (isEn ? "Table Export" : "Tablo Raporu", "ATSis_Tablo");
     }
@@ -793,6 +882,18 @@ public partial class MainWindow : Window
             else if (ReferenceEquals(col, ColPingPinTop))
             {
                 propPaths.Add(nameof(PingTargetViewModel.IsPinnedTop));
+            }
+            else if (ReferenceEquals(col, ColNtpSelect))
+            {
+                propPaths.Add(nameof(NtpTargetViewModel.IsSelectedForTest));
+            }
+            else if (ReferenceEquals(col, ColNtpPinTop))
+            {
+                propPaths.Add(nameof(NtpTargetViewModel.IsPinnedTop));
+            }
+            else if (ReferenceEquals(col, ColDdnsSelect))
+            {
+                propPaths.Add(nameof(DdnsWatchTargetViewModel.IsSelected));
             }
             else
             {
@@ -1193,6 +1294,292 @@ public partial class MainWindow : Window
 
         if (dlg.ShowDialog(this) == true)
             await _viewModel.ExportPingPdfAsync(dlg.FileName, isEn);
+    }
+
+    // ==================== NTP SAAT TESTİ & DNS/DDNS OLAYLARI + OFFSET GRAFİĞİ ====================
+
+    private void AutoSizeNtpColumns()
+    {
+        AutoSizeDataGridColumns(DgNtpTargets, skipTemplateColumns: true);
+        AutoSizeDataGridColumns(DgNtpRawSamples, skipTemplateColumns: false);
+    }
+
+    private void TxtNtpTargetInput_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && _viewModel.AddNtpTargetCommand.CanExecute(null))
+        {
+            _viewModel.AddNtpTargetCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
+
+    private void TxtDnsQueryInput_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && _viewModel.RunDnsQueryCompareCommand.CanExecute(null))
+        {
+            _viewModel.RunDnsQueryCompareCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
+
+    private void TxtDdnsWatchInput_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && _viewModel.AddDdnsWatchTargetCommand.CanExecute(null))
+        {
+            _viewModel.AddDdnsWatchTargetCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
+
+    private void BtnNtpImportInv_Click(object sender, RoutedEventArgs e)
+    {
+        bool isEn = string.Equals(_currentLanguage, "en", StringComparison.OrdinalIgnoreCase);
+        var candidates = _viewModel.GetInventoryPingCandidates();
+        if (candidates.Count == 0)
+        {
+            MessageBox.Show(this,
+                isEn ? "No IP devices found in the main inventory yet." : "Ana envanterde henüz IP'li cihaz yok.",
+                isEn ? "Import from Inventory" : "Envanterden Aktar",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var dlg = new PingInventoryImportWindow(candidates, _currentLanguage, _isDarkTheme) { Owner = this };
+        if (dlg.ShowDialog() == true && dlg.SelectedDevices.Count > 0)
+            _viewModel.ImportSelectedInventoryToNtp(dlg.SelectedDevices);
+    }
+
+    private async void BtnNtpExportCsv_Click(object sender, RoutedEventArgs e) => await ExportDataGridAsCsvAsync(DgNtpTargets);
+    private async void BtnNtpExportPdf_Click(object sender, RoutedEventArgs e) => await ExportDataGridAsPdfAsync(DgNtpTargets);
+    private async void BtnSelectedNtpDataCsv_Click(object sender, RoutedEventArgs e) => await ExportDataGridAsCsvAsync(DgNtpRawSamples);
+    private async void BtnSelectedNtpDataPdf_Click(object sender, RoutedEventArgs e) => await ExportDataGridAsPdfAsync(DgNtpRawSamples);
+
+    private void BtnNtpZoomIn_Click(object sender, RoutedEventArgs e) => SetNtpChartZoom(_ntpChartZoom * 1.5);
+    private void BtnNtpZoomOut_Click(object sender, RoutedEventArgs e) => SetNtpChartZoom(_ntpChartZoom / 1.5);
+    private void BtnNtpZoomReset_Click(object sender, RoutedEventArgs e) => SetNtpChartZoom(1.0);
+
+    private void NtpChartCanvas_MouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        SetNtpChartZoom(e.Delta > 0 ? _ntpChartZoom * 1.25 : _ntpChartZoom / 1.25);
+        e.Handled = true;
+    }
+
+    private void SetNtpChartZoom(double zoom)
+    {
+        _ntpChartZoom = Math.Clamp(zoom, 1.0, 12.0);
+        if (Math.Abs(_ntpChartZoom - 1.0) < 0.05)
+            _ntpChartZoom = 1.0;
+        if (TxtNtpZoomLevel is not null)
+            TxtNtpZoomLevel.Text = $"{_ntpChartZoom:0.0}x";
+        RedrawNtpChart();
+    }
+
+    private void NtpChartCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => RedrawNtpChart();
+
+    private void BtnSaveNtpChartImage_Click(object sender, RoutedEventArgs e)
+    {
+        bool isEn = string.Equals(_currentLanguage, "en", StringComparison.OrdinalIgnoreCase);
+        if (BorderNtpChartCapture is null || BorderNtpChartCapture.ActualWidth < 20 || BorderNtpChartCapture.ActualHeight < 20)
+            return;
+
+        string targetSafe = (_viewModel.SelectedNtpTarget?.TargetHost ?? "NTP").Replace(":", "_");
+        var dlg = new SaveFileDialog
+        {
+            Title = isEn ? "Save NTP Offset Chart as PNG" : "NTP Saat Sapması Grafiğini PNG Olarak Kaydet",
+            Filter = "PNG Image (*.png)|*.png",
+            FileName = $"ATSis_NTP_Grafik_{targetSafe}_{DateTime.Now:yyyyMMdd_HHmmss}.png"
+        };
+
+        if (dlg.ShowDialog(this) != true)
+            return;
+
+        try
+        {
+            const double dpi = 192.0;
+            double scale = dpi / 96.0;
+            int pxW = Math.Max(1, (int)Math.Ceiling(BorderNtpChartCapture.ActualWidth * scale));
+            int pxH = Math.Max(1, (int)Math.Ceiling(BorderNtpChartCapture.ActualHeight * scale));
+            var rtb = new RenderTargetBitmap(pxW, pxH, dpi, dpi, PixelFormats.Pbgra32);
+            rtb.Render(BorderNtpChartCapture);
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(rtb));
+            using var fs = new FileStream(dlg.FileName, FileMode.Create, FileAccess.Write);
+            encoder.Save(fs);
+            _viewModel.AppendExternalLog(LogSeverity.Success, "NTP", $"NTP Offset grafiği PNG olarak kaydedildi: {dlg.FileName}");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, isEn ? "Save Error" : "Kayıt Hatası", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void RedrawNtpChart()
+    {
+        if (TabNtpRawData is { IsSelected: true } && DgNtpRawSamples is not null && DgNtpRawSamples.Items.Count > 0)
+            DgNtpRawSamples.ScrollIntoView(DgNtpRawSamples.Items[^1]);
+
+        if (NtpChartCanvas is null)
+            return;
+
+        NtpChartCanvas.Children.Clear();
+        double width = NtpChartCanvas.ActualWidth;
+        double height = NtpChartCanvas.ActualHeight;
+        if (width < 40 || height < 40)
+            return;
+
+        var gridBrush = _isDarkTheme
+            ? new SolidColorBrush(Color.FromRgb(0x1E, 0x29, 0x3B))
+            : new SolidColorBrush(Color.FromRgb(0xE2, 0xE8, 0xF0));
+        var axisTextBrush = _isDarkTheme
+            ? new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8))
+            : new SolidColorBrush(Color.FromRgb(0x47, 0x55, 0x69));
+        var zeroBrush = new SolidColorBrush(Color.FromRgb(0x10, 0xB9, 0x81));
+        var lineBrush = new SolidColorBrush(Color.FromRgb(0x0E, 0xA5, 0xE9));
+        var thresholdBrush = new SolidColorBrush(Color.FromRgb(0xF5, 0x9E, 0x0B));
+        var spikeBrush = new SolidColorBrush(Color.FromRgb(0xEA, 0x58, 0x0C));
+        var lossBrush = new SolidColorBrush(Color.FromRgb(0xEF, 0x44, 0x44));
+
+        var selected = _viewModel.SelectedNtpTarget;
+        var allSamples = selected?.Stats.SnapshotRecentSamples();
+
+        if (selected is null || allSamples is null || allSamples.Count == 0)
+        {
+            var emptyText = new TextBlock
+            {
+                Text = string.Equals(_currentLanguage, "en", StringComparison.OrdinalIgnoreCase)
+                    ? "Add a local NTP server, start NTP test, and select a row to view live clock offset (ms)."
+                    : "Canlı saat sapması (Offset ms) grafiği için yerel NTP hedefi ekleyin, NTP Başlat'a basın ve bir satır seçin.",
+                Foreground = axisTextBrush,
+                FontSize = 11,
+                TextWrapping = TextWrapping.Wrap,
+                MaxWidth = Math.Max(120, width - 24)
+            };
+            Canvas.SetLeft(emptyText, 12);
+            Canvas.SetTop(emptyText, Math.Max(8, (height - 20) / 2.0));
+            NtpChartCanvas.Children.Add(emptyText);
+            return;
+        }
+
+        int visibleCount = _ntpChartZoom <= 1.01
+            ? allSamples.Count
+            : Math.Clamp((int)Math.Ceiling(allSamples.Count / _ntpChartZoom), Math.Min(5, allSamples.Count), allSamples.Count);
+        var samples = visibleCount < allSamples.Count
+            ? allSamples.Skip(allSamples.Count - visibleCount).ToList()
+            : allSamples;
+
+        const double padLeft = 52;
+        const double padRight = 12;
+        const double padTop = 12;
+        const double padBottom = 18;
+        double plotW = Math.Max(10, width - padLeft - padRight);
+        double plotH = Math.Max(10, height - padTop - padBottom);
+
+        double alertMs = Math.Max(10, _viewModel.NtpOffsetAlertThresholdMs);
+        double maxAbs = samples.Where(s => s.Success && s.OffsetMs.HasValue).Select(s => Math.Abs(s.OffsetMs!.Value)).DefaultIfEmpty(10).Max();
+        double yHalfRange = Math.Max(Math.Max(20, maxAbs * 1.2), alertMs * 1.15);
+
+        double MapY(double offsetVal) => padTop + plotH * (0.5 - Math.Clamp(offsetVal / (2.0 * yHalfRange), -0.5, 0.5));
+
+        double[] tickVals = { yHalfRange, yHalfRange * 0.5, 0, -yHalfRange * 0.5, -yHalfRange };
+        foreach (double tv in tickVals)
+        {
+            double y = MapY(tv);
+            NtpChartCanvas.Children.Add(new Line
+            {
+                X1 = padLeft,
+                X2 = padLeft + plotW,
+                Y1 = y,
+                Y2 = y,
+                Stroke = tv == 0 ? zeroBrush : gridBrush,
+                StrokeThickness = tv == 0 ? 1.2 : 1.0
+            });
+            var lbl = new TextBlock { Text = $"{tv:+0;-0;0} ms", Foreground = axisTextBrush, FontSize = 9 };
+            Canvas.SetLeft(lbl, 2);
+            Canvas.SetTop(lbl, y - 7);
+            NtpChartCanvas.Children.Add(lbl);
+        }
+
+        // ± Alarm eşiği kesikli çizgileri
+        foreach (double sign in new[] { 1.0, -1.0 })
+        {
+            double ty = MapY(sign * alertMs);
+            NtpChartCanvas.Children.Add(new Line
+            {
+                X1 = padLeft,
+                X2 = padLeft + plotW,
+                Y1 = ty,
+                Y2 = ty,
+                Stroke = thresholdBrush,
+                StrokeThickness = 1.1,
+                StrokeDashArray = new DoubleCollection { 4, 3 }
+            });
+        }
+
+        int count = samples.Count;
+        double stepX = count > 1 ? plotW / (count - 1) : 0;
+        var pts = new PointCollection();
+
+        void Flush()
+        {
+            if (pts.Count >= 2)
+            {
+                NtpChartCanvas.Children.Add(new Polyline { Points = pts.Clone(), Stroke = lineBrush, StrokeThickness = 1.8 });
+            }
+            else if (pts.Count == 1)
+            {
+                var dot = new Ellipse { Width = 5, Height = 5, Fill = lineBrush };
+                Canvas.SetLeft(dot, pts[0].X - 2.5);
+                Canvas.SetTop(dot, pts[0].Y - 2.5);
+                NtpChartCanvas.Children.Add(dot);
+            }
+            pts.Clear();
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            var s = samples[i];
+            double x = count == 1 ? padLeft + plotW * 0.5 : padLeft + i * stepX;
+
+            if (s.Success && s.OffsetMs.HasValue)
+            {
+                double y = MapY(s.OffsetMs.Value);
+                pts.Add(new Point(x, y));
+
+                if (!s.IsSynchronized || Math.Abs(s.OffsetMs.Value) > alertMs)
+                {
+                    var d = new Ellipse { Width = 6, Height = 6, Fill = s.IsSynchronized ? spikeBrush : lossBrush };
+                    Canvas.SetLeft(d, x - 3);
+                    Canvas.SetTop(d, y - 3);
+                    NtpChartCanvas.Children.Add(d);
+                }
+            }
+            else
+            {
+                Flush();
+                NtpChartCanvas.Children.Add(new Line
+                {
+                    X1 = x,
+                    X2 = x,
+                    Y1 = padTop,
+                    Y2 = padTop + plotH,
+                    Stroke = lossBrush,
+                    StrokeThickness = 1.5,
+                    Opacity = 0.78
+                });
+            }
+        }
+        Flush();
+
+        string zoomNote = _ntpChartZoom > 1.01 ? $"  |  Zoom: {_ntpChartZoom:0.0}x ({count}/{allSamples.Count})" : $"  ({count} örnek)";
+        var xInfo = new TextBlock
+        {
+            Text = $"{samples[0].TimestampLocal:HH:mm:ss}  →  {samples[^1].TimestampLocal:HH:mm:ss}{zoomNote}",
+            Foreground = axisTextBrush,
+            FontSize = 9.5
+        };
+        Canvas.SetLeft(xInfo, padLeft);
+        Canvas.SetTop(xInfo, padTop + plotH + 2);
+        NtpChartCanvas.Children.Add(xInfo);
     }
 
     private void AutoSizeDataGridColumns(DataGrid grid, bool skipTemplateColumns)

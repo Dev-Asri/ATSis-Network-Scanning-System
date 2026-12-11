@@ -14,6 +14,7 @@ public sealed class NetworkAdapterInfo
     public string? PcapDeviceName { get; set; }
     public NetworkInterfaceType InterfaceType { get; init; } = NetworkInterfaceType.Unknown;
     public IReadOnlyList<string> GatewayIpAddresses { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> DnsServerAddresses { get; init; } = Array.Empty<string>();
 
     public bool IsWireless =>
         InterfaceType == NetworkInterfaceType.Wireless80211 ||

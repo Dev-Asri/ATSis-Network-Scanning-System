@@ -29,6 +29,8 @@ public sealed class ScanConfig
     public bool EnableHttpTls { get; set; } = true;             // 80, 443, 8080, 8443, 8000/TCP Web & TLS
     public bool EnableMdnsSsdp { get; set; } = true;            // 5353/UDP mDNS & 1900/UDP SSDP + UPnP XML
     public bool EnableBannerAndHmiProbes { get; set; } = true;  // SSH (22), RDP (3389), VNC/Sm@rtServer (5900/5800) & HMI servis portları
+    public bool EnableNtp { get; set; } = true;                 // 123/UDP Salt-Okunur NTPv4 Zaman Sunucusu & Sapma Denetimi
+    public bool EnableDnsAudit { get; set; } = true;            // 53/UDP Yerel DNS Sunucu Keşfi & Bayat DDNS (PTR↔A) Doğrulaması
 
     // PROFIBUS Köprü Modülü
     public bool EnableProfibusSzl { get; set; } = true;

@@ -47,7 +47,7 @@
 
 ---
 
-## 3. Desteklenen 18 Salt-Okunur Keşif Modülü
+## 3. Desteklenen 20 Salt-Okunur Keşif Modülü
 
 | Katman / Alan | Protokol Modülü | Port / EtherType | Okunan Bilgiler |
 | :--- | :--- | :--- | :--- |
@@ -69,6 +69,8 @@
 | **BT / Web** | HTTP / HTTPS & X.509 TLS | `80`, `443`, `8080`, `8443`, `8000` | Server başlığı, gerçek `<title>` (HTTPS öncelikli), TLS Sertifika CN/Subject/Issuer ve HTTPS→HTTP yönlendirme kontrolü |
 | **BT / Keşif** | mDNS / SSDP + Konsolide UPnP XML | `5353/UDP`, `1900/UDP` | Çoklu UPnP XML konsolidasyonu (IGD root üretici korunur, EcoNet/MediaTek gibi SoC üreticileri ana üreticiyi ezmez), Android tespiti |
 | **Uzak Erişim / HMI** | SSH / RDP / VNC & HMI Banner | `22`, `3389`, `5900`, `5800`, `2308`, `20248` | Parola denemesi olmadan karşılama banner'ı, eski OpenSSH (`< 8.0`) uyarısı, RDP X.224, VNC/Sm@rtServer ve WinCC/Weintek HMI portları |
+| **Zaman / OT Senkron** | NTPv4 Sunucu & Saat Sapması | `123/UDP` | Salt-okunur Mode 3 Stratum, RefID (`GPS`/`LOCL`/IP), Sunucu Saati, Offset (ms), Delay, Leap ve Saat Sapması / Senkron Değil uyarıları (+ HTTP `Date` sapma kontrolü) |
+| **Ağ / DNS** | Yerel DNS Sunucu & Bayat DDNS | `53/UDP` | Aktif yerel DNS keşfi, yetkisiz/bilinmeyen DNS uyarısı ve FCrDNS (`PTR ↔ A`) bayat DDNS uyuşmazlık tespiti |
 
 ---
 
@@ -96,7 +98,14 @@ Sürekli veya belirli sayıda paketle OT/IT hat kararlılığını izlemek için
 
 ---
 
-## 6. Akıllı Sınıflandırma, Yerel IP Atama, Kalıcı Hafıza ve Dışa Aktarma
+## 6. NTP Saat Testi & Yerel DNS / DDNS Tanılama Sekmeleri
+
+- **`🕒 NTP Saat Testi` (123/UDP — Salt-Okunur):** Çoklu yerel NTP sunucu karşılaştırması (Stratum, RefID, Sunucu Saati, Sapma/Offset ms, Ort Sapma, Delay, Jitter, Root Dispersion, Leap), Envanterden seçimli aktarım, **`Üstte`** sabitleme, zoom'lu canlı **Offset (ms) Grafiği** (**PNG Resim Kaydet**), Mühendislik PC saat karşılaştırma kutusu ve sapma/senkron alarm günlüğü.
+- **`🔎 DNS & DDNS` (53/UDP — Salt-Okunur):** Çoklu yerel DNS sunucusunda **`A / AAAA / PTR / CNAME / SRV / TXT / SOA / NS`** sorgulama ve **DNS Replikasyon Farkı** tespiti, tek tıkla **PTR↔A (Bayat DDNS)** doğrulaması, **AD / Kurumsal SRV** (`_ldap`, `_kerberos`, `_gc`, `_ntp`) keşfi ve periyodik **DDNS IP Değişim İzleyici**. Pasif dinleme sekmesi de UDP 123 (NTP), DNS `NXDOMAIN` ve RFC 2136 `DDNS Update` paketlerini ayrıştırır.
+
+---
+
+## 7. Akıllı Sınıflandırma, Yerel IP Atama, Kalıcı Hafıza ve Dışa Aktarma
 
 - **Yerel Ethernet IP Ataması & 3 Sekmeli Sol Panel:** **`Ağ Ayarları`** sekmesinden seçili Ethernet kartına doğrudan Statik IP / Maske / Ağ Geçidi atayabilir veya DHCP'ye dönebilir; **`Cihaz Sayısı`** sekmesinden kilitli OT trafik planını, **`Protokol Ayarları`** sekmesinden 18 protokolü yönetebilirsiniz (alt kısımda sabit Başlat/Durdur + canlı ilerleme çubuğu).
 - **Öncelikli Sınıflandırma Motoru:** Default Gateway IP, `UPnP InternetGatewayDevice / WANDevice / WANConnectionDevice` ve router/IAD modelleri (`EX3501`, `VMG3625` vb.) `Router / Gateway` önceliği alır; COTP reddeden IIS/WinCC Unified bilgisayarları doğru biçimde `PC` olarak kalır.
@@ -109,7 +118,7 @@ Sürekli veya belirli sayıda paketle OT/IT hat kararlılığını izlemek için
 
 ---
 
-## 7. Kaynak Koddan Derleme ve Testler
+## 8. Kaynak Koddan Derleme ve Testler
 
 ### Gereksinimler
 - Windows 10 / 11 (x64)
@@ -121,7 +130,7 @@ Sürekli veya belirli sayıda paketle OT/IT hat kararlılığını izlemek için
 # Release derleme
 dotnet build ATSisNetworkScanningSystem.sln -c Release
 
-# 76 birim ve regresyon testinin tamamını çalıştırma
+# 81 birim ve regresyon testinin tamamını çalıştırma
 dotnet test ATSisNetworkScanningSystem.sln -c Release --no-build
 
 # Windows üzerinde tek tıkla derleme ve başlatma

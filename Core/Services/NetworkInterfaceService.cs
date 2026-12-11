@@ -64,6 +64,12 @@ public sealed class NetworkInterfaceService
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToList();
 
+            var dnsServers = ipProps.DnsAddresses
+                .Where(d => d.AddressFamily == AddressFamily.InterNetwork && d.ToString() != "0.0.0.0")
+                .Select(d => d.ToString())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
             result.Add(new NetworkAdapterInfo
             {
                 Id = nic.Id,
@@ -75,7 +81,8 @@ public sealed class NetworkInterfaceService
                 MacAddress = macFormatted,
                 PcapDeviceName = matchedPcapName,
                 InterfaceType = nic.NetworkInterfaceType,
-                GatewayIpAddresses = gateways
+                GatewayIpAddresses = gateways,
+                DnsServerAddresses = dnsServers
             });
         }
 

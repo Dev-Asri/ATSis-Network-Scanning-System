@@ -157,6 +157,16 @@ public sealed partial class HttpTlsProbe : IProtocolProbe
                     device.SetFinding("HTTP / TLS", $"{prefixLabel} Server Başlığı", string.Join(", ", rawServer));
                 }
 
+                if (response.Headers.Date.HasValue)
+                {
+                    double driftSec = (response.Headers.Date.Value.UtcDateTime - DateTime.UtcNow).TotalSeconds;
+                    if (Math.Abs(driftSec) >= 10.0)
+                    {
+                        device.SetFinding("HTTP / TLS", "HTTP Date Saat Sapması", $"{driftSec:+0.0;-0.0} sn");
+                        device.AddWarning($"Saat Sapması (HTTP Date: {driftSec:+0.0;-0.0} sn)");
+                    }
+                }
+
                 if (isHttps && !string.IsNullOrWhiteSpace(certSubjectCn))
                 {
                     if (string.IsNullOrWhiteSpace(device.TlsCommonName))

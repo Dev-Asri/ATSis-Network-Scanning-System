@@ -29,7 +29,7 @@ Download the **Self-Contained Portable** Windows x64 package from **[GitHub Rele
 
 - **100% Read-Only Operation:** Never sends write, configuration, IP assignment (`PROFINET DCP Set`), Modbus/S7 write, `SNMP SET`, or reset frames to any PLC, HMI, Drive, Switch, or Router.
 - **Automatic OT Traffic Budget & Rate-Limiting:** Protects legacy PLC TCP socket pools with strict concurrency limits, inter-probe pacing delays, socket timeouts (`800–1500 ms`), and an active scan scope cap of **`/20` (4,094 hosts)**. Full 1–65535 port scans are never performed.
-- **100% Air-Gapped / Offline Operation:** Includes local offline dictionaries (`Data/`) with **40,600+ IEEE OUI** vendor prefixes, PROFINET VendorID/DeviceID tables, ODVA EtherNet/IP CIP codes, IANA SNMP Enterprise OIDs, and PROFIBUS DP GSD `Ident_Number` definitions.
+- **100% Air-Gapped / Offline Operation:** Zero internet connectivity required or attempted. Includes local offline dictionaries (`Data/`) with **40,600+ IEEE OUI** vendor prefixes, PROFINET VendorID/DeviceID tables, ODVA EtherNet/IP CIP codes, IANA SNMP Enterprise OIDs, and PROFIBUS DP GSD `Ident_Number` definitions, plus a 100% offline local Npcap installer assistant (`Drivers\`).
 - **Graceful Npcap Fallback:** Automatically detects Administrator privileges and Npcap availability; if absent, falls back smoothly to Layer 3 (`SendARP` + TCP/UDP) without crashing.
 
 ---
@@ -84,20 +84,32 @@ Need to locate a device configured on **`10.10.10.66`** while your PC is on **`1
 
 ---
 
-## 5. Smart Classification, Security Warnings & Reporting
+## 5. Advanced Ping Test Tab (ICMP/TCP, Live RTT Chart, Jitter & Traceroute)
 
-- **Priority Classification Engine:** Default Gateway IP, `UPnP InternetGatewayDevice / WANDevice / WANConnectionDevice`, and router models (`EX3501`, `VMG3625`, etc.) are classified as `Router / Gateway` ahead of AP/Repeater signatures; WinCC Unified / IIS hosts rejecting S7 COTP remain `PC`.
-- **Virtual / Proxy MAC (LAA) Resolution:** Clears the LAA bit (`firstByte & 0xFD`, e.g., `7A:8C:B5 → 78:8C:B5 TP-Link Systems Inc`) to accurately identify virtual/proxy MACs on repeaters/APs/routers.
-- **Automated Security Warnings:** Flags EOL **OpenSSH (`< 8.0`)**, **HTTPS → unencrypted HTTP** redirects (`301/302/307/308`), deprecated **OPC UA** security policies (`Basic128Rsa15`, `Basic256`), duplicate PROFINET Station Names, and multi-IP MAC anomalies.
-- **One-Click Exports:**
-  - **CSV (38 columns, `;`-delimited, UTF-8 BOM)** + automatic companion **`OT_Tarama_Ozeti_*.txt`** summary report.
-  - **JSON** with full structured protocol findings, port states, roles, warnings, and PROFIBUS subnetwork.
-  - **A4 Landscape PDF** with proportional horizontal auto-fit (zero horizontal clipping), multi-page repeating headers, and full Turkish/Unicode TrueType font support.
-- **UI Productivity:** Dark/Light theme, instant **TR / EN** bilingual switch, **Always On Top (`Pin`)**, auto-sizing columns after scan completion, and a built-in bilingual User & Protocol Guide (`❓ Help`).
+Switch to **`📶 Advanced Ping Test`** for continuous or counted OT/IT line stability diagnostics:
+
+- **ICMP Echo + Firewall-Friendly TCP Port Ping:** Measure latency even when ICMP is blocked using read-only TCP handshakes (`102` S7, `502` Modbus, `4840` OPC UA, `80/443/445`, or `ip:port` syntax).
+- **Multi-Target Selection & Pin-Top:** Import devices selectively from the main Inventory (**Select All / Deselect All** dialog) or Passive tab, toggle individual **`Ping`** checkboxes, and pin critical IPs to the top of the list with the **`Top`** (`Üstte`) checkbox.
+- **OT-Safe Parameters & Live Metrics:** Configurable interval (`500–10,000 ms`), timeout (`300–5,000 ms`), payload size (`32–1472 B`), **DF (Don't Fragment)** MTU test, **Min/Avg/Median/Max RTT**, **Jitter (ms)**, **Loss %**, **Uptime %**, **TTL**, and outage duration tracking.
+- **Zoomable Live RTT Chart & PNG Export:** Pure-WPF vector chart with threshold line, spike dots, red loss markers, button & mouse-wheel zoom (`1.0x–12.0x`), one-click **Save PNG**, and per-IP **`🧹 Clear`**.
+- **Selected & All Ping Data + Alerts + Traceroute:** Dedicated **`📋 Ping Data`** tab (for the selected IP, with CSV/PDF export), side-by-side **`🔔 Alerts`**, **`📊 All Ping Data`** (all selected IPs chronologically), and read-only **`🧭 Traceroute`** tabs — each with its own **`🧹 Clear`** button and full **CSV / A4 Landscape PDF** reporting.
 
 ---
 
-## 6. Build from Source & Tests
+## 6. Smart Classification, Local IP Assignment, Persistence & Reporting
+
+- **Local Ethernet IP Assignment & 3-Tab Left Sidebar:** Assign static IPv4 / Subnet Mask / Gateway or revert to DHCP directly from the **`Network`** tab, configure locked OT traffic budgets in **`Device Count`**, and toggle all 18 protocols in **`Protocols`** — with Start/Stop and live progress bar pinned at the bottom.
+- **Priority Classification Engine:** Default Gateway IP, `UPnP InternetGatewayDevice / WANDevice / WANConnectionDevice`, and router models (`EX3501`, `VMG3625`, etc.) are classified as `Router / Gateway` ahead of AP/Repeater signatures; WinCC Unified / IIS hosts rejecting S7 COTP remain `PC`.
+- **Virtual / Proxy MAC (LAA) Resolution:** Clears the LAA bit (`firstByte & 0xFD`, e.g., `7A:8C:B5 → 78:8C:B5 TP-Link Systems Inc`) to accurately identify virtual/proxy MACs on repeaters/APs/routers.
+- **Automated Security Warnings:** Flags EOL **OpenSSH (`< 8.0`)**, **HTTPS → unencrypted HTTP** redirects (`301/302/307/308`), deprecated **OPC UA** security policies (`Basic128Rsa15`, `Basic256`), duplicate PROFINET Station Names, and multi-IP MAC anomalies.
+- **Universal Right-Click Exports & Reports:**
+  - **Every table (`DataGrid`)** across the entire application supports right-click **`📄 Save as CSV (UTF-8)`** and **`📑 Save as PDF (Landscape)`**.
+  - Main Inventory exports **38-column CSV** (+ companion **`OT_Tarama_Ozeti_*.txt`**), full **JSON**, and auto-fitted **A4 Landscape PDF**.
+- **Default Light Theme & Persistent Workspace:** Launches in **Light Theme** by default (instant Light/Dark & **TR/EN** switch, **Always On Top (`📌`)**) and automatically saves & restores all lists, active tabs, protocol switches, adapter settings, and row checkboxes in `atsis_user_state.json`.
+
+---
+
+## 7. Build from Source & Tests
 
 ### Requirements
 - Windows 10 / 11 (x64)
@@ -109,7 +121,7 @@ Need to locate a device configured on **`10.10.10.66`** while your PC is on **`1
 # Build Release
 dotnet build ATSisNetworkScanningSystem.sln -c Release
 
-# Run all 47 unit & regression tests
+# Run all 76 unit & regression tests
 dotnet test ATSisNetworkScanningSystem.sln -c Release --no-build
 
 # One-click build & launch on Windows

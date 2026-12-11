@@ -29,7 +29,7 @@
 
 - **%100 Salt-Okunur (Read-Only):** Hiçbir PLC, HMI, Sürücü, Switch veya Router üzerine yazma, IP atama (`PROFINET DCP Set`), parametre değiştirme (`Modbus/S7 Write`, `SNMP SET`) veya reset paketi göndermez.
 - **Otomatik OT Trafik Bütçesi ve Hız Sınırlaması:** Eski nesil PLC TCP soket havuzlarını kilitlememek için katı eşzamanlılık sınırı, yoklamalar arası bekleme, soket zaman aşımı (`800–1500 ms`) ve aktif tarama üst sınırı **`/20` (4.094 cihaz)** ile korunur. Tam port taraması (`1–65535`) kesinlikle yapılmaz.
-- **%100 Çevrimdışı (Air-Gapped / Offline) Çalışma:** İnternet bağlantısı olmayan fabrika sahaları için yerel `Data/` klasöründe **40.600+ IEEE OUI** üretici sözlüğü, PROFINET VendorID/DeviceID, ODVA EtherNet/IP CIP, IANA SNMP Enterprise OID ve PROFIBUS DP GSD `Ident_Number` tabloları gömülüdür.
+- **%100 Çevrimdışı (Air-Gapped / Offline) Çalışma:** İnternete hiçbir zaman bağlanmaz. Yerel `Data/` klasöründe **40.600+ IEEE OUI** üretici sözlüğü, PROFINET VendorID/DeviceID, ODVA EtherNet/IP CIP, IANA SNMP Enterprise OID ve PROFIBUS DP GSD `Ident_Number` tabloları gömülüdür; ayrıca `Drivers\` klasörü üzerinden %100 çevrimdışı yerel Npcap kurulum asistanı sunar.
 - **Npcap Yedekliliği:** Yönetici yetkisi veya Npcap sürücüsü yoksa çökmez; otomatik olarak Layer 3 (`SendARP` + TCP/UDP) moduna geçer.
 
 ---
@@ -84,20 +84,32 @@ Bilgisayarınız **`100.100.100.99`** IP'sindeyken aynı switch/VLAN üzerindeki
 
 ---
 
-## 5. Akıllı Sınıflandırma, Güvenlik Uyarıları ve Dışa Aktarma
+## 5. Gelişmiş Ping Testi Sekmesi (ICMP/TCP, Canlı RTT Grafiği, Jitter & Traceroute)
 
-- **Öncelikli Sınıflandırma Motoru:** Default Gateway IP, `UPnP InternetGatewayDevice / WANDevice / WANConnectionDevice` ve router/IAD modelleri (`EX3501`, `VMG3625` vb.) `Router / Gateway` önceliği alır; COTP reddeden IIS/WinCC Unified bilgisayarları doğru biçimde `PC` olarak kalır.
-- **LAA / Sanal-Proxy MAC Çözümlemesi:** LAA bitini (`firstByte & 0xFD`, ör. `7A:8C:B5 → 78:8C:B5 TP-Link Systems Inc`) temizleyerek AP/Repeater/Router cihazların sanal/proxy MAC adreslerini doğru tanır.
-- **Otomatik Güvenlik Uyarıları:** Eski/EOL **OpenSSH (`< 8.0`)**, **HTTPS → şifresiz HTTP** yönlendirmeleri (`301/302/307/308`), eski **OPC UA** güvenlik politikaları (`Basic128Rsa15`, `Basic256`), yinelenen PROFINET İstasyon Adları ve çoklu IP/MAC çakışmalarını `Uyarılar` sütununda raporlar.
-- **Tek Tıkla Dışa Aktarma:**
-  - **CSV (38 sütun, `;` ayraçlı, UTF-8 BOM)** + otomatik **`OT_Tarama_Ozeti_*.txt`** özet raporu.
-  - **JSON** (tüm ham protokol bulguları, port durumları, roller, uyarılar ve PROFIBUS alt ağı).
-  - **A4 Yatay (Landscape) PDF** (yatayda taşmadan tam sığan, çok sayfalı, Türkçe Unicode TrueType fontlu profesyonel rapor).
-- **Arayüz Kolaylıkları:** Koyu/Açık tema, anlık **TR / EN** dil geçişi, **Üstte Tut (`📌`)**, tarama bitince otomatik sütun genişletme ve tüm buton/alanları açıklayan dahili **Yardım (`❓`)** penceresi.
+Sürekli veya belirli sayıda paketle OT/IT hat kararlılığını izlemek için **`📶 Gelişmiş Ping Testi`** sekmesini kullanabilirsiniz:
+
+- **ICMP Echo + Firewall Dostu TCP Port Ping:** ICMP yanıtı kapalı cihazlarda `102` (S7), `502` (Modbus), `4840` (OPC UA), `80/443/445` portları (veya doğrudan `ip:port` yazımı) üzerinden veri yazmadan salt-okunur TCP bağlantı gecikmesi ölçer.
+- **Çoklu Hedef Seçimi & Üstte Sabitleme:** Ana envanterden **`Tümünü Seç / Tümünü İptal Et`** seçim penceresiyle veya Pasif tablodan aktarım yapabilir, her satırda **`Ping`** kutusuyla ping atılacak hedefleri seçebilir ve kritik IP'leri **`Üstte`** kutusuyla listenin en tepesine sabitleyebilirsiniz.
+- **OT Korumalı Parametreler & İstatistikler:** Aralık (`500–10.000 ms`), Timeout (`300–5.000 ms`), Paket Boyutu (`32–1472 B`), **DF (Parçalama Yok)** MTU testi, **Min/Ort/Medyan/Max RTT**, **Jitter (ms)**, **Kayıp %**, **Uptime %**, **TTL** ve kesinti süresi takibi.
+- **Zoom Destekli Canlı RTT Grafiği & PNG Kayıt:** Alarm eşik çizgisi, gecikme sıçrama noktaları ve kırmızı paket kayıp çizgileri; buton/fare tekerleği ile yakınlaştırma (`1.0x–12.0x`), tek tıkla **Resim Kaydet (PNG)** ve seçili IP için **`🧹 Temizle`**.
+- **Seçili & Tüm Ping Verileri + Alarmlar + Traceroute:** Seçili IP'ye özel **`📋 Ping Verisi`** (CSV/PDF kayıt butonlarıyla), sağda tek satırda yan yana **`🔔 Kesinti & Alarm`**, **`📊 Tüm Ping Verileri`** ve salt-okunur **`🧭 Traceroute`** sekmeleri — her sekmenin kendi ayrı **`🧹 Temizle`** butonu bulunur.
 
 ---
 
-## 6. Kaynak Koddan Derleme ve Testler
+## 6. Akıllı Sınıflandırma, Yerel IP Atama, Kalıcı Hafıza ve Dışa Aktarma
+
+- **Yerel Ethernet IP Ataması & 3 Sekmeli Sol Panel:** **`Ağ Ayarları`** sekmesinden seçili Ethernet kartına doğrudan Statik IP / Maske / Ağ Geçidi atayabilir veya DHCP'ye dönebilir; **`Cihaz Sayısı`** sekmesinden kilitli OT trafik planını, **`Protokol Ayarları`** sekmesinden 18 protokolü yönetebilirsiniz (alt kısımda sabit Başlat/Durdur + canlı ilerleme çubuğu).
+- **Öncelikli Sınıflandırma Motoru:** Default Gateway IP, `UPnP InternetGatewayDevice / WANDevice / WANConnectionDevice` ve router/IAD modelleri (`EX3501`, `VMG3625` vb.) `Router / Gateway` önceliği alır; COTP reddeden IIS/WinCC Unified bilgisayarları doğru biçimde `PC` olarak kalır.
+- **LAA / Sanal-Proxy MAC Çözümlemesi:** LAA bitini (`firstByte & 0xFD`, ör. `7A:8C:B5 → 78:8C:B5 TP-Link Systems Inc`) temizleyerek AP/Repeater/Router cihazların sanal/proxy MAC adreslerini doğru tanır.
+- **Otomatik Güvenlik Uyarıları:** Eski/EOL **OpenSSH (`< 8.0`)**, **HTTPS → şifresiz HTTP** yönlendirmeleri (`301/302/307/308`), eski **OPC UA** güvenlik politikaları (`Basic128Rsa15`, `Basic256`), yinelenen PROFINET İstasyon Adları ve çoklu IP/MAC çakışmalarını `Uyarılar` sütununda raporlar.
+- **Tüm Listelerde Sağ Tık CSV / Yatay PDF & Tek Tıkla Raporlar:**
+  - Programdaki **tüm 12 liste** üzerinde sağ tıklayarak **`📄 CSV Olarak Kaydet`** ve **`📑 PDF Olarak Kaydet (Yatay)`** yapılabilir.
+  - Ana Envanter için **38 sütunlu CSV** (+ **`OT_Tarama_Ozeti_*.txt`**), tam **JSON** ve yatayda taşmadan sığan **A4 Yatay PDF** üretir.
+- **Varsayılan Açık Tema & Tüm Listelerin Hatırlanması:** Uygulama varsayılan olarak **Açık Tema** ile açılır (anlık Açık/Koyu tema, **TR/EN** dil geçişi, **Üstte Tut (`📌`)**) ve kapatıldığında tüm listeler, aktif sekmeler, protokol/adaptör/ping ayarları ile satır seçimleri (`atsis_user_state.json`) otomatik kaydedilip açılışta geri yüklenir.
+
+---
+
+## 7. Kaynak Koddan Derleme ve Testler
 
 ### Gereksinimler
 - Windows 10 / 11 (x64)
@@ -109,7 +121,7 @@ Bilgisayarınız **`100.100.100.99`** IP'sindeyken aynı switch/VLAN üzerindeki
 # Release derleme
 dotnet build ATSisNetworkScanningSystem.sln -c Release
 
-# 47 birim ve regresyon testinin tamamını çalıştırma
+# 76 birim ve regresyon testinin tamamını çalıştırma
 dotnet test ATSisNetworkScanningSystem.sln -c Release --no-build
 
 # Windows üzerinde tek tıkla derleme ve başlatma

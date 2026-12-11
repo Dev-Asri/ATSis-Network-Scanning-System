@@ -46,6 +46,8 @@ public sealed class MainViewModel : ObservableObject
         PingTargets = new ObservableCollection<PingTargetViewModel>();
         PingEvents = new ObservableCollection<PingEventRow>();
         PingRawSamples = new ObservableCollection<PingSampleLogRow>();
+        SelectedTargetPingRawSamplesView = new ListCollectionView(PingRawSamples);
+        SelectedTargetPingRawSamplesView.Filter = FilterSelectedPingRawSample;
         TracerouteHops = new ObservableCollection<TracerouteHopRow>();
         PingModeOptions = new ObservableCollection<string> { "ICMP Echo", "TCP Port Ping" };
         Logs = new ObservableCollection<LogEntry>();
@@ -157,6 +159,7 @@ public sealed class MainViewModel : ObservableObject
     public ObservableCollection<PingTargetViewModel> PingTargets { get; }
     public ObservableCollection<PingEventRow> PingEvents { get; }
     public ObservableCollection<PingSampleLogRow> PingRawSamples { get; }
+    public ICollectionView SelectedTargetPingRawSamplesView { get; }
     public ObservableCollection<TracerouteHopRow> TracerouteHops { get; }
     public ObservableCollection<string> PingModeOptions { get; }
     public ICollectionView DevicesView { get; }
@@ -1484,6 +1487,7 @@ public sealed class MainViewModel : ObservableObject
             {
                 RemoveSelectedPingTargetCommand.RaiseCanExecuteChanged();
                 UpdateSelectedPingChartSummary();
+                SelectedTargetPingRawSamplesView.Refresh();
                 PingChartUpdated?.Invoke();
             }
         }
@@ -2017,6 +2021,27 @@ public sealed class MainViewModel : ObservableObject
         ClearPingTargetsCommand.RaiseCanExecuteChanged();
     }
 
+    private bool FilterSelectedPingRawSample(object obj)
+    {
+        if (SelectedPingTarget is null || obj is not PingSampleLogRow row)
+            return false;
+
+        return string.Equals(row.Target, SelectedPingTarget.TargetHost, StringComparison.OrdinalIgnoreCase) &&
+               string.Equals(row.Mode, SelectedPingTarget.ModeDisplay, StringComparison.OrdinalIgnoreCase);
+    }
+
+    public IReadOnlyList<PingSampleLogRow> SnapshotSelectedTargetPingSamples()
+    {
+        if (SelectedPingTarget is null)
+            return Array.Empty<PingSampleLogRow>();
+
+        return PingRawSamples
+            .Where(r =>
+                string.Equals(r.Target, SelectedPingTarget.TargetHost, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(r.Mode, SelectedPingTarget.ModeDisplay, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+    }
+
     public void StopPingTest()
     {
         try
@@ -2516,6 +2541,7 @@ public sealed class MainViewModel : ObservableObject
         DeselectAllPingTargetsCommand.RaiseCanExecuteChanged();
         OnPropertyChanged(nameof(SelectedPingTargetsSummary));
         UpdateSelectedPingChartSummary();
+        SelectedTargetPingRawSamplesView.Refresh();
         PingChartUpdated?.Invoke();
     }
 

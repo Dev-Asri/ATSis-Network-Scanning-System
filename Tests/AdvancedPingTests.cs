@@ -180,4 +180,41 @@ public sealed class AdvancedPingTests
         cand.IsSelected = false;
         Assert.False(cand.IsSelected);
     }
+
+    [Fact]
+    public async Task DataGridExportService_ProducesUtf8CsvAndA4LandscapePdf()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"ATSis_GridExport_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+
+        try
+        {
+            var headers = new[] { "#", "Saat", "Hedef", "Mod", "Durum", "RTT", "TTL", "Detay" };
+            var rows = new IReadOnlyList<string>[]
+            {
+                new[] { "1", "14:50:01.100", "192.168.1.10", "ICMP", "🟢 OK", "2 ms", "64", "Boyut=32B, DF=0" },
+                new[] { "2", "14:50:02.100", "192.168.1.10", "ICMP", "🔴 Kayıp", "—", "—", "Zaman Aşımı (Timeout)" }
+            };
+
+            string csvPath = Path.Combine(tempDir, "grid.csv");
+            string pdfPath = Path.Combine(tempDir, "grid.pdf");
+
+            await DataGridExportService.ExportTableToCsvAsync(csvPath, headers, rows);
+            await DataGridExportService.ExportTableToPdfAsync(pdfPath, "Ping Verisi (192.168.1.10)", headers, rows, isEnglish: false);
+
+            byte[] csvBytes = await File.ReadAllBytesAsync(csvPath);
+            Assert.True(csvBytes.Length >= 3 && csvBytes[0] == 0xEF && csvBytes[1] == 0xBB && csvBytes[2] == 0xBF);
+            string csvText = Encoding.UTF8.GetString(csvBytes, 3, csvBytes.Length - 3);
+            Assert.Contains("#;Saat;Hedef;Mod;Durum;RTT;TTL;Detay", csvText);
+            Assert.Contains("192.168.1.10", csvText);
+
+            using var pdfDoc = PdfReader.Open(pdfPath, PdfDocumentOpenMode.Import);
+            Assert.True(pdfDoc.PageCount >= 1);
+            Assert.True(pdfDoc.Pages[0].Width.Point > pdfDoc.Pages[0].Height.Point);
+        }
+        finally
+        {
+            try { Directory.Delete(tempDir, recursive: true); } catch { }
+        }
+    }
 }

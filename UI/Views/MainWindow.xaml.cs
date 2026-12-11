@@ -3,8 +3,10 @@ using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using Path = System.IO.Path;
@@ -24,6 +26,7 @@ public partial class MainWindow : Window
     private bool _isNpcapSetupInProgress;
     private bool _isStateLoaded;
     private bool _isSelfTest;
+    private double _pingChartZoom = 1.0;
 
     public MainWindow()
     {
@@ -512,7 +515,10 @@ public partial class MainWindow : Window
         ColPingOutages.Header = isEn ? "Outages" : "Kesinti";
         ColPingLastOutage.Header = isEn ? "Last Outage" : "Son Kesinti";
         TabPingChart.Header = isEn ? "📈 Chart" : "📈 Grafik";
+        BtnSaveChartImage.Content = isEn ? "🖼 Save PNG" : "🖼 Resim Kaydet";
         TabPingRawData.Header = isEn ? "📋 Ping Data" : "📋 Ping Verisi";
+        BtnSelectedPingDataCsv.Content = isEn ? "📄 Save CSV" : "📄 CSV Kaydet";
+        BtnSelectedPingDataPdf.Content = isEn ? "📑 Save PDF" : "📑 PDF Kaydet";
         ColPingRawSeq.Header = "#";
         ColPingRawTime.Header = isEn ? "Time" : "Saat";
         ColPingRawTarget.Header = isEn ? "Target" : "Hedef";
@@ -522,6 +528,15 @@ public partial class MainWindow : Window
         ColPingRawTtl.Header = "TTL";
         ColPingRawDetail.Header = isEn ? "Details" : "Detay";
         TabPingEvents.Header = isEn ? "🔔 Outage & Alert Log" : "🔔 Kesinti & Alarm Günlüğü";
+        TabAllPingRawData.Header = isEn ? "📊 All Ping Data" : "📊 Tüm Ping Verileri";
+        ColAllRawSeq.Header = "#";
+        ColAllRawTime.Header = isEn ? "Time" : "Saat";
+        ColAllRawTarget.Header = isEn ? "Target" : "Hedef";
+        ColAllRawMode.Header = isEn ? "Mode" : "Mod";
+        ColAllRawStatus.Header = isEn ? "Status" : "Durum";
+        ColAllRawRtt.Header = "RTT";
+        ColAllRawTtl.Header = "TTL";
+        ColAllRawDetail.Header = isEn ? "Details" : "Detay";
         TabPingTraceroute.Header = isEn ? "🧭 Traceroute (Hop Path)" : "🧭 Traceroute (Atlama Yolu)";
         ColPingEvtTime.Header = isEn ? "Time" : "Saat";
         ColPingEvtTarget.Header = isEn ? "Target" : "Hedef";
@@ -561,6 +576,348 @@ public partial class MainWindow : Window
     {
         AutoSizeDataGridColumns(DgPingTargets, skipTemplateColumns: true);
         AutoSizeDataGridColumns(DgPingRawSamples, skipTemplateColumns: false);
+        AutoSizeDataGridColumns(DgAllPingRawSamples, skipTemplateColumns: false);
+    }
+
+    // ==================== GRAFİK ZOOM, RESİM KAYDET & SEÇİLİ PİNG VERİSİ DIŞA AKTARMA ====================
+
+    private void BtnChartZoomIn_Click(object sender, RoutedEventArgs e)
+    {
+        SetPingChartZoom(_pingChartZoom * 1.5);
+    }
+
+    private void BtnChartZoomOut_Click(object sender, RoutedEventArgs e)
+    {
+        SetPingChartZoom(_pingChartZoom / 1.5);
+    }
+
+    private void BtnChartZoomReset_Click(object sender, RoutedEventArgs e)
+    {
+        SetPingChartZoom(1.0);
+    }
+
+    private void PingChartCanvas_MouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        SetPingChartZoom(e.Delta > 0 ? _pingChartZoom * 1.25 : _pingChartZoom / 1.25);
+        e.Handled = true;
+    }
+
+    private void SetPingChartZoom(double zoom)
+    {
+        _pingChartZoom = Math.Clamp(zoom, 1.0, 12.0);
+        if (Math.Abs(_pingChartZoom - 1.0) < 0.05)
+            _pingChartZoom = 1.0;
+
+        if (TxtChartZoomLevel is not null)
+            TxtChartZoomLevel.Text = $"{_pingChartZoom:0.0}x";
+
+        RedrawPingChart();
+    }
+
+    private void BtnSaveChartImage_Click(object sender, RoutedEventArgs e)
+    {
+        bool isEn = string.Equals(_currentLanguage, "en", StringComparison.OrdinalIgnoreCase);
+        if (BorderPingChartCapture is null || BorderPingChartCapture.ActualWidth < 20 || BorderPingChartCapture.ActualHeight < 20)
+            return;
+
+        string targetSafe = (_viewModel.SelectedPingTarget?.TargetHost ?? "Hedef")
+            .Replace(":", "_").Replace("/", "_").Replace("\\", "_");
+
+        var dlg = new SaveFileDialog
+        {
+            Title = isEn ? "Save Ping RTT Chart as PNG" : "Canlı Ping RTT Grafiğini PNG Resmi Olarak Kaydet",
+            Filter = "PNG Image (*.png)|*.png",
+            FileName = $"ATSis_Ping_Grafik_{targetSafe}_{DateTime.Now:yyyyMMdd_HHmmss}.png"
+        };
+
+        if (dlg.ShowDialog(this) != true)
+            return;
+
+        try
+        {
+            const double dpi = 192.0; // 2x yüksek çözünürlük
+            double scale = dpi / 96.0;
+            int pxW = Math.Max(1, (int)Math.Ceiling(BorderPingChartCapture.ActualWidth * scale));
+            int pxH = Math.Max(1, (int)Math.Ceiling(BorderPingChartCapture.ActualHeight * scale));
+
+            var rtb = new RenderTargetBitmap(pxW, pxH, dpi, dpi, PixelFormats.Pbgra32);
+            rtb.Render(BorderPingChartCapture);
+
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(rtb));
+
+            using var fs = new FileStream(dlg.FileName, FileMode.Create, FileAccess.Write);
+            encoder.Save(fs);
+
+            _viewModel.AppendExternalLog(LogSeverity.Success, "Gelişmiş Ping",
+                $"Canlı RTT grafiği PNG resmi olarak kaydedildi: {dlg.FileName}");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, isEn ? "Save Error" : "Kayıt Hatası", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async void BtnSelectedPingDataCsv_Click(object sender, RoutedEventArgs e)
+    {
+        await ExportDataGridAsCsvAsync(DgPingRawSamples);
+    }
+
+    private async void BtnSelectedPingDataPdf_Click(object sender, RoutedEventArgs e)
+    {
+        await ExportDataGridAsPdfAsync(DgPingRawSamples);
+    }
+
+    // ==================== TÜM LİSTELER (DATAGRID) SAĞ TIK CSV / PDF DIŞA AKTARMA ====================
+
+    private void GlobalDataGridExportMenu_Opened(object sender, RoutedEventArgs e)
+    {
+        if (sender is not ContextMenu menu)
+            return;
+
+        bool isEn = string.Equals(_currentLanguage, "en", StringComparison.OrdinalIgnoreCase);
+        if (menu.Items.Count >= 2 && menu.Items[0] is MenuItem mCsv && menu.Items[1] is MenuItem mPdf)
+        {
+            mCsv.Header = isEn ? "📄 Save as CSV (UTF-8)" : "📄 CSV Olarak Kaydet";
+            mPdf.Header = isEn ? "📑 Save as PDF (Landscape)" : "📑 PDF Olarak Kaydet (Yatay)";
+        }
+    }
+
+    private async void MenuDataGridExportCsv_Click(object sender, RoutedEventArgs e)
+    {
+        var grid = ResolveContextMenuDataGrid(sender);
+        if (grid is null)
+            return;
+
+        if (ReferenceEquals(grid, DgDevices))
+        {
+            BtnExportCsv_Click(sender, e);
+            return;
+        }
+
+        await ExportDataGridAsCsvAsync(grid);
+    }
+
+    private async void MenuDataGridExportPdf_Click(object sender, RoutedEventArgs e)
+    {
+        var grid = ResolveContextMenuDataGrid(sender);
+        if (grid is null)
+            return;
+
+        if (ReferenceEquals(grid, DgDevices))
+        {
+            BtnExportPdf_Click(sender, e);
+            return;
+        }
+
+        await ExportDataGridAsPdfAsync(grid);
+    }
+
+    private static DataGrid? ResolveContextMenuDataGrid(object sender)
+    {
+        if (sender is MenuItem mi && mi.Parent is ContextMenu cm)
+            return cm.PlacementTarget as DataGrid;
+        return null;
+    }
+
+    private (string ReportTitle, string FilePrefix) GetDataGridExportMeta(DataGrid grid, bool isEn)
+    {
+        string targetSuffix = (_viewModel.SelectedPingTarget?.TargetHost ?? "Secili")
+            .Replace(":", "_").Replace("/", "_").Replace("\\", "_");
+
+        if (ReferenceEquals(grid, DgPingRawSamples))
+            return (isEn ? $"Ping Data ({targetSuffix})" : $"Ping Verisi ({targetSuffix})", $"ATSis_Ping_Verisi_{targetSuffix}");
+        if (ReferenceEquals(grid, DgAllPingRawSamples))
+            return (isEn ? "All Ping Data" : "Tüm Ping Verileri", "ATSis_Tum_Ping_Verileri");
+        if (ReferenceEquals(grid, DgPingTargets))
+            return (isEn ? "Advanced Ping Targets" : "Gelişmiş Ping Hedef Listesi", "ATSis_Ping_Hedefleri");
+        if (ReferenceEquals(grid, DgPingEvents))
+            return (isEn ? "Ping Outage & Alert Log" : "Ping Kesinti ve Alarm Günlüğü", "ATSis_Ping_Alarmlari");
+        if (ReferenceEquals(grid, DgTraceroute))
+            return (isEn ? "Traceroute Hop Path" : "Traceroute Atlama Yolu", "ATSis_Traceroute");
+        if (ReferenceEquals(grid, DgPassiveDevices))
+            return (isEn ? "Passive & Cable-Swap Captured Devices" : "Pasif & Sök-Tak Yakalanan Cihazlar", "ATSis_Pasif_Cihazlar");
+        if (ReferenceEquals(grid, DgPassiveEvents))
+            return (isEn ? "Passive Packet & Link Events" : "Pasif Paket ve Link Olayları", "ATSis_Pasif_Olaylar");
+        if (ReferenceEquals(grid, DgSelectedDetails))
+            return (isEn ? "Selected Device Details" : "Seçili Cihaz Detayları", "ATSis_Cihaz_Detaylari");
+        if (ReferenceEquals(grid, DgRawFindings))
+            return (isEn ? "Protocol Raw Data" : "Protokol Ham Verisi", "ATSis_Protokol_Ham_Veri");
+        if (ReferenceEquals(grid, DgProfibus))
+            return (isEn ? "PROFIBUS DP Subnet" : "PROFIBUS DP Alt Ağı", "ATSis_PROFIBUS_Alt_Agi");
+        if (ReferenceEquals(grid, DgLogs))
+            return (isEn ? "Live Activity Log" : "Canlı Log Kayıtları", "ATSis_Canli_Log");
+
+        return (isEn ? "Table Export" : "Tablo Raporu", "ATSis_Tablo");
+    }
+
+    private (List<string> Headers, List<IReadOnlyList<string>> Rows) ExtractDataGridTable(DataGrid grid, bool isEn)
+    {
+        var columns = grid.Columns
+            .Where(c => c.Visibility == Visibility.Visible)
+            .OrderBy(c => c.DisplayIndex)
+            .ToList();
+
+        var headers = new List<string>(columns.Count);
+        var propPaths = new List<string?>(columns.Count);
+
+        foreach (var col in columns)
+        {
+            headers.Add(ExtractColumnHeaderText(col));
+
+            if (col is DataGridBoundColumn boundCol && boundCol.Binding is Binding b)
+            {
+                propPaths.Add(b.Path?.Path);
+            }
+            else if (ReferenceEquals(col, ColPasSelectImport))
+            {
+                propPaths.Add(nameof(PassiveCapturedDeviceViewModel.IsSelectedForImport));
+            }
+            else if (ReferenceEquals(col, ColPasStopMonitor))
+            {
+                propPaths.Add(nameof(PassiveCapturedDeviceViewModel.IsMonitoringStopped));
+            }
+            else if (ReferenceEquals(col, ColPingSelect))
+            {
+                propPaths.Add(nameof(PingTargetViewModel.IsSelectedForPing));
+            }
+            else
+            {
+                propPaths.Add(null);
+            }
+        }
+
+        var rows = new List<IReadOnlyList<string>>();
+        foreach (var item in grid.Items)
+        {
+            if (item is null || item == CollectionView.NewItemPlaceholder)
+                continue;
+
+            var rowCells = new List<string>(columns.Count);
+            for (int i = 0; i < columns.Count; i++)
+            {
+                string? path = propPaths[i];
+                if (string.IsNullOrWhiteSpace(path))
+                {
+                    rowCells.Add(string.Empty);
+                    continue;
+                }
+
+                object? val = ResolvePropertyPath(item, path);
+                if (val is bool bVal)
+                    rowCells.Add(bVal ? (isEn ? "Yes" : "Evet") : (isEn ? "No" : "Hayır"));
+                else
+                    rowCells.Add(val?.ToString() ?? string.Empty);
+            }
+            rows.Add(rowCells);
+        }
+
+        return (headers, rows);
+    }
+
+    private static string ExtractColumnHeaderText(DataGridColumn col)
+    {
+        if (col.Header is string s)
+            return s;
+
+        if (col.Header is DependencyObject dep)
+        {
+            var tb = FindVisualChildTextBlock(dep);
+            if (tb is not null && !string.IsNullOrWhiteSpace(tb.Text))
+                return tb.Text;
+        }
+
+        return col.Header?.ToString() ?? "Sütun";
+    }
+
+    private static TextBlock? FindVisualChildTextBlock(DependencyObject parent)
+    {
+        if (parent is TextBlock tb)
+            return tb;
+
+        foreach (var child in LogicalTreeHelper.GetChildren(parent))
+        {
+            if (child is DependencyObject dep)
+            {
+                var found = FindVisualChildTextBlock(dep);
+                if (found is not null)
+                    return found;
+            }
+        }
+        return null;
+    }
+
+    private static object? ResolvePropertyPath(object instance, string path)
+    {
+        object? current = instance;
+        foreach (string part in path.Split('.'))
+        {
+            if (current is null)
+                return null;
+            var prop = current.GetType().GetProperty(part);
+            if (prop is null)
+                return null;
+            current = prop.GetValue(current);
+        }
+        return current;
+    }
+
+    private async Task ExportDataGridAsCsvAsync(DataGrid grid)
+    {
+        bool isEn = string.Equals(_currentLanguage, "en", StringComparison.OrdinalIgnoreCase);
+        var (title, prefix) = GetDataGridExportMeta(grid, isEn);
+        var (headers, rows) = ExtractDataGridTable(grid, isEn);
+
+        if (rows.Count == 0)
+        {
+            MessageBox.Show(this,
+                isEn ? "There are no rows in this list to export." : "Bu listede dışa aktarılacak kayıt bulunmuyor.",
+                title, MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var dlg = new SaveFileDialog
+        {
+            Title = isEn ? $"Export {title} as CSV" : $"{title} — CSV Olarak Kaydet",
+            Filter = "CSV (*.csv)|*.csv",
+            FileName = $"{prefix}_{DateTime.Now:yyyyMMdd_HHmmss}.csv"
+        };
+
+        if (dlg.ShowDialog(this) != true)
+            return;
+
+        await DataGridExportService.ExportTableToCsvAsync(dlg.FileName, headers, rows);
+        _viewModel.AppendExternalLog(LogSeverity.Success, "Export",
+            $"{title} CSV olarak kaydedildi ({rows.Count} satır): {dlg.FileName}");
+    }
+
+    private async Task ExportDataGridAsPdfAsync(DataGrid grid)
+    {
+        bool isEn = string.Equals(_currentLanguage, "en", StringComparison.OrdinalIgnoreCase);
+        var (title, prefix) = GetDataGridExportMeta(grid, isEn);
+        var (headers, rows) = ExtractDataGridTable(grid, isEn);
+
+        if (rows.Count == 0)
+        {
+            MessageBox.Show(this,
+                isEn ? "There are no rows in this list to export." : "Bu listede dışa aktarılacak kayıt bulunmuyor.",
+                title, MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var dlg = new SaveFileDialog
+        {
+            Title = isEn ? $"Export {title} as Landscape PDF" : $"{title} — Yatay PDF Olarak Kaydet",
+            Filter = "PDF (*.pdf)|*.pdf",
+            FileName = $"{prefix}_{DateTime.Now:yyyyMMdd_HHmmss}.pdf"
+        };
+
+        if (dlg.ShowDialog(this) != true)
+            return;
+
+        await DataGridExportService.ExportTableToPdfAsync(dlg.FileName, title, headers, rows, isEn);
+        _viewModel.AppendExternalLog(LogSeverity.Success, "Export",
+            $"{title} Yatay PDF olarak kaydedildi ({rows.Count} satır): {dlg.FileName}");
     }
 
     private void BtnPingImportInv_Click(object sender, RoutedEventArgs e)
@@ -612,6 +969,11 @@ public partial class MainWindow : Window
             DgPingRawSamples.ScrollIntoView(DgPingRawSamples.Items[^1]);
         }
 
+        if (TabAllPingRawData is { IsSelected: true } && DgAllPingRawSamples is not null && DgAllPingRawSamples.Items.Count > 0)
+        {
+            DgAllPingRawSamples.ScrollIntoView(DgAllPingRawSamples.Items[^1]);
+        }
+
         if (PingChartCanvas is null)
             return;
 
@@ -634,9 +996,9 @@ public partial class MainWindow : Window
         var lossBrush = new SolidColorBrush(Color.FromRgb(0xEF, 0x44, 0x44));
 
         var selected = _viewModel.SelectedPingTarget;
-        var samples = selected?.Stats.SnapshotRecentSamples();
+        var allSamples = selected?.Stats.SnapshotRecentSamples();
 
-        if (selected is null || samples is null || samples.Count == 0)
+        if (selected is null || allSamples is null || allSamples.Count == 0)
         {
             var emptyText = new TextBlock
             {
@@ -653,6 +1015,14 @@ public partial class MainWindow : Window
             PingChartCanvas.Children.Add(emptyText);
             return;
         }
+
+        // Zoom oranına göre son N örneği yakınlaştırarak göster
+        int visibleCount = _pingChartZoom <= 1.01
+            ? allSamples.Count
+            : Math.Clamp((int)Math.Ceiling(allSamples.Count / _pingChartZoom), Math.Min(5, allSamples.Count), allSamples.Count);
+        var samples = visibleCount < allSamples.Count
+            ? allSamples.Skip(allSamples.Count - visibleCount).ToList()
+            : allSamples;
 
         const double padLeft = 44;
         const double padRight = 12;
@@ -771,10 +1141,11 @@ public partial class MainWindow : Window
         }
         FlushSegment();
 
-        // Alt zaman bilgisi
+        // Alt zaman bilgisi + zoom oranı
+        string zoomNote = _pingChartZoom > 1.01 ? $"  |  Zoom: {_pingChartZoom:0.0}x ({count}/{allSamples.Count})" : $"  ({count} örnek)";
         var xInfo = new TextBlock
         {
-            Text = $"{samples[0].TimestampLocal:HH:mm:ss}  →  {samples[^1].TimestampLocal:HH:mm:ss}  ({count} örnek)",
+            Text = $"{samples[0].TimestampLocal:HH:mm:ss}  →  {samples[^1].TimestampLocal:HH:mm:ss}{zoomNote}",
             Foreground = axisTextBrush,
             FontSize = 9.5
         };

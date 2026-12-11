@@ -340,7 +340,14 @@
             </Setter>
         </Style>
 
+        <!-- Tüm Listeler (DataGrid) İçin Evrensel Sağ Tık CSV / PDF Dışa Aktarma Menüsü -->
+        <ContextMenu x:Key="GlobalDataGridExportMenu" Opened="GlobalDataGridExportMenu_Opened">
+            <MenuItem x:Name="MenuDgExportCsv" Header="📄 CSV Olarak Kaydet" Click="MenuDataGridExportCsv_Click" />
+            <MenuItem x:Name="MenuDgExportPdf" Header="📑 PDF Olarak Kaydet (Yatay)" Click="MenuDataGridExportPdf_Click" />
+        </ContextMenu>
+
         <Style TargetType="DataGrid">
+            <Setter Property="ContextMenu" Value="{StaticResource GlobalDataGridExportMenu}" />
             <Setter Property="Background" Value="{DynamicResource DgBg}" />
             <Setter Property="Foreground" Value="{DynamicResource TextMain}" />
             <Setter Property="BorderBrush" Value="{DynamicResource BorderCard}" />
@@ -800,7 +807,7 @@
                                                Text="Seçili Cihaz Detayları Listesi"
                                                FontWeight="Bold" FontSize="12.5" Foreground="{DynamicResource TextAccent}" Margin="0,0,0,6" />
 
-                                    <DataGrid ItemsSource="{Binding SelectedDeviceDetails}" AutoGenerateColumns="False" RowHeight="23" FontSize="11.5">
+                                    <DataGrid x:Name="DgSelectedDetails" ItemsSource="{Binding SelectedDeviceDetails}" AutoGenerateColumns="False" RowHeight="23" FontSize="11.5">
                                         <DataGrid.Columns>
                                             <DataGridTextColumn x:Name="ColDetailField" Header="Özellik" Binding="{Binding Field, Mode=OneWay}" Width="168" />
                                             <DataGridTextColumn x:Name="ColDetailValue" Header="Değer" Binding="{Binding Value, Mode=OneWay}" Width="*" />
@@ -825,7 +832,7 @@
                                                 Style="{StaticResource SecondaryButton}" Padding="7,1" FontSize="10" HorizontalAlignment="Right" />
                                     </DockPanel>
 
-                                    <DataGrid ItemsSource="{Binding Logs}" AutoGenerateColumns="False" RowHeight="19" FontSize="10.5">
+                                    <DataGrid x:Name="DgLogs" ItemsSource="{Binding Logs}" AutoGenerateColumns="False" RowHeight="19" FontSize="10.5">
                                         <DataGrid.Resources>
                                             <Style TargetType="DataGridColumnHeader">
                                                 <Setter Property="Background" Value="{DynamicResource DgHeaderBg}" />
@@ -887,7 +894,7 @@
 
                                         <!-- Sekme 2: Ham Veri Tablosu -->
                                         <TabItem x:Name="TabRawTable" Header="📋 Ham Veri">
-                                            <DataGrid ItemsSource="{Binding SelectedDevice.FlatFindings}" AutoGenerateColumns="False" BorderThickness="0" RowHeight="24">
+                                            <DataGrid x:Name="DgRawFindings" ItemsSource="{Binding SelectedDevice.FlatFindings}" AutoGenerateColumns="False" BorderThickness="0" RowHeight="24">
                                                 <DataGrid.Columns>
                                                     <DataGridTextColumn x:Name="ColRawProto" Header="Protokol" Binding="{Binding Category, Mode=OneWay}" Width="125" />
                                                     <DataGridTextColumn x:Name="ColRawKey" Header="Alan" Binding="{Binding Key, Mode=OneWay}" Width="145" />
@@ -904,7 +911,7 @@
                                                                Text="Siemens S7 SZL (0x0094/0x0294/0x00B4) üzerinden okunan bağlı PROFIBUS DP istasyonları ve GSD eşleşmeleri:"
                                                                FontSize="11" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" />
                                                 </Border>
-                                                <DataGrid ItemsSource="{Binding SelectedDevice.ProfibusStations}" AutoGenerateColumns="False" BorderThickness="0" RowHeight="24">
+                                                <DataGrid x:Name="DgProfibus" ItemsSource="{Binding SelectedDevice.ProfibusStations}" AutoGenerateColumns="False" BorderThickness="0" RowHeight="24">
                                                     <DataGrid.Columns>
                                                         <DataGridTextColumn x:Name="ColPbMaster" Header="DP#" Binding="{Binding MasterSystemId, Mode=OneWay}" Width="46" />
                                                         <DataGridTextColumn x:Name="ColPbAddr" Header="Adres" Binding="{Binding StationAddress, Mode=OneWay}" Width="52" />
@@ -1346,23 +1353,118 @@
                                 <ColumnDefinition Width="1.0*" MinWidth="260" />
                             </Grid.ColumnDefinitions>
 
-                            <!-- Sol Alt Sekmeler: Grafik | Ping Verisi -->
+                            <!-- Sol Alt Sekmeler: Grafik | Ping Verisi (Seçili IP) -->
                             <TabControl x:Name="TcPingBottomLeft" Grid.Column="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
                                 <TabItem x:Name="TabPingChart" Header="📈 Grafik">
                                     <DockPanel Margin="6">
-                                        <TextBlock DockPanel.Dock="Top"
-                                                   Text="{Binding SelectedPingChartSummary, Mode=OneWay}"
-                                                   FontWeight="SemiBold" FontSize="11.5" Foreground="{DynamicResource TextAccent}"
-                                                   TextTrimming="CharacterEllipsis" Margin="0,0,0,5" />
-                                        <Border Background="{DynamicResource BgSubCard}" BorderBrush="{DynamicResource BorderSub}"
-                                                BorderThickness="1" CornerRadius="4" Padding="2">
-                                            <Canvas x:Name="PingChartCanvas" ClipToBounds="True" SizeChanged="PingChartCanvas_SizeChanged" />
+                                        <!-- Grafik Üst Araç Çubuğu: Zoom + / - / 1:1 + Resim Kaydet -->
+                                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,5">
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
+                                                <Button x:Name="BtnChartZoomIn" Content="🔍+" Click="BtnChartZoomIn_Click"
+                                                        Style="{StaticResource SecondaryButton}" Height="22" Padding="6,0" FontSize="10.5" Margin="0,0,3,0"
+                                                        ToolTip="Grafiği yakınlaştır (Fare tekerleği ile de zoom yapabilirsiniz)" />
+                                                <Button x:Name="BtnChartZoomOut" Content="🔍−" Click="BtnChartZoomOut_Click"
+                                                        Style="{StaticResource SecondaryButton}" Height="22" Padding="6,0" FontSize="10.5" Margin="0,0,3,0"
+                                                        ToolTip="Grafiği uzaklaştır" />
+                                                <Button x:Name="BtnChartZoomReset" Content="1:1" Click="BtnChartZoomReset_Click"
+                                                        Style="{StaticResource SecondaryButton}" Height="22" Padding="6,0" FontSize="10.5" Margin="0,0,4,0"
+                                                        ToolTip="Zoom oranını sıfırla" />
+                                                <TextBlock x:Name="TxtChartZoomLevel" Text="1.0x" VerticalAlignment="Center"
+                                                           FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" Margin="0,0,6,0" />
+                                                <Button x:Name="BtnSaveChartImage" Content="🖼 Resim Kaydet" Click="BtnSaveChartImage_Click"
+                                                        Style="{StaticResource PrimaryButton}" Height="22" Padding="8,0" FontSize="10.5"
+                                                        ToolTip="Canlı RTT grafiğini yüksek çözünürlüklü PNG resmi olarak kaydeder" />
+                                            </StackPanel>
+
+                                            <TextBlock Text="{Binding SelectedPingChartSummary, Mode=OneWay}"
+                                                       VerticalAlignment="Center" FontWeight="SemiBold" FontSize="11"
+                                                       Foreground="{DynamicResource TextAccent}" TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
+
+                                        <Border x:Name="BorderPingChartCapture" Background="{DynamicResource BgSubCard}" BorderBrush="{DynamicResource BorderSub}"
+                                                BorderThickness="1" CornerRadius="4" Padding="2"
+                                                MouseWheel="PingChartCanvas_MouseWheel">
+                                            <Canvas x:Name="PingChartCanvas" ClipToBounds="True" Background="Transparent" SizeChanged="PingChartCanvas_SizeChanged" />
                                         </Border>
                                     </DockPanel>
                                 </TabItem>
 
                                 <TabItem x:Name="TabPingRawData" Header="📋 Ping Verisi">
-                                    <DataGrid x:Name="DgPingRawSamples"
+                                    <DockPanel Margin="4">
+                                        <!-- Seçili IP Ping Verisi Üst Araç Çubuğu: CSV Kaydet / PDF Kaydet -->
+                                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Button x:Name="BtnSelectedPingDataCsv" Content="📄 CSV Kaydet" Click="BtnSelectedPingDataCsv_Click"
+                                                        Style="{StaticResource SuccessButton}" Height="22" Padding="8,0" FontSize="10.5" Margin="0,0,5,0"
+                                                        ToolTip="Grafik için seçili hedefin ping verilerini CSV olarak kaydeder" />
+                                                <Button x:Name="BtnSelectedPingDataPdf" Content="📑 PDF Kaydet" Click="BtnSelectedPingDataPdf_Click"
+                                                        Style="{StaticResource DangerButton}" Height="22" Padding="8,0" FontSize="10.5"
+                                                        ToolTip="Grafik için seçili hedefin ping verilerini Yatay PDF olarak kaydeder" />
+                                            </StackPanel>
+                                            <TextBlock x:Name="TxtSelectedPingDataInfo"
+                                                       Text="{Binding SelectedPingTarget.TargetHost, Mode=OneWay, TargetNullValue='Seçili IP yok', StringFormat='Seçili Hedef: {0}'}"
+                                                       VerticalAlignment="Center" FontWeight="SemiBold" FontSize="11"
+                                                       Foreground="{DynamicResource TextAccent}" Margin="2,0,8,0" />
+                                        </DockPanel>
+
+                                        <DataGrid x:Name="DgPingRawSamples"
+                                                  ItemsSource="{Binding SelectedTargetPingRawSamplesView}"
+                                                  AutoGenerateColumns="False"
+                                                  RowHeight="22" FontSize="11"
+                                                  EnableRowVirtualization="False"
+                                                  EnableColumnVirtualization="False"
+                                                  ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                                  ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                            <DataGrid.RowStyle>
+                                                <Style TargetType="DataGridRow">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsHighLatency, Mode=OneWay}" Value="True">
+                                                            <Setter Property="Background" Value="#26D97706" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsFailure, Mode=OneWay}" Value="True">
+                                                            <Setter Property="Background" Value="#33DC2626" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </DataGrid.RowStyle>
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn x:Name="ColPingRawSeq" Header="#" Binding="{Binding Sequence, Mode=OneWay}" Width="46" />
+                                                <DataGridTextColumn x:Name="ColPingRawTime" Header="Saat" Binding="{Binding Time, Mode=OneWay}" Width="84" />
+                                                <DataGridTextColumn x:Name="ColPingRawTarget" Header="Hedef" Binding="{Binding Target, Mode=OneWay}" Width="112" />
+                                                <DataGridTextColumn x:Name="ColPingRawMode" Header="Mod" Binding="{Binding Mode, Mode=OneWay}" Width="66" />
+                                                <DataGridTextColumn x:Name="ColPingRawStatus" Header="Durum" Binding="{Binding Status, Mode=OneWay}" Width="78" />
+                                                <DataGridTextColumn x:Name="ColPingRawRtt" Header="RTT" Binding="{Binding RttText, Mode=OneWay}" Width="64" />
+                                                <DataGridTextColumn x:Name="ColPingRawTtl" Header="TTL" Binding="{Binding TtlText, Mode=OneWay}" Width="46" />
+                                                <DataGridTextColumn x:Name="ColPingRawDetail" Header="Detay" Binding="{Binding Details, Mode=OneWay}" Width="180" MinWidth="120" />
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                    </DockPanel>
+                                </TabItem>
+                            </TabControl>
+
+                            <GridSplitter Grid.Column="1" Style="{StaticResource VerticalSplitterStyle}" />
+
+                            <!-- Sağ Alt Sekmeler: Kesinti & Alarm Günlüğü | Tüm Ping Verileri | Traceroute -->
+                            <TabControl x:Name="TcPingBottomRight" Grid.Column="2" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
+                                <TabItem x:Name="TabPingEvents" Header="🔔 Kesinti &amp; Alarm Günlüğü">
+                                    <DataGrid x:Name="DgPingEvents"
+                                              ItemsSource="{Binding PingEvents}"
+                                              AutoGenerateColumns="False"
+                                              RowHeight="22" FontSize="11"
+                                              EnableRowVirtualization="False"
+                                              EnableColumnVirtualization="False"
+                                              ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn x:Name="ColPingEvtTime" Header="Saat" Binding="{Binding Time, Mode=OneWay}" Width="66" />
+                                            <DataGridTextColumn x:Name="ColPingEvtTarget" Header="Hedef" Binding="{Binding Target, Mode=OneWay}" Width="110" />
+                                            <DataGridTextColumn x:Name="ColPingEvtType" Header="Olay" Binding="{Binding EventType, Mode=OneWay}" Width="122" />
+                                            <DataGridTextColumn x:Name="ColPingEvtDetail" Header="Detay" Binding="{Binding Details, Mode=OneWay}" Width="240" MinWidth="160" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </TabItem>
+
+                                <TabItem x:Name="TabAllPingRawData" Header="📊 Tüm Ping Verileri">
+                                    <DataGrid x:Name="DgAllPingRawSamples"
                                               ItemsSource="{Binding PingRawSamples}"
                                               AutoGenerateColumns="False"
                                               RowHeight="22" FontSize="11"
@@ -1383,36 +1485,14 @@
                                             </Style>
                                         </DataGrid.RowStyle>
                                         <DataGrid.Columns>
-                                            <DataGridTextColumn x:Name="ColPingRawSeq" Header="#" Binding="{Binding Sequence, Mode=OneWay}" Width="46" />
-                                            <DataGridTextColumn x:Name="ColPingRawTime" Header="Saat" Binding="{Binding Time, Mode=OneWay}" Width="84" />
-                                            <DataGridTextColumn x:Name="ColPingRawTarget" Header="Hedef" Binding="{Binding Target, Mode=OneWay}" Width="112" />
-                                            <DataGridTextColumn x:Name="ColPingRawMode" Header="Mod" Binding="{Binding Mode, Mode=OneWay}" Width="66" />
-                                            <DataGridTextColumn x:Name="ColPingRawStatus" Header="Durum" Binding="{Binding Status, Mode=OneWay}" Width="78" />
-                                            <DataGridTextColumn x:Name="ColPingRawRtt" Header="RTT" Binding="{Binding RttText, Mode=OneWay}" Width="64" />
-                                            <DataGridTextColumn x:Name="ColPingRawTtl" Header="TTL" Binding="{Binding TtlText, Mode=OneWay}" Width="46" />
-                                            <DataGridTextColumn x:Name="ColPingRawDetail" Header="Detay" Binding="{Binding Details, Mode=OneWay}" Width="180" MinWidth="120" />
-                                        </DataGrid.Columns>
-                                    </DataGrid>
-                                </TabItem>
-                            </TabControl>
-
-                            <GridSplitter Grid.Column="1" Style="{StaticResource VerticalSplitterStyle}" />
-
-                            <!-- Sağ Alt Sekmeler: Alarm Günlüğü & Traceroute -->
-                            <TabControl x:Name="TcPingBottomRight" Grid.Column="2" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
-                                <TabItem x:Name="TabPingEvents" Header="🔔 Kesinti &amp; Alarm Günlüğü">
-                                    <DataGrid x:Name="DgPingEvents"
-                                              ItemsSource="{Binding PingEvents}"
-                                              AutoGenerateColumns="False"
-                                              RowHeight="22" FontSize="11"
-                                              EnableRowVirtualization="False"
-                                              EnableColumnVirtualization="False"
-                                              ScrollViewer.HorizontalScrollBarVisibility="Auto">
-                                        <DataGrid.Columns>
-                                            <DataGridTextColumn x:Name="ColPingEvtTime" Header="Saat" Binding="{Binding Time, Mode=OneWay}" Width="66" />
-                                            <DataGridTextColumn x:Name="ColPingEvtTarget" Header="Hedef" Binding="{Binding Target, Mode=OneWay}" Width="110" />
-                                            <DataGridTextColumn x:Name="ColPingEvtType" Header="Olay" Binding="{Binding EventType, Mode=OneWay}" Width="122" />
-                                            <DataGridTextColumn x:Name="ColPingEvtDetail" Header="Detay" Binding="{Binding Details, Mode=OneWay}" Width="240" MinWidth="160" />
+                                            <DataGridTextColumn x:Name="ColAllRawSeq" Header="#" Binding="{Binding Sequence, Mode=OneWay}" Width="46" />
+                                            <DataGridTextColumn x:Name="ColAllRawTime" Header="Saat" Binding="{Binding Time, Mode=OneWay}" Width="84" />
+                                            <DataGridTextColumn x:Name="ColAllRawTarget" Header="Hedef" Binding="{Binding Target, Mode=OneWay}" Width="112" />
+                                            <DataGridTextColumn x:Name="ColAllRawMode" Header="Mod" Binding="{Binding Mode, Mode=OneWay}" Width="66" />
+                                            <DataGridTextColumn x:Name="ColAllRawStatus" Header="Durum" Binding="{Binding Status, Mode=OneWay}" Width="78" />
+                                            <DataGridTextColumn x:Name="ColAllRawRtt" Header="RTT" Binding="{Binding RttText, Mode=OneWay}" Width="64" />
+                                            <DataGridTextColumn x:Name="ColAllRawTtl" Header="TTL" Binding="{Binding TtlText, Mode=OneWay}" Width="46" />
+                                            <DataGridTextColumn x:Name="ColAllRawDetail" Header="Detay" Binding="{Binding Details, Mode=OneWay}" Width="180" MinWidth="120" />
                                         </DataGrid.Columns>
                                     </DataGrid>
                                 </TabItem>

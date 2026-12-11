@@ -138,13 +138,25 @@ namespace ATSisNetworkScanningSystem.Core.Services;
         }
 
         // FAZ A: Layer 2 / Multicast Keşif Modülleri (LLDP hariç — o paralel çalışıyor)
+        // Tarama başladığı anda ilerleme %2'den başlar; ARP %2..%22, diğer L2 modülleri %22..%36 aralığında canlı ilerler.
+        onProgress(2.0, "Tarama başlatıldı — Layer 2 / ARP keşfi hazırlanıyor...");
+
         var sequentialL2 = activeL2.Where(p => !ReferenceEquals(p, lldpProvider)).ToList();
-        int stepIndex = 0;
-        int totalL2 = Math.Max(1, sequentialL2.Count);
+        bool hasArp = sequentialL2.Any(p => p.ProtocolName.Equals("ARP", StringComparison.OrdinalIgnoreCase));
+        int nonArpCount = sequentialL2.Count(p => !p.ProtocolName.Equals("ARP", StringComparison.OrdinalIgnoreCase));
+        double currentPct = 2.0;
 
         foreach (var provider in sequentialL2)
         {
             cancellationToken.ThrowIfCancellationRequested();
+
+            bool isArp = provider.ProtocolName.Equals("ARP", StringComparison.OrdinalIgnoreCase);
+            double sliceSpan = isArp
+                ? (nonArpCount > 0 ? 20.0 : 34.0)
+                : ((hasArp ? 14.0 : 34.0) / Math.Max(1, nonArpCount));
+
+            double sliceStart = currentPct;
+            double sliceEnd = Math.Min(36.0, sliceStart + sliceSpan);
 
             if (provider.RequiresNpcap && !envStatus.CanUseRawLayer2)
             {
@@ -154,19 +166,34 @@ namespace ATSisNetworkScanningSystem.Core.Services;
                     Module = provider.ProtocolName,
                     Message = $"{provider.ProtocolName} atlandı (Npcap veya Yönetici yetkisi mevcut değil)."
                 });
-                stepIndex++;
+                currentPct = sliceEnd;
+                onProgress(currentPct, $"Layer 2: {provider.ProtocolName} atlandı (L3 Modu)");
                 continue;
             }
 
-            onProgress((double)stepIndex / (totalL2 + 1) * 35.0, $"Layer 2 Keşfi: {provider.ProtocolName} çalışıyor...");
-            await provider.DiscoverAsync(
-                config,
-                envStatus.CanUseRawLayer2,
-                HandleDiscoveredDevice,
-                onLog,
-                cancellationToken);
+            onProgress(Math.Min(sliceEnd, sliceStart + 0.6), $"Layer 2 Keşfi: {provider.ProtocolName} çalışıyor...");
+            config.OnPhaseSubProgress = (fraction, detail) =>
+            {
+                double mapped = sliceStart + (Math.Clamp(fraction, 0.0, 1.0) * (sliceEnd - sliceStart));
+                onProgress(mapped, detail);
+            };
 
-            stepIndex++;
+            try
+            {
+                await provider.DiscoverAsync(
+                    config,
+                    envStatus.CanUseRawLayer2,
+                    HandleDiscoveredDevice,
+                    onLog,
+                    cancellationToken);
+            }
+            finally
+            {
+                config.OnPhaseSubProgress = null;
+            }
+
+            currentPct = sliceEnd;
+            onProgress(currentPct, $"Layer 2 Keşfi: {provider.ProtocolName} tamamlandı ({deviceRegistry.Count} cihaz).");
         }
 
         // FAZ A.2: Yönlendirilmiş alt ağ yedeği (L2 cihaz döndürmediyse)
@@ -183,6 +210,8 @@ namespace ATSisNetworkScanningSystem.Core.Services;
                 Message = $"Layer 2 üzerinden cihaz görülmedi; yönlendirilmiş alt ağ için ICMP taraması yapılıyor ({l3Targets.Count} IP)..."
             });
 
+            int l3Done = 0;
+            int l3Total = Math.Max(1, l3Targets.Count);
             using var pingSem = new SemaphoreSlim(config.MaxConcurrency, config.MaxConcurrency);
             var pingTasks = l3Targets.Select(async targetIp =>
             {
@@ -197,6 +226,9 @@ namespace ATSisNetworkScanningSystem.Core.Services;
                 }
                 finally
                 {
+                    int done = Interlocked.Increment(ref l3Done);
+                    if (done % 4 == 0 || done == l3Total)
+                        onProgress(22.0 + ((double)done / l3Total * 16.0), $"Layer 3 ICMP Tarama ({done}/{l3Total})...");
                     pingSem.Release();
                 }
             });

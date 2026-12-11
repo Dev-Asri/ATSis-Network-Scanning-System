@@ -51,6 +51,12 @@ public sealed class ScanConfig
     public string SnmpCommunity { get; set; } = "public";
 
     /// <summary>
+    /// Aktif faz içi (ör. ARP 254 IP taraması) canlı ilerleme bildirimi (0.0 – 1.0).
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Action<double, string>? OnPhaseSubProgress { get; set; }
+
+    /// <summary>
     /// Tahmini cihaz sayısına göre OT trafik bütçesini otomatik hesaplayıp kilitler ve sınırları zorunlu kılar.
     /// </summary>
     public ScanConfig ValidateAndClamp()

@@ -192,14 +192,19 @@ public sealed class ArpDiscoveryProvider : ILayer2DiscoveryProvider
                     }
 
                     count++;
-                    if (count % batchSize == 0)
+                    if (count % batchSize == 0 || count == targetIps.Count)
                     {
-                        await Task.Delay(batchDelayMs, cancellationToken);
+                        double frac = Math.Clamp((double)count / Math.Max(1, targetIps.Count), 0.0, 0.94);
+                        config.OnPhaseSubProgress?.Invoke(frac, $"ARP Keşfi ({count}/{targetIps.Count} IP, bulunan: {seenIps.Count})...");
+                        if (count < targetIps.Count)
+                            await Task.Delay(batchDelayMs, cancellationToken);
                     }
                 }
 
+                config.OnPhaseSubProgress?.Invoke(0.95, $"ARP geç yanıtları dinleniyor (bulunan: {seenIps.Count})...");
                 // Geç gelen ARP yanıtlarını toplamak için soket timeout süresi kadar dinle
                 await Task.Delay(config.SocketTimeoutMs, cancellationToken);
+                config.OnPhaseSubProgress?.Invoke(1.0, $"ARP tamamlandı ({seenIps.Count} cihaz).");
             }
             finally
             {
@@ -265,6 +270,8 @@ public sealed class ArpDiscoveryProvider : ILayer2DiscoveryProvider
         });
 
         int discoveredCount = 0;
+        int completedIps = 0;
+        int totalIps = Math.Max(1, targetIps.Count);
         uint srcIpUint = 0;
         if (config.SelectedAdapter is not null && IPAddress.TryParse(config.SelectedAdapter.IpAddress, out var srcIp))
         {
@@ -304,6 +311,13 @@ public sealed class ArpDiscoveryProvider : ILayer2DiscoveryProvider
             }
             finally
             {
+                int done = Interlocked.Increment(ref completedIps);
+                if (done % 4 == 0 || done == totalIps)
+                {
+                    config.OnPhaseSubProgress?.Invoke(
+                        (double)done / totalIps,
+                        $"ARP (SendARP) ({done}/{totalIps} IP, bulunan: {Volatile.Read(ref discoveredCount)})...");
+                }
                 semaphore.Release();
             }
         });

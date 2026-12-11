@@ -611,7 +611,7 @@ public sealed class MainViewModel : ObservableObject
 
         Devices.Clear();
         SelectedDevice = null;
-        ProgressValue = 0;
+        ProgressValue = 2;
         StatusText = $"Tarama başlatılıyor ({previewHosts.Count} hedef IP)...";
         IsScanning = true;
         _scanCts = new CancellationTokenSource();

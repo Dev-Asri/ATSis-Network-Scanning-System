@@ -449,217 +449,256 @@
         <!-- ==================== ANA GÖVDE: SOL DİKEY AYAR & PROTOKOL SÜTUNU + SAĞ ÇALIŞMA ALANI ==================== -->
         <Grid Margin="8">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="280" MinWidth="235" MaxWidth="440" />
+                <ColumnDefinition Width="315" MinWidth="285" MaxWidth="460" />
                 <ColumnDefinition Width="8" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <!-- ==================== SOL SÜTUN: YUKARIDAN AŞAĞIYA TARAMA AYARLARI VE PROTOKOLLER ==================== -->
+            <!-- ==================== SOL SÜTUN: 3 TABSHEET (AĞ AYARLARI | CİHAZ SAYISI | PROTOKOL AYARLARI) + ALTTA SABİT BAŞLAT/DURDUR/PROGRESS ==================== -->
             <Border Grid.Column="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}"
-                    BorderThickness="1" CornerRadius="6" Padding="10">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel>
-                        <TextBlock x:Name="TxtSidebarTitle" Text="Tarama Ayarları"
-                                   FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TextAccent}" Margin="0,0,0,8" />
+                    BorderThickness="1" CornerRadius="6" Padding="8">
+                <DockPanel>
+                    <TextBlock x:Name="TxtSidebarTitle" DockPanel.Dock="Top" Text="Tarama Ayarları"
+                               FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TextAccent}" Margin="2,0,0,7" />
 
-                        <!-- 0. Yerel Ethernet IP Ataması (Ağ Adaptörünün Üstü) -->
-                        <Border Background="{DynamicResource BgSubCard}" BorderBrush="{DynamicResource BorderCard}"
-                                BorderThickness="1" CornerRadius="5" Padding="8,7" Margin="0,0,0,9">
-                            <StackPanel>
-                                <TextBlock x:Name="LblLocalIpAssignHeader" Text="🌐 Yerel Ethernet IP Ataması"
-                                           FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextAccent}" Margin="0,0,0,5" />
+                    <!-- TÜM TABSHEET BÖLÜMÜNÜN ALTINDA SABİT BAŞLAT / DURDUR VE PROGRESS BAR -->
+                    <Border DockPanel.Dock="Bottom" Background="{DynamicResource BgSubCard}" BorderBrush="{DynamicResource BorderCard}"
+                            BorderThickness="1" CornerRadius="5" Padding="8,7" Margin="0,8,0,0">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,7">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1.35*" />
+                                    <ColumnDefinition Width="6" />
+                                    <ColumnDefinition Width="0.95*" />
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="BtnStartScan" Grid.Column="0" Content="▶ Taramayı Başlat"
+                                        Command="{Binding StartScanCommand}"
+                                        Style="{StaticResource PrimaryButton}" Height="31" Padding="6,0" />
+                                <Button x:Name="BtnStopScan" Grid.Column="2" Content="■ Durdur"
+                                        Command="{Binding StopScanCommand}"
+                                        Style="{StaticResource DangerButton}" Height="31" Padding="6,0" />
+                            </Grid>
 
-                                <Grid Margin="0,0,0,5">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="6" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0">
-                                        <TextBlock x:Name="LblLocalIp" Text="IP Adresi" FontSize="10" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,2" />
-                                        <TextBox Text="{Binding EditableAdapterIp, UpdateSourceTrigger=PropertyChanged}"
-                                                 Height="25" VerticalContentAlignment="Center" Padding="5,0" FontSize="11.5"
-                                                 Background="{DynamicResource BgCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}"
-                                                 ToolTip="Seçili ağ kartına atanacak yerel statik IPv4 adresi (ör. 10.10.10.99)" />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2">
-                                        <TextBlock x:Name="LblLocalMask" Text="Alt Ağ Maskesi" FontSize="10" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,2" />
-                                        <TextBox Text="{Binding EditableAdapterSubnetMask, UpdateSourceTrigger=PropertyChanged}"
-                                                 Height="25" VerticalContentAlignment="Center" Padding="5,0" FontSize="11.5"
-                                                 Background="{DynamicResource BgCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}"
-                                                 ToolTip="Alt ağ maskesi (ör. 255.255.255.0)" />
-                                    </StackPanel>
-                                </Grid>
+                            <DockPanel Margin="0,0,0,3">
+                                <TextBlock DockPanel.Dock="Right" FontSize="10.5" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource TextAccent}" Margin="6,0,0,0">
+                                    <Run Text="{Binding ProgressValue, Mode=OneWay, StringFormat={}{0:0}%}" />
+                                </TextBlock>
+                                <ProgressBar Value="{Binding ProgressValue, Mode=OneWay}" Minimum="0" Maximum="100" Height="9"
+                                             VerticalAlignment="Center"
+                                             Background="{DynamicResource BgCard}" Foreground="#0EA5E9" BorderThickness="0" />
+                            </DockPanel>
 
-                                <TextBlock x:Name="LblLocalGw" Text="Ağ Geçidi (Opsiyonel)" FontSize="10" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,2" />
-                                <TextBox Text="{Binding EditableAdapterGateway, UpdateSourceTrigger=PropertyChanged}"
-                                         Height="24" VerticalContentAlignment="Center" Padding="5,0" FontSize="11" Margin="0,0,0,6"
-                                         Background="{DynamicResource BgCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}"
-                                         ToolTip="İsteğe bağlı varsayılan ağ geçidi IPv4 adresi (boş bırakılabilir)" />
-
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="1.2*" />
-                                        <ColumnDefinition Width="6" />
-                                        <ColumnDefinition Width="0.95*" />
-                                    </Grid.ColumnDefinitions>
-                                    <Button x:Name="BtnApplyStaticIp" Grid.Column="0" Content="✔ IP Ata"
-                                            Command="{Binding ApplyStaticIpCommand}"
-                                            Style="{StaticResource PrimaryButton}" Height="26" Padding="4,0" FontSize="11"
-                                            ToolTip="Girilen statik IP ve maskeyi seçili yerel Ethernet adaptörüne uygular" />
-                                    <Button x:Name="BtnSetAdapterDhcp" Grid.Column="2" Content="🔄 DHCP"
-                                            Command="{Binding SetAdapterDhcpCommand}"
-                                            Style="{StaticResource SecondaryButton}" Height="26" Padding="4,0" FontSize="11"
-                                            ToolTip="Seçili yerel adaptörü otomatik IP (DHCP) moduna döndürür" />
-                                </Grid>
-
-                                <TextBlock Text="{Binding AdapterIpStatusText, Mode=OneWay}"
-                                           Visibility="{Binding HasAdapterIpStatus, Mode=OneWay, Converter={StaticResource BoolToVis}}"
-                                           FontSize="10" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,5,0,0" />
-                            </StackPanel>
-                        </Border>
-
-                        <!-- 1. Ağ Adaptörü (NIC) -->
-                        <DockPanel Margin="0,0,0,3">
-                            <TextBlock x:Name="LblNic" Text="Ağ Adaptörü (NIC)" FontSize="11"
-                                       Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
-                            <Button x:Name="BtnRefreshNic" DockPanel.Dock="Right" Content="↻ Yenile"
-                                    Command="{Binding RefreshAdaptersCommand}"
-                                    Style="{StaticResource SecondaryButton}" Padding="7,2" FontSize="10.5" HorizontalAlignment="Right" />
-                        </DockPanel>
-                        <ComboBox ItemsSource="{Binding Adapters}" SelectedItem="{Binding SelectedAdapter}"
-                                  DisplayMemberPath="DisplayName" Height="29" Margin="0,0,0,8"
-                                  ToolTip="{Binding SelectedAdapter.DisplayName, Mode=OneWay}" />
-
-                        <!-- 2. Alt Ağ (CIDR / IP Aralığı) -->
-                        <TextBlock x:Name="LblCidr" Text="Alt Ağ (CIDR / IP Aralığı)" FontSize="11"
-                                   Foreground="{DynamicResource TextMuted}" Margin="0,0,0,3" />
-                        <TextBox Text="{Binding TargetCidr, UpdateSourceTrigger=PropertyChanged}"
-                                 Height="28" VerticalContentAlignment="Center" Padding="7,0" Margin="0,0,0,8"
-                                 Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}" />
-
-                        <!-- 3. Tahmini Cihaz Sayısı (Otomatik OT Trafik Hesaplama Girişi) -->
-                        <TextBlock x:Name="LblEstimatedDevices" Text="Tahmini Cihaz Sayısı (1-4094)" FontSize="11"
-                                   Foreground="{DynamicResource TextMuted}" Margin="0,0,0,3" />
-                        <TextBox Text="{Binding EstimatedDeviceCount, UpdateSourceTrigger=PropertyChanged}"
-                                 Height="27" VerticalContentAlignment="Center" Padding="7,0" Margin="0,0,0,8"
-                                 ToolTip="Taranacak ağdaki tahmini cihaz sayısı. Eşzamanlı tarama, bekleme ve ARP hızı bu değere göre otomatik hesaplanıp kilitlenir."
-                                 Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}" />
-
-                        <!-- 4. OT Hat Güvenlik Profili -->
-                        <TextBlock x:Name="LblSafetyProfile" Text="OT Hat Güvenlik Profili" FontSize="11"
-                                   Foreground="{DynamicResource TextMuted}" Margin="0,0,0,3" />
-                        <ComboBox ItemsSource="{Binding SafetyProfileOptions}"
-                                  SelectedIndex="{Binding SelectedSafetyProfileIndex}"
-                                  Height="28" Margin="0,0,0,8"
-                                  ToolTip="Canlı Üretim Hattı en düşük ağ yükünü kilitler; Bakım Modu duruş sırasında biraz daha hızlı tarama sağlar." />
-
-                        <!-- Otomatik Hesaplanan & Kilitli OT Trafik Bütçesi Kartı (Değiştirilemez) -->
-                        <Border Background="{DynamicResource BgSubCard}" BorderBrush="{DynamicResource BorderCard}"
-                                BorderThickness="1" CornerRadius="5" Padding="8,6" Margin="0,0,0,8"
-                                ToolTip="Ağda yoğun trafik ve PLC soket kilitlenmesini önlemek için otomatik hesaplanır ve değiştirilemez.">
-                            <StackPanel>
-                                <TextBlock x:Name="LblAutoTrafficHeader" Text="🔒 Otomatik OT Trafik Planı (Kilitli)"
-                                           FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextAccent}" Margin="0,0,0,4" />
-                                <TextBlock Text="{Binding TrafficTierLabel, Mode=OneWay}" FontSize="10"
-                                           Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,5" />
-
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                        <RowDefinition Height="Auto" />
-                                    </Grid.RowDefinitions>
-
-                                    <TextBlock x:Name="LblMaxConcurrency" Grid.Row="0" Grid.Column="0" Text="Eşzamanlı Hedef:" FontSize="10.5" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,2" />
-                                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding MaxConcurrency, Mode=OneWay}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}" Margin="0,0,0,2" />
-
-                                    <TextBlock x:Name="LblInterProbeDelay" Grid.Row="1" Grid.Column="0" Text="Sorgular Arası:" FontSize="10.5" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,2" />
-                                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding InterProbeDelayText, Mode=OneWay}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}" Margin="0,0,0,2" />
-
-                                    <TextBlock x:Name="LblSocketTimeout" Grid.Row="2" Grid.Column="0" Text="Soket Timeout:" FontSize="10.5" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,2" />
-                                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding SocketTimeoutText, Mode=OneWay}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}" Margin="0,0,0,2" />
-
-                                    <TextBlock x:Name="LblArpRate" Grid.Row="3" Grid.Column="0" Text="ARP Hız Sınırı:" FontSize="10.5" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,2" />
-                                    <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding ArpRateText, Mode=OneWay}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}" Margin="0,0,0,2" />
-
-                                    <TextBlock x:Name="LblTrafficLoad" Grid.Row="4" Grid.Column="0" Text="Tahmini Yük:" FontSize="10.5" Foreground="{DynamicResource TextMuted}" />
-                                    <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding TrafficBudgetSummary, Mode=OneWay}" FontSize="10" FontWeight="SemiBold" Foreground="#22C55E" />
-                                </Grid>
-                            </StackPanel>
-                        </Border>
-
-                        <!-- 5. SNMPv2c Community -->
-                        <TextBlock x:Name="LblSnmpCommunity" Text="SNMPv2c Community (Salt-Okunur)" FontSize="11"
-                                   Foreground="{DynamicResource TextMuted}" Margin="0,0,0,3" />
-                        <TextBox Text="{Binding SnmpCommunity, UpdateSourceTrigger=PropertyChanged}"
-                                 Height="27" VerticalContentAlignment="Center" Padding="7,0" Margin="0,0,0,10"
-                                 ToolTip="SNMPv2c Salt-Okunur Community String (varsayılan: public)"
-                                 Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}" />
-
-                        <!-- 6. Başlat / Durdur Düğmeleri -->
-                        <Grid Margin="0,0,0,8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="1.35*" />
-                                <ColumnDefinition Width="6" />
-                                <ColumnDefinition Width="0.95*" />
-                            </Grid.ColumnDefinitions>
-                            <Button x:Name="BtnStartScan" Grid.Column="0" Content="▶ Taramayı Başlat"
-                                    Command="{Binding StartScanCommand}"
-                                    Style="{StaticResource PrimaryButton}" Height="31" Padding="6,0" />
-                            <Button x:Name="BtnStopScan" Grid.Column="2" Content="■ Durdur"
-                                    Command="{Binding StopScanCommand}"
-                                    Style="{StaticResource DangerButton}" Height="31" Padding="6,0" />
-                        </Grid>
-
-                        <!-- 7. İlerleme Çubuğu ve Durum Metni -->
-                        <ProgressBar Value="{Binding ProgressValue, Mode=OneWay}" Minimum="0" Maximum="100" Height="7"
-                                     Background="{DynamicResource BgSubCard}" Foreground="#0EA5E9" BorderThickness="0" />
-                        <TextBlock Text="{Binding StatusText, Mode=OneWay}" FontSize="11"
-                                   Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,4,0,10" />
-
-                        <Border Height="1" Background="{DynamicResource BorderCard}" Margin="0,0,0,10" />
-
-                        <!-- 8. Protokol Seçimleri (Yukarıdan Aşağıya Dikey Liste) -->
-                        <DockPanel Margin="0,0,0,8">
-                            <TextBlock x:Name="LblProtocols" Text="Protokoller (Salt-Okunur)" FontWeight="Bold" FontSize="12.5"
-                                       Foreground="{DynamicResource TextAccent}" VerticalAlignment="Center" />
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
-                                <Button x:Name="BtnProtoAll" Content="Tümü" Command="{Binding SelectAllProtocolsCommand}"
-                                        Style="{StaticResource SecondaryButton}" Padding="6,1" FontSize="10" Margin="0,0,4,0" />
-                                <Button x:Name="BtnProtoNone" Content="Hiçbiri" Command="{Binding ClearAllProtocolsCommand}"
-                                        Style="{StaticResource SecondaryButton}" Padding="6,1" FontSize="10" />
-                            </StackPanel>
-                        </DockPanel>
-
-                        <StackPanel Orientation="Vertical">
-                            <CheckBox Content="ARP + IEEE OUI + LAA" IsChecked="{Binding EnableArp}" />
-                            <CheckBox Content="PROFINET DCP (0x8892)" IsChecked="{Binding EnableProfinetDcp}" />
-                            <CheckBox Content="PROFINET I&amp;M0/1 (34964)" IsChecked="{Binding EnableProfinetIm0}" />
-                            <CheckBox Content="LLDP Pasif (0x88CC)" IsChecked="{Binding EnableLldp}" />
-                            <CheckBox Content="EtherCAT / SERCOS Pasif" IsChecked="{Binding EnablePassiveMotion}" />
-                            <CheckBox Content="Siemens S7 + S7CommPlus" IsChecked="{Binding EnableS7Comm}" />
-                            <CheckBox Content="Modbus FC43 / FC17 (502)" IsChecked="{Binding EnableModbusTcp}" />
-                            <CheckBox Content="EtherNet/IP CIP (44818)" IsChecked="{Binding EnableEtherNetIp}" />
-                            <CheckBox Content="OPC UA (4840/TCP)" IsChecked="{Binding EnableOpcUa}" />
-                            <CheckBox Content="ADS / FINS / CODESYS / MC" IsChecked="{Binding EnableMultiVendorPlc}" />
-                            <CheckBox Content="ICMP Ping (TTL) + DNS PTR" IsChecked="{Binding EnableIcmpAndDns}" />
-                            <CheckBox Content="NetBIOS + SMB2/NTLMSSP" IsChecked="{Binding EnableNetBiosSmb}" />
-                            <CheckBox Content="WS-Discovery (3702/UDP)" IsChecked="{Binding EnableWsDiscoveryAndLlmnr}" />
-                            <CheckBox Content="SNMPv2c (161/UDP)" IsChecked="{Binding EnableSnmp}" />
-                            <CheckBox Content="HTTP / TLS (80/443/8080)" IsChecked="{Binding EnableHttpTls}" />
-                            <CheckBox Content="mDNS / SSDP + UPnP XML" IsChecked="{Binding EnableMdnsSsdp}" />
-                            <CheckBox Content="SSH / RDP / VNC &amp; HMI" IsChecked="{Binding EnableBannerAndHmiProbes}" />
-                            <CheckBox Content="PROFIBUS SZL Köprüsü" IsChecked="{Binding EnableProfibusSzl}" Margin="0" />
+                            <TextBlock Text="{Binding StatusText, Mode=OneWay}" FontSize="10.5"
+                                       Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,2,0,0" />
                         </StackPanel>
-                    </StackPanel>
-                </ScrollViewer>
+                    </Border>
+
+                    <!-- SOL PANEL 3 TABSHEET -->
+                    <TabControl Background="{DynamicResource BgSubCard}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
+                        <TabControl.Resources>
+                            <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+                                <Setter Property="FontSize" Value="11" />
+                                <Setter Property="Padding" Value="7,5" />
+                                <Setter Property="Margin" Value="0,0,2,0" />
+                            </Style>
+                        </TabControl.Resources>
+
+                        <!-- TAB 1: AĞ AYARLARI -->
+                        <TabItem x:Name="TabLeftNetwork" Header="Ağ Ayarları">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="8">
+                                <StackPanel>
+                                    <!-- 0. Yerel Ethernet IP Ataması (Ağ Adaptörünün Üstü) -->
+                                    <Border Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}"
+                                            BorderThickness="1" CornerRadius="5" Padding="8,7" Margin="0,0,0,9">
+                                        <StackPanel>
+                                            <TextBlock x:Name="LblLocalIpAssignHeader" Text="🌐 Yerel Ethernet IP Ataması"
+                                                       FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextAccent}" Margin="0,0,0,5" />
+
+                                            <Grid Margin="0,0,0,5">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="6" />
+                                                    <ColumnDefinition Width="*" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0">
+                                                    <TextBlock x:Name="LblLocalIp" Text="IP Adresi" FontSize="10" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,2" />
+                                                    <TextBox Text="{Binding EditableAdapterIp, UpdateSourceTrigger=PropertyChanged}"
+                                                             Height="25" VerticalContentAlignment="Center" Padding="5,0" FontSize="11.5"
+                                                             Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}"
+                                                             ToolTip="Seçili ağ kartına atanacak yerel statik IPv4 adresi (ör. 10.10.10.99)" />
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2">
+                                                    <TextBlock x:Name="LblLocalMask" Text="Alt Ağ Maskesi" FontSize="10" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,2" />
+                                                    <TextBox Text="{Binding EditableAdapterSubnetMask, UpdateSourceTrigger=PropertyChanged}"
+                                                             Height="25" VerticalContentAlignment="Center" Padding="5,0" FontSize="11.5"
+                                                             Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}"
+                                                             ToolTip="Alt ağ maskesi (ör. 255.255.255.0)" />
+                                                </StackPanel>
+                                            </Grid>
+
+                                            <TextBlock x:Name="LblLocalGw" Text="Ağ Geçidi (Opsiyonel)" FontSize="10" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,2" />
+                                            <TextBox Text="{Binding EditableAdapterGateway, UpdateSourceTrigger=PropertyChanged}"
+                                                     Height="24" VerticalContentAlignment="Center" Padding="5,0" FontSize="11" Margin="0,0,0,6"
+                                                     Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}"
+                                                     ToolTip="İsteğe bağlı varsayılan ağ geçidi IPv4 adresi (boş bırakılabilir)" />
+
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="1.2*" />
+                                                    <ColumnDefinition Width="6" />
+                                                    <ColumnDefinition Width="0.95*" />
+                                                </Grid.ColumnDefinitions>
+                                                <Button x:Name="BtnApplyStaticIp" Grid.Column="0" Content="✔ IP Ata"
+                                                        Command="{Binding ApplyStaticIpCommand}"
+                                                        Style="{StaticResource PrimaryButton}" Height="26" Padding="4,0" FontSize="11"
+                                                        ToolTip="Girilen statik IP ve maskeyi seçili yerel Ethernet adaptörüne uygular" />
+                                                <Button x:Name="BtnSetAdapterDhcp" Grid.Column="2" Content="🔄 DHCP"
+                                                        Command="{Binding SetAdapterDhcpCommand}"
+                                                        Style="{StaticResource SecondaryButton}" Height="26" Padding="4,0" FontSize="11"
+                                                        ToolTip="Seçili yerel adaptörü otomatik IP (DHCP) moduna döndürür" />
+                                            </Grid>
+
+                                            <TextBlock Text="{Binding AdapterIpStatusText, Mode=OneWay}"
+                                                       Visibility="{Binding HasAdapterIpStatus, Mode=OneWay, Converter={StaticResource BoolToVis}}"
+                                                       FontSize="10" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,5,0,0" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- 1. Ağ Adaptörü (NIC) -->
+                                    <DockPanel Margin="0,0,0,3">
+                                        <TextBlock x:Name="LblNic" Text="Ağ Adaptörü (NIC)" FontSize="11"
+                                                   Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
+                                        <Button x:Name="BtnRefreshNic" DockPanel.Dock="Right" Content="↻ Yenile"
+                                                Command="{Binding RefreshAdaptersCommand}"
+                                                Style="{StaticResource SecondaryButton}" Padding="7,2" FontSize="10.5" HorizontalAlignment="Right" />
+                                    </DockPanel>
+                                    <ComboBox ItemsSource="{Binding Adapters}" SelectedItem="{Binding SelectedAdapter}"
+                                              DisplayMemberPath="DisplayName" Height="29" Margin="0,0,0,9"
+                                              ToolTip="{Binding SelectedAdapter.DisplayName, Mode=OneWay}" />
+
+                                    <!-- 2. Alt Ağ (CIDR / IP Aralığı) -->
+                                    <TextBlock x:Name="LblCidr" Text="Alt Ağ (CIDR / IP Aralığı)" FontSize="11"
+                                               Foreground="{DynamicResource TextMuted}" Margin="0,0,0,3" />
+                                    <TextBox Text="{Binding TargetCidr, UpdateSourceTrigger=PropertyChanged}"
+                                             Height="28" VerticalContentAlignment="Center" Padding="7,0" Margin="0,0,0,4"
+                                             Background="{DynamicResource BgCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}" />
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+
+                        <!-- TAB 2: CİHAZ SAYISI & OT TRAFİK PLANI -->
+                        <TabItem x:Name="TabLeftDeviceCount" Header="Cihaz Sayısı">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="8">
+                                <StackPanel>
+                                    <!-- 3. Tahmini Cihaz Sayısı (Otomatik OT Trafik Hesaplama Girişi) -->
+                                    <TextBlock x:Name="LblEstimatedDevices" Text="Tahmini Cihaz Sayısı (1-4094)" FontSize="11"
+                                               Foreground="{DynamicResource TextMuted}" Margin="0,0,0,3" />
+                                    <TextBox Text="{Binding EstimatedDeviceCount, UpdateSourceTrigger=PropertyChanged}"
+                                             Height="27" VerticalContentAlignment="Center" Padding="7,0" Margin="0,0,0,9"
+                                             ToolTip="Taranacak ağdaki tahmini cihaz sayısı. Eşzamanlı tarama, bekleme ve ARP hızı bu değere göre otomatik hesaplanıp kilitlenir."
+                                             Background="{DynamicResource BgCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}" />
+
+                                    <!-- 4. OT Hat Güvenlik Profili -->
+                                    <TextBlock x:Name="LblSafetyProfile" Text="OT Hat Güvenlik Profili" FontSize="11"
+                                               Foreground="{DynamicResource TextMuted}" Margin="0,0,0,3" />
+                                    <ComboBox ItemsSource="{Binding SafetyProfileOptions}"
+                                              SelectedIndex="{Binding SelectedSafetyProfileIndex}"
+                                              Height="28" Margin="0,0,0,9"
+                                              ToolTip="Canlı Üretim Hattı en düşük ağ yükünü kilitler; Bakım Modu duruş sırasında biraz daha hızlı tarama sağlar." />
+
+                                    <!-- Otomatik Hesaplanan & Kilitli OT Trafik Bütçesi Kartı (Değiştirilemez) -->
+                                    <Border Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}"
+                                            BorderThickness="1" CornerRadius="5" Padding="8,7" Margin="0,0,0,10"
+                                            ToolTip="Ağda yoğun trafik ve PLC soket kilitlenmesini önlemek için otomatik hesaplanır ve değiştirilemez.">
+                                        <StackPanel>
+                                            <TextBlock x:Name="LblAutoTrafficHeader" Text="🔒 Otomatik OT Trafik Planı (Kilitli)"
+                                                       FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextAccent}" Margin="0,0,0,4" />
+                                            <TextBlock Text="{Binding TrafficTierLabel, Mode=OneWay}" FontSize="10"
+                                                       Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,0,0,6" />
+
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
+
+                                                <TextBlock x:Name="LblMaxConcurrency" Grid.Row="0" Grid.Column="0" Text="Eşzamanlı Hedef:" FontSize="10.5" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,3" />
+                                                <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding MaxConcurrency, Mode=OneWay}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}" Margin="0,0,0,3" />
+
+                                                <TextBlock x:Name="LblInterProbeDelay" Grid.Row="1" Grid.Column="0" Text="Sorgular Arası:" FontSize="10.5" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,3" />
+                                                <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding InterProbeDelayText, Mode=OneWay}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}" Margin="0,0,0,3" />
+
+                                                <TextBlock x:Name="LblSocketTimeout" Grid.Row="2" Grid.Column="0" Text="Soket Timeout:" FontSize="10.5" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,3" />
+                                                <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding SocketTimeoutText, Mode=OneWay}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}" Margin="0,0,0,3" />
+
+                                                <TextBlock x:Name="LblArpRate" Grid.Row="3" Grid.Column="0" Text="ARP Hız Sınırı:" FontSize="10.5" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,3" />
+                                                <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding ArpRateText, Mode=OneWay}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMain}" Margin="0,0,0,3" />
+
+                                                <TextBlock x:Name="LblTrafficLoad" Grid.Row="4" Grid.Column="0" Text="Tahmini Yük:" FontSize="10.5" Foreground="{DynamicResource TextMuted}" />
+                                                <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding TrafficBudgetSummary, Mode=OneWay}" FontSize="10" FontWeight="SemiBold" Foreground="#22C55E" />
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- 5. SNMPv2c Community -->
+                                    <TextBlock x:Name="LblSnmpCommunity" Text="SNMPv2c Community (Salt-Okunur)" FontSize="11"
+                                               Foreground="{DynamicResource TextMuted}" Margin="0,0,0,3" />
+                                    <TextBox Text="{Binding SnmpCommunity, UpdateSourceTrigger=PropertyChanged}"
+                                             Height="27" VerticalContentAlignment="Center" Padding="7,0" Margin="0,0,0,4"
+                                             ToolTip="SNMPv2c Salt-Okunur Community String (varsayılan: public)"
+                                             Background="{DynamicResource BgCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}" />
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabItem>
+
+                        <!-- TAB 3: PROTOKOL AYARLARI -->
+                        <TabItem x:Name="TabLeftProtocols" Header="Protokol Ayarları">
+                            <DockPanel Margin="8">
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                    <TextBlock x:Name="LblProtocols" Text="Protokoller (Salt-Okunur)" FontWeight="Bold" FontSize="12"
+                                               Foreground="{DynamicResource TextAccent}" VerticalAlignment="Center" />
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <Button x:Name="BtnProtoAll" Content="Tümü" Command="{Binding SelectAllProtocolsCommand}"
+                                                Style="{StaticResource SecondaryButton}" Padding="6,1" FontSize="10" Margin="0,0,4,0" />
+                                        <Button x:Name="BtnProtoNone" Content="Hiçbiri" Command="{Binding ClearAllProtocolsCommand}"
+                                                Style="{StaticResource SecondaryButton}" Padding="6,1" FontSize="10" />
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <StackPanel Orientation="Vertical">
+                                        <CheckBox Content="ARP + IEEE OUI + LAA" IsChecked="{Binding EnableArp}" />
+                                        <CheckBox Content="PROFINET DCP (0x8892)" IsChecked="{Binding EnableProfinetDcp}" />
+                                        <CheckBox Content="PROFINET I&amp;M0/1 (34964)" IsChecked="{Binding EnableProfinetIm0}" />
+                                        <CheckBox Content="LLDP Pasif (0x88CC)" IsChecked="{Binding EnableLldp}" />
+                                        <CheckBox Content="EtherCAT / SERCOS Pasif" IsChecked="{Binding EnablePassiveMotion}" />
+                                        <CheckBox Content="Siemens S7 + S7CommPlus" IsChecked="{Binding EnableS7Comm}" />
+                                        <CheckBox Content="Modbus FC43 / FC17 (502)" IsChecked="{Binding EnableModbusTcp}" />
+                                        <CheckBox Content="EtherNet/IP CIP (44818)" IsChecked="{Binding EnableEtherNetIp}" />
+                                        <CheckBox Content="OPC UA (4840/TCP)" IsChecked="{Binding EnableOpcUa}" />
+                                        <CheckBox Content="ADS / FINS / CODESYS / MC" IsChecked="{Binding EnableMultiVendorPlc}" />
+                                        <CheckBox Content="ICMP Ping (TTL) + DNS PTR" IsChecked="{Binding EnableIcmpAndDns}" />
+                                        <CheckBox Content="NetBIOS + SMB2/NTLMSSP" IsChecked="{Binding EnableNetBiosSmb}" />
+                                        <CheckBox Content="WS-Discovery (3702/UDP)" IsChecked="{Binding EnableWsDiscoveryAndLlmnr}" />
+                                        <CheckBox Content="SNMPv2c (161/UDP)" IsChecked="{Binding EnableSnmp}" />
+                                        <CheckBox Content="HTTP / TLS (80/443/8080)" IsChecked="{Binding EnableHttpTls}" />
+                                        <CheckBox Content="mDNS / SSDP + UPnP XML" IsChecked="{Binding EnableMdnsSsdp}" />
+                                        <CheckBox Content="SSH / RDP / VNC &amp; HMI" IsChecked="{Binding EnableBannerAndHmiProbes}" />
+                                        <CheckBox Content="PROFIBUS SZL Köprüsü" IsChecked="{Binding EnableProfibusSzl}" Margin="0" />
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </DockPanel>
+                        </TabItem>
+                    </TabControl>
+                </DockPanel>
             </Border>
 
             <GridSplitter Grid.Column="1" Style="{StaticResource VerticalSplitterStyle}" />

@@ -282,6 +282,9 @@ public partial class MainWindow : Window
         UpdateFixNpcapButtonLabel();
 
         TxtSidebarTitle.Text = isEn ? "Scan Settings" : "Tarama Ayarları";
+        TabLeftNetwork.Header = isEn ? "Network" : "Ağ Ayarları";
+        TabLeftDeviceCount.Header = isEn ? "Device Count" : "Cihaz Sayısı";
+        TabLeftProtocols.Header = isEn ? "Protocols" : "Protokol Ayarları";
         LblLocalIpAssignHeader.Text = isEn ? "🌐 Local Ethernet IP Assignment" : "🌐 Yerel Ethernet IP Ataması";
         LblLocalIp.Text = isEn ? "IP Address" : "IP Adresi";
         LblLocalMask.Text = isEn ? "Subnet Mask" : "Alt Ağ Maskesi";

@@ -462,6 +462,63 @@
                         <TextBlock x:Name="TxtSidebarTitle" Text="Tarama Ayarları"
                                    FontWeight="Bold" FontSize="13" Foreground="{DynamicResource TextAccent}" Margin="0,0,0,8" />
 
+                        <!-- 0. Yerel Ethernet IP Ataması (Ağ Adaptörünün Üstü) -->
+                        <Border Background="{DynamicResource BgSubCard}" BorderBrush="{DynamicResource BorderCard}"
+                                BorderThickness="1" CornerRadius="5" Padding="8,7" Margin="0,0,0,9">
+                            <StackPanel>
+                                <TextBlock x:Name="LblLocalIpAssignHeader" Text="🌐 Yerel Ethernet IP Ataması"
+                                           FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextAccent}" Margin="0,0,0,5" />
+
+                                <Grid Margin="0,0,0,5">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="6" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock x:Name="LblLocalIp" Text="IP Adresi" FontSize="10" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,2" />
+                                        <TextBox Text="{Binding EditableAdapterIp, UpdateSourceTrigger=PropertyChanged}"
+                                                 Height="25" VerticalContentAlignment="Center" Padding="5,0" FontSize="11.5"
+                                                 Background="{DynamicResource BgCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}"
+                                                 ToolTip="Seçili ağ kartına atanacak yerel statik IPv4 adresi (ör. 10.10.10.99)" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock x:Name="LblLocalMask" Text="Alt Ağ Maskesi" FontSize="10" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,2" />
+                                        <TextBox Text="{Binding EditableAdapterSubnetMask, UpdateSourceTrigger=PropertyChanged}"
+                                                 Height="25" VerticalContentAlignment="Center" Padding="5,0" FontSize="11.5"
+                                                 Background="{DynamicResource BgCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}"
+                                                 ToolTip="Alt ağ maskesi (ör. 255.255.255.0)" />
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBlock x:Name="LblLocalGw" Text="Ağ Geçidi (Opsiyonel)" FontSize="10" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,2" />
+                                <TextBox Text="{Binding EditableAdapterGateway, UpdateSourceTrigger=PropertyChanged}"
+                                         Height="24" VerticalContentAlignment="Center" Padding="5,0" FontSize="11" Margin="0,0,0,6"
+                                         Background="{DynamicResource BgCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}"
+                                         ToolTip="İsteğe bağlı varsayılan ağ geçidi IPv4 adresi (boş bırakılabilir)" />
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="1.2*" />
+                                        <ColumnDefinition Width="6" />
+                                        <ColumnDefinition Width="0.95*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button x:Name="BtnApplyStaticIp" Grid.Column="0" Content="✔ IP Ata"
+                                            Command="{Binding ApplyStaticIpCommand}"
+                                            Style="{StaticResource PrimaryButton}" Height="26" Padding="4,0" FontSize="11"
+                                            ToolTip="Girilen statik IP ve maskeyi seçili yerel Ethernet adaptörüne uygular" />
+                                    <Button x:Name="BtnSetAdapterDhcp" Grid.Column="2" Content="🔄 DHCP"
+                                            Command="{Binding SetAdapterDhcpCommand}"
+                                            Style="{StaticResource SecondaryButton}" Height="26" Padding="4,0" FontSize="11"
+                                            ToolTip="Seçili yerel adaptörü otomatik IP (DHCP) moduna döndürür" />
+                                </Grid>
+
+                                <TextBlock Text="{Binding AdapterIpStatusText, Mode=OneWay}"
+                                           Visibility="{Binding HasAdapterIpStatus, Mode=OneWay, Converter={StaticResource BoolToVis}}"
+                                           FontSize="10" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" Margin="0,5,0,0" />
+                            </StackPanel>
+                        </Border>
+
                         <!-- 1. Ağ Adaptörü (NIC) -->
                         <DockPanel Margin="0,0,0,3">
                             <TextBlock x:Name="LblNic" Text="Ağ Adaptörü (NIC)" FontSize="11"
@@ -922,7 +979,11 @@
                                           ItemsSource="{Binding PassiveDevices}"
                                           AutoGenerateColumns="False"
                                           RowHeight="26"
-                                          ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                          EnableRowVirtualization="False"
+                                          EnableColumnVirtualization="False"
+                                          ScrollViewer.HorizontalScrollBarVisibility="Visible"
+                                          ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                          ScrollViewer.CanContentScroll="True">
                                     <DataGrid.RowStyle>
                                         <Style TargetType="DataGridRow">
                                             <Style.Triggers>
@@ -980,7 +1041,7 @@
                                         <DataGridTextColumn x:Name="ColPasVlan" Header="VLAN" Binding="{Binding VlanText, Mode=OneWay}" Width="66" />
                                         <DataGridTextColumn x:Name="ColPasCount" Header="Paket" Binding="{Binding PacketCount, Mode=OneWay}" Width="56" />
                                         <DataGridTextColumn x:Name="ColPasTime" Header="Son Görülme" Binding="{Binding LastSeenTime, Mode=OneWay}" Width="82" />
-                                        <DataGridTextColumn x:Name="ColPasSummary" Header="Son Paket Özeti" Binding="{Binding LastPacketSummary, Mode=OneWay}" Width="*" />
+                                        <DataGridTextColumn x:Name="ColPasSummary" Header="Son Paket Özeti" Binding="{Binding LastPacketSummary, Mode=OneWay}" Width="340" MinWidth="220" />
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </DockPanel>
@@ -996,13 +1057,21 @@
                                            Text="Canlı Paket &amp; Link UP/DOWN Olay Akışı (ARP Probe, Gratuitous ARP, DHCP, PROFINET DCP Hello, LLDP)"
                                            FontWeight="SemiBold" FontSize="11.5" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4" />
 
-                                <DataGrid ItemsSource="{Binding PassivePacketEvents}" AutoGenerateColumns="False" RowHeight="21" FontSize="11">
+                                <DataGrid x:Name="DgPassiveEvents"
+                                          ItemsSource="{Binding PassivePacketEvents}"
+                                          AutoGenerateColumns="False"
+                                          RowHeight="21"
+                                          FontSize="11"
+                                          EnableRowVirtualization="False"
+                                          EnableColumnVirtualization="False"
+                                          ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                          ScrollViewer.VerticalScrollBarVisibility="Auto">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn x:Name="ColEvtTime" Header="Saat" Binding="{Binding Time, Mode=OneWay}" Width="86" />
                                         <DataGridTextColumn x:Name="ColEvtType" Header="Olay / Protokol" Binding="{Binding EventType, Mode=OneWay}" Width="155" />
                                         <DataGridTextColumn x:Name="ColEvtMac" Header="Kaynak MAC" Binding="{Binding SourceMac, Mode=OneWay}" Width="130" />
                                         <DataGridTextColumn x:Name="ColEvtIp" Header="Tespit Edilen IP" Binding="{Binding DetectedIp, Mode=OneWay}" Width="118" />
-                                        <DataGridTextColumn x:Name="ColEvtDetail" Header="Paket / Olay Detayı" Binding="{Binding Details, Mode=OneWay}" Width="*" />
+                                        <DataGridTextColumn x:Name="ColEvtDetail" Header="Paket / Olay Detayı" Binding="{Binding Details, Mode=OneWay}" Width="420" MinWidth="260" />
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </DockPanel>

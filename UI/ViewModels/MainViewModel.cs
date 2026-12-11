@@ -105,6 +105,12 @@ public sealed class MainViewModel : ObservableObject
         ImportPassiveToInventoryCommand = new RelayCommand(
             ImportPassiveDevicesToInventory,
             () => PassiveDevices.Any(d => d.IsSelectedForImport));
+        ApplyStaticIpCommand = new RelayCommand(
+            async () => await ApplyStaticIpAsync(),
+            () => !IsApplyingAdapterIp && !IsScanning && !IsPassiveListening && SelectedAdapter is not null);
+        SetAdapterDhcpCommand = new RelayCommand(
+            async () => await SetAdapterDhcpAsync(),
+            () => !IsApplyingAdapterIp && !IsScanning && !IsPassiveListening && SelectedAdapter is not null);
 
         RefreshSelectedDeviceDetails();
         InitializeEnvironment();
@@ -132,8 +138,11 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand SendSubnetIndependentProbeCommand { get; }
     public RelayCommand ClearPassiveListCommand { get; }
     public RelayCommand ImportPassiveToInventoryCommand { get; }
+    public RelayCommand ApplyStaticIpCommand { get; }
+    public RelayCommand SetAdapterDhcpCommand { get; }
 
     public event Action? ScanCompleted;
+    public event Action? PassiveListenStopped;
     public event Action<bool>? Layer2PrerequisiteRequested;
 
     private EnvironmentStatus _envStatus = new(false, false, "", 0, "");
@@ -148,11 +157,18 @@ public sealed class MainViewModel : ObservableObject
             if (SetProperty(ref _selectedAdapter, value))
             {
                 if (value is not null)
+                {
                     TargetCidr = value.DefaultCidr;
+                    EditableAdapterIp = value.IpAddress;
+                    EditableAdapterSubnetMask = string.IsNullOrWhiteSpace(value.SubnetMask) ? "255.255.255.0" : value.SubnetMask;
+                    EditableAdapterGateway = value.GatewayIpAddresses.FirstOrDefault() ?? string.Empty;
+                }
                 StartScanCommand.RaiseCanExecuteChanged();
                 StartPassiveListenCommand.RaiseCanExecuteChanged();
                 ArmCableSwapCommand.RaiseCanExecuteChanged();
                 SendSubnetIndependentProbeCommand.RaiseCanExecuteChanged();
+                ApplyStaticIpCommand.RaiseCanExecuteChanged();
+                SetAdapterDhcpCommand.RaiseCanExecuteChanged();
                 UpdateAdapterLinkStatus();
             }
         }
@@ -164,6 +180,56 @@ public sealed class MainViewModel : ObservableObject
         get => _targetCidr;
         set => SetProperty(ref _targetCidr, value);
     }
+
+    // Yerel Ethernet IP Atama Alanları (Sol Panel — Ağ Adaptörünün Üstü)
+    private string _editableAdapterIp = string.Empty;
+    public string EditableAdapterIp
+    {
+        get => _editableAdapterIp;
+        set => SetProperty(ref _editableAdapterIp, value);
+    }
+
+    private string _editableAdapterSubnetMask = "255.255.255.0";
+    public string EditableAdapterSubnetMask
+    {
+        get => _editableAdapterSubnetMask;
+        set => SetProperty(ref _editableAdapterSubnetMask, value);
+    }
+
+    private string _editableAdapterGateway = string.Empty;
+    public string EditableAdapterGateway
+    {
+        get => _editableAdapterGateway;
+        set => SetProperty(ref _editableAdapterGateway, value);
+    }
+
+    private bool _isApplyingAdapterIp;
+    public bool IsApplyingAdapterIp
+    {
+        get => _isApplyingAdapterIp;
+        private set
+        {
+            if (SetProperty(ref _isApplyingAdapterIp, value))
+            {
+                ApplyStaticIpCommand.RaiseCanExecuteChanged();
+                SetAdapterDhcpCommand.RaiseCanExecuteChanged();
+                RefreshAdaptersCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+
+    private string _adapterIpStatusText = string.Empty;
+    public string AdapterIpStatusText
+    {
+        get => _adapterIpStatusText;
+        private set
+        {
+            if (SetProperty(ref _adapterIpStatusText, value))
+                OnPropertyChanged(nameof(HasAdapterIpStatus));
+        }
+    }
+
+    public bool HasAdapterIpStatus => !string.IsNullOrWhiteSpace(AdapterIpStatusText);
 
     // Protokol Anahtarları
     private bool _enableArp = true;
@@ -376,6 +442,8 @@ public sealed class MainViewModel : ObservableObject
                 StartScanCommand.RaiseCanExecuteChanged();
                 StopScanCommand.RaiseCanExecuteChanged();
                 RefreshAdaptersCommand.RaiseCanExecuteChanged();
+                ApplyStaticIpCommand.RaiseCanExecuteChanged();
+                SetAdapterDhcpCommand.RaiseCanExecuteChanged();
             }
         }
     }
@@ -655,6 +723,8 @@ public sealed class MainViewModel : ObservableObject
                 StartPassiveListenCommand.RaiseCanExecuteChanged();
                 StopPassiveListenCommand.RaiseCanExecuteChanged();
                 RefreshAdaptersCommand.RaiseCanExecuteChanged();
+                ApplyStaticIpCommand.RaiseCanExecuteChanged();
+                SetAdapterDhcpCommand.RaiseCanExecuteChanged();
             }
         }
     }
@@ -912,7 +982,86 @@ public sealed class MainViewModel : ObservableObject
         StopLinkMonitorTimer();
         IsPassiveListening = false;
         IsCableSwapArmed = false;
-        CableSwapGuideText = "Pasif dinleme durduruldu. Yakalanan cihazları inceleyebilir veya ana envantere aktarabilirsiniz.";
+        CableSwapGuideText = "Pasif dinleme durduruldu. Sütunlar içeriğe göre genişletildi; yakalanan cihazları inceleyebilir veya seçip ana envantere aktarabilirsiniz.";
+        RunOnUiThread(() => PassiveListenStopped?.Invoke());
+    }
+
+    private async Task ApplyStaticIpAsync()
+    {
+        if (SelectedAdapter is null || IsApplyingAdapterIp)
+            return;
+
+        string adapterName = SelectedAdapter.Name;
+        string adapterId = SelectedAdapter.Id;
+        IsApplyingAdapterIp = true;
+        AdapterIpStatusText = $"⏳ '{adapterName}' IP atanıyor...";
+
+        try
+        {
+            var (ok, msg) = await LocalAdapterIpService.ApplyStaticIpAsync(
+                adapterName,
+                EditableAdapterIp,
+                EditableAdapterSubnetMask,
+                EditableAdapterGateway,
+                _envStatus.IsAdministrator);
+
+            AdapterIpStatusText = ok ? $"✔ {msg}" : $"⚠ {msg}";
+            AppendLog(new LogEntry
+            {
+                Severity = ok ? LogSeverity.Success : LogSeverity.Warning,
+                Module = "NIC IP",
+                Message = msg
+            });
+
+            if (ok)
+            {
+                ReinitializeEnvironment();
+                var reselected = Adapters.FirstOrDefault(a => string.Equals(a.Id, adapterId, StringComparison.OrdinalIgnoreCase));
+                if (reselected is not null)
+                    SelectedAdapter = reselected;
+            }
+        }
+        finally
+        {
+            IsApplyingAdapterIp = false;
+        }
+    }
+
+    private async Task SetAdapterDhcpAsync()
+    {
+        if (SelectedAdapter is null || IsApplyingAdapterIp)
+            return;
+
+        string adapterName = SelectedAdapter.Name;
+        string adapterId = SelectedAdapter.Id;
+        IsApplyingAdapterIp = true;
+        AdapterIpStatusText = $"⏳ '{adapterName}' DHCP'ye alınıyor...";
+
+        try
+        {
+            var (ok, msg) = await LocalAdapterIpService.SetDhcpAsync(adapterName, _envStatus.IsAdministrator);
+            AdapterIpStatusText = ok ? $"✔ {msg}" : $"⚠ {msg}";
+            AppendLog(new LogEntry
+            {
+                Severity = ok ? LogSeverity.Success : LogSeverity.Warning,
+                Module = "NIC IP",
+                Message = msg
+            });
+
+            if (ok)
+            {
+                // DHCP kira alımı için ek kısa bekleme
+                await Task.Delay(1500);
+                ReinitializeEnvironment();
+                var reselected = Adapters.FirstOrDefault(a => string.Equals(a.Id, adapterId, StringComparison.OrdinalIgnoreCase));
+                if (reselected is not null)
+                    SelectedAdapter = reselected;
+            }
+        }
+        finally
+        {
+            IsApplyingAdapterIp = false;
+        }
     }
 
     public void ArmCableSwapMode()

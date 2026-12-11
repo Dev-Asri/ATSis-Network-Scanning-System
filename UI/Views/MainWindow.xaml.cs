@@ -26,6 +26,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         DataContext = _viewModel;
         _viewModel.ScanCompleted += AutoSizeDiscoveredDeviceColumns;
+        _viewModel.PassiveListenStopped += AutoSizePassiveDeviceColumns;
         _viewModel.Layer2PrerequisiteRequested += async autoArmCableSwap =>
         {
             await PromptAndSetupLayer2Async(fromStartup: false, autoStartPassive: true, autoArmCableSwap: autoArmCableSwap);
@@ -281,6 +282,12 @@ public partial class MainWindow : Window
         UpdateFixNpcapButtonLabel();
 
         TxtSidebarTitle.Text = isEn ? "Scan Settings" : "Tarama Ayarları";
+        LblLocalIpAssignHeader.Text = isEn ? "🌐 Local Ethernet IP Assignment" : "🌐 Yerel Ethernet IP Ataması";
+        LblLocalIp.Text = isEn ? "IP Address" : "IP Adresi";
+        LblLocalMask.Text = isEn ? "Subnet Mask" : "Alt Ağ Maskesi";
+        LblLocalGw.Text = isEn ? "Gateway (Optional)" : "Ağ Geçidi (Opsiyonel)";
+        BtnApplyStaticIp.Content = isEn ? "✔ Set IP" : "✔ IP Ata";
+        BtnSetAdapterDhcp.Content = "🔄 DHCP";
         LblNic.Text = isEn ? "Network Adapter (NIC)" : "Ağ Adaptörü (NIC)";
         BtnRefreshNic.Content = isEn ? "↻ Refresh" : "↻ Yenile";
         LblCidr.Text = isEn ? "Target Subnet (CIDR / IP Range)" : "Alt Ağ (CIDR / IP Aralığı)";
@@ -385,40 +392,60 @@ public partial class MainWindow : Window
         if (_viewModel.Devices.Count > 0 && !_viewModel.IsScanning)
             AutoSizeDiscoveredDeviceColumns();
 
+        if (_viewModel.PassiveDevices.Count > 0 && !_viewModel.IsPassiveListening)
+            AutoSizePassiveDeviceColumns();
+
         if (_helpWindow is { IsVisible: true })
             _helpWindow.SetLanguage(_currentLanguage, notifyParent: false);
     }
 
     private void AutoSizeDiscoveredDeviceColumns()
     {
+        AutoSizeDataGridColumns(DgDevices, skipTemplateColumns: false);
+    }
+
+    private void AutoSizePassiveDeviceColumns()
+    {
+        AutoSizeDataGridColumns(DgPassiveDevices, skipTemplateColumns: true);
+        AutoSizeDataGridColumns(DgPassiveEvents, skipTemplateColumns: false);
+    }
+
+    private void AutoSizeDataGridColumns(DataGrid grid, bool skipTemplateColumns)
+    {
         Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, () =>
         {
-            if (DgDevices.Columns.Count == 0)
+            if (grid is null || grid.Columns.Count == 0)
                 return;
 
-            DgDevices.UpdateLayout();
+            grid.UpdateLayout();
 
-            foreach (var column in DgDevices.Columns)
+            foreach (var column in grid.Columns)
             {
+                if (skipTemplateColumns && column is DataGridTemplateColumn)
+                    continue;
+
                 column.Width = new DataGridLength(1.0, DataGridLengthUnitType.Pixel);
                 column.Width = DataGridLength.Auto;
             }
 
-            DgDevices.UpdateLayout();
+            grid.UpdateLayout();
 
-            foreach (var column in DgDevices.Columns)
+            foreach (var column in grid.Columns)
             {
+                if (skipTemplateColumns && column is DataGridTemplateColumn)
+                    continue;
+
                 if (column.ActualWidth > 0)
-                    column.Width = new DataGridLength(Math.Ceiling(column.ActualWidth + 10), DataGridLengthUnitType.Pixel);
+                    column.Width = new DataGridLength(Math.Ceiling(column.ActualWidth + 12), DataGridLengthUnitType.Pixel);
             }
 
-            DgDevices.UpdateLayout();
+            grid.UpdateLayout();
 
-            double totalWidth = DgDevices.Columns.Sum(c => c.ActualWidth);
-            double availableWidth = DgDevices.ActualWidth - 20;
+            double totalWidth = grid.Columns.Sum(c => c.ActualWidth);
+            double availableWidth = grid.ActualWidth - 20;
             if (availableWidth > totalWidth)
             {
-                var lastCol = DgDevices.Columns[^1];
+                var lastCol = grid.Columns[^1];
                 lastCol.Width = new DataGridLength(Math.Ceiling(lastCol.ActualWidth + (availableWidth - totalWidth)), DataGridLengthUnitType.Pixel);
             }
         });

@@ -440,7 +440,7 @@
                         Click="BtnFixNpcapOrAdmin_Click"
                         Style="{StaticResource SuccessButton}" Height="25" Padding="10,0" Margin="10,0,0,0"
                         VerticalAlignment="Center"
-                        ToolTip="Npcap sürücüsünü şimdi kur (yerel Drivers\ veya resmi npcap.com) ya da uygulamayı Yönetici yetkisiyle yeniden başlat" />
+                        ToolTip="Yerel Npcap kurulum dosyasını (Drivers\ veya seçilen .exe) çevrimdışı kur ya da uygulamayı Yönetici yetkisiyle yeniden başlat" />
                 <TextBlock Text="⚠ UYARI:" FontWeight="Bold" Foreground="#FBBF24" Margin="0,0,8,0" VerticalAlignment="Center" />
                 <TextBlock Text="{Binding EnvironmentWarning, Mode=OneWay}" Foreground="#FDE68A" TextWrapping="Wrap" VerticalAlignment="Center" />
             </DockPanel>

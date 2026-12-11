@@ -7,19 +7,7 @@ namespace ATSisNetworkScanningSystem.Tests;
 public sealed class NpcapSetupServiceTests
 {
     [Fact]
-    public void ParseOfficialInstallerUrlFromHtml_HandlesRelativeAndAbsoluteDistLinks()
-    {
-        string htmlRel = """<a href="dist/npcap-1.80.exe">Npcap 1.80 installer</a>""";
-        Assert.Equal("https://npcap.com/dist/npcap-1.80.exe", NpcapSetupService.ParseOfficialInstallerUrlFromHtml(htmlRel));
-
-        string htmlAbs = """<a href="https://npcap.com/dist/npcap-1.81.exe">Download</a>""";
-        Assert.Equal("https://npcap.com/dist/npcap-1.81.exe", NpcapSetupService.ParseOfficialInstallerUrlFromHtml(htmlAbs));
-
-        Assert.Null(NpcapSetupService.ParseOfficialInstallerUrlFromHtml("<html>no installer link</html>"));
-    }
-
-    [Fact]
-    public void FindLocalBundledInstaller_FindsNewestNpcapExeInDriversFolder()
+    public void FindLocalBundledInstaller_FindsNewestValidPeNpcapExeInDriversFolder()
     {
         string tempRoot = Path.Combine(Path.GetTempPath(), $"atsis_npcap_test_{Guid.NewGuid():N}");
         string driversDir = Path.Combine(tempRoot, "Drivers");
@@ -27,7 +15,6 @@ public sealed class NpcapSetupServiceTests
 
         try
         {
-            // Geçerli boyutta (>100KB) iki yerel kurulum dosyası oluştur
             byte[] dummyPe = new byte[120_000];
             dummyPe[0] = (byte)'M';
             dummyPe[1] = (byte)'Z';
@@ -44,6 +31,22 @@ public sealed class NpcapSetupServiceTests
         {
             if (Directory.Exists(tempRoot))
                 Directory.Delete(tempRoot, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void IsValidLocalExecutable_RejectsNonPeOrTooSmallFiles()
+    {
+        string tempFile = Path.Combine(Path.GetTempPath(), $"atsis_invalid_{Guid.NewGuid():N}.exe");
+        try
+        {
+            File.WriteAllText(tempFile, "not a real executable");
+            Assert.False(NpcapSetupService.IsValidLocalExecutable(tempFile));
+        }
+        finally
+        {
+            if (File.Exists(tempFile))
+                File.Delete(tempFile);
         }
     }
 }

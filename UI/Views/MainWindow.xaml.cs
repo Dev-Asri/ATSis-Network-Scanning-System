@@ -560,34 +560,55 @@ public partial class MainWindow : Window
                 return;
             }
 
-            // Senaryo 2: Npcap sürücüsü yüklü değil — Portable açılış veya Sök-Tak onayı
+            // Senaryo 2: Npcap sürücüsü yüklü değil — %100 çevrimdışı (sıfır internet erişimi) onay ve yerel kurulum
             string? localInstaller = NpcapSetupService.FindLocalBundledInstaller(MainViewModel.AppRootDirectory);
-            string sourceNoteTr = localInstaller is not null
-                ? $"Yerel kurulum dosyası bulundu: {Path.GetFileName(localInstaller)} (çevrimdışı kurulacak)."
-                : "Resmi npcap.com sitesinden en güncel Npcap kurulumu indirilip kurulum sihirbazı açılacaktır (çevrimdışı kurulum için npcap-*.exe dosyasını Drivers\\ klasörüne koyabilirsiniz).";
-            string sourceNoteEn = localInstaller is not null
-                ? $"Local offline installer found: {Path.GetFileName(localInstaller)}."
-                : "The latest official installer will be downloaded from npcap.com and launched (for air-gapped PCs, place npcap-*.exe into the Drivers\\ folder).";
 
             string promptTitle = isEn
-                ? "Npcap Driver Not Installed — Install Now?"
-                : "Npcap Sürücüsü Yüklü Değil — Kurulum Onayı";
+                ? "Npcap Driver Not Installed (Offline Setup)"
+                : "Npcap Sürücüsü Yüklü Değil (Çevrimdışı Kurulum)";
 
-            string promptBody = isEn
-                ? $"Npcap packet capture driver is not installed on this computer.\n\n" +
-                  $"• Required for: Unknown IP / Passive Listening, Ethernet Cable-Swap, PROFINET DCP, and Passive LLDP.\n" +
-                  $"• Without Npcap: Standard Layer 3 (IP/TCP/UDP) scanning still works safely.\n\n" +
-                  $"{sourceNoteEn}\n\n" +
-                  (fromStartup
-                      ? "Do you approve installing Npcap now?\n\nYes = Install Npcap now\nNo = Continue in Layer 3 mode for now\nCancel = Don't ask again at startup"
-                      : "Do you approve installing Npcap now?")
-                : $"Bu bilgisayarda Npcap ağ yakalama sürücüsü yüklü değil.\n\n" +
-                  $"• Npcap gerektiren özellikler: Bilinmeyen IP / Pasif Dinleme, Ethernet Sök-Tak, PROFINET DCP ve Pasif LLDP.\n" +
-                  $"• Npcap olmadan: Standart Layer 3 (IP/TCP/UDP) taraması kurulumsuz çalışmaya devam eder.\n\n" +
-                  $"{sourceNoteTr}\n\n" +
-                  (fromStartup
-                      ? "Npcap kurulumunu şimdi başlatmam için onay veriyor musunuz?\n\nEvet = Npcap'ı şimdi kur (önerilen)\nHayır = Şimdilik Layer 3 modunda devam et\nİptal = Açılışta bir daha sorma"
-                      : "Npcap kurulumunu şimdi başlatmam için onay veriyor musunuz?");
+            string promptBody;
+            if (localInstaller is not null)
+            {
+                string fileName = Path.GetFileName(localInstaller);
+                promptBody = isEn
+                    ? $"Npcap packet capture driver is not installed on this computer.\n\n" +
+                      $"• Required for: Unknown IP / Passive Listening, Ethernet Cable-Swap, PROFINET DCP, and Passive LLDP.\n" +
+                      $"• Without Npcap: Standard Layer 3 (IP/TCP/UDP) scanning still works safely.\n\n" +
+                      $"Local offline installer found: {fileName}\n\n" +
+                      (fromStartup
+                          ? "Do you approve running this local Npcap installer now?\n\nYes = Install Npcap now (offline)\nNo = Continue in Layer 3 mode for now\nCancel = Don't ask again at startup"
+                          : "Do you approve running this local Npcap installer now?")
+                    : $"Bu bilgisayarda Npcap ağ yakalama sürücüsü yüklü değil.\n\n" +
+                      $"• Npcap gerektiren özellikler: Bilinmeyen IP / Pasif Dinleme, Ethernet Sök-Tak, PROFINET DCP ve Pasif LLDP.\n" +
+                      $"• Npcap olmadan: Standart Layer 3 (IP/TCP/UDP) taraması kurulumsuz çalışmaya devam eder.\n\n" +
+                      $"Yerel çevrimdışı kurulum dosyası bulundu: {fileName}\n\n" +
+                      (fromStartup
+                          ? "Bu yerel Npcap kurulumunu şimdi başlatmam için onay veriyor musunuz?\n\nEvet = Npcap'ı şimdi çevrimdışı kur\nHayır = Şimdilik Layer 3 modunda devam et\nİptal = Açılışta bir daha sorma"
+                          : "Bu yerel Npcap kurulumunu şimdi başlatmam için onay veriyor musunuz?");
+            }
+            else
+            {
+                promptBody = isEn
+                    ? "Npcap packet capture driver is not installed on this computer.\n" +
+                      "(This application is strictly offline and never connects to the internet.)\n\n" +
+                      "• Required for: Unknown IP / Passive Listening, Ethernet Cable-Swap, PROFINET DCP, and Passive LLDP.\n" +
+                      "• Without Npcap: Standard Layer 3 (IP/TCP/UDP) scanning still works safely.\n\n" +
+                      "If you already have an offline Npcap installer (npcap-*.exe) on this PC or USB drive, click Yes to select and install it now.\n" +
+                      "(Tip: Placing npcap-*.exe in the Drivers\\ folder next to this app enables automatic offline detection.)\n\n" +
+                      (fromStartup
+                          ? "Yes = Select local npcap-*.exe and install\nNo = Continue in Layer 3 mode for now\nCancel = Don't ask again at startup"
+                          : "Yes = Select local npcap-*.exe and install\nNo = Cancel")
+                    : "Bu bilgisayarda Npcap ağ yakalama sürücüsü yüklü değil.\n" +
+                      "(Uygulama OT güvenliği gereği tamamen çevrimdışı çalışır ve internete kesinlikle bağlanmaz.)\n\n" +
+                      "• Npcap gerektiren özellikler: Bilinmeyen IP / Pasif Dinleme, Ethernet Sök-Tak, PROFINET DCP ve Pasif LLDP.\n" +
+                      "• Npcap olmadan: Standart Layer 3 (IP/TCP/UDP) taraması kurulumsuz çalışmaya devam eder.\n\n" +
+                      "Bilgisayarınızda veya USB belleğinizde yerel Npcap kurulum dosyası (npcap-*.exe) varsa Evet'e basıp seçerek hemen kurabilirsiniz.\n" +
+                      "(İpucu: npcap-*.exe dosyasını uygulamanın yanındaki Drivers\\ klasörüne koyarsanız açılışta otomatik algılanır.)\n\n" +
+                      (fromStartup
+                          ? "Evet = Yerel npcap-*.exe dosyasını seç ve kur\nHayır = Şimdilik Layer 3 modunda devam et\nİptal = Açılışta bir daha sorma"
+                          : "Evet = Yerel npcap-*.exe dosyasını seç ve kur\nHayır = Vazgeç");
+            }
 
             var buttons = fromStartup ? MessageBoxButton.YesNoCancel : MessageBoxButton.YesNo;
             var decision = MessageBox.Show(this, promptBody, promptTitle, buttons, MessageBoxImage.Question);
@@ -604,33 +625,25 @@ public partial class MainWindow : Window
             string? installerPath = localInstaller;
             if (string.IsNullOrWhiteSpace(installerPath))
             {
-                var progress = new Progress<string>(status =>
+                var openDlg = new OpenFileDialog
                 {
-                    _viewModel.SetPassiveGuideMessage($"⏳ {status}");
-                    _viewModel.AppendExternalLog(LogSeverity.Info, "NpcapSetup", status);
-                });
+                    Title = isEn ? "Select Local Offline Npcap Installer (npcap-*.exe)" : "Yerel Çevrimdışı Npcap Kurulum Dosyasını Seç (npcap-*.exe)",
+                    Filter = "Npcap Installer (npcap*.exe)|npcap*.exe|Executable (*.exe)|*.exe",
+                    InitialDirectory = Directory.Exists(Path.Combine(MainViewModel.AppRootDirectory, "Drivers"))
+                        ? Path.Combine(MainViewModel.AppRootDirectory, "Drivers")
+                        : MainViewModel.AppRootDirectory
+                };
 
-                var dl = await NpcapSetupService.DownloadOfficialInstallerAsync(progress);
-                if (!dl.Success || string.IsNullOrWhiteSpace(dl.InstallerPath))
-                {
-                    _viewModel.AppendExternalLog(LogSeverity.Warning, "NpcapSetup", dl.Message);
-                    string failMsg = isEn
-                        ? $"{dl.Message}\n\nWould you like to open the official Npcap download page (npcap.com) in your browser?"
-                        : $"{dl.Message}\n\nResmi Npcap indirme sayfasını (npcap.com) tarayıcıda açmak ister misiniz?\n(İnternetsiz sahalarda npcap-*.exe dosyasını uygulamanın yanındaki Drivers\\ klasörüne kopyalayıp tekrar deneyebilirsiniz.)";
-                    if (MessageBox.Show(this, failMsg, promptTitle, MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
-                    {
-                        NpcapSetupService.OpenOfficialDownloadPage();
-                    }
+                if (openDlg.ShowDialog(this) != true)
                     return;
-                }
 
-                installerPath = dl.InstallerPath;
+                installerPath = openDlg.FileName;
             }
 
             _viewModel.SetPassiveGuideMessage(isEn
-                ? "⏳ Official Npcap setup wizard is running... Please complete the installer."
-                : "⏳ Resmi Npcap kurulum sihirbazı açık... Kurulumu tamamladığınızda uygulama otomatik algılayacaktır.");
-            _viewModel.AppendExternalLog(LogSeverity.Info, "NpcapSetup", $"Npcap kurulum sihirbazı başlatılıyor: {installerPath}");
+                ? "⏳ Local Npcap setup wizard is running... Please complete the installer."
+                : "⏳ Yerel Npcap kurulum sihirbazı açık... Kurulumu tamamladığınızda uygulama otomatik algılayacaktır.");
+            _viewModel.AppendExternalLog(LogSeverity.Info, "NpcapSetup", $"Yerel Npcap kurulum sihirbazı başlatılıyor: {installerPath}");
 
             var runResult = await NpcapSetupService.RunInstallerElevatedAsync(installerPath);
             _viewModel.AppendExternalLog(runResult.Launched ? LogSeverity.Info : LogSeverity.Warning, "NpcapSetup", runResult.Message);

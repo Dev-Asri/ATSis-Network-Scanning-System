@@ -132,11 +132,18 @@ public sealed class MainViewModel : ObservableObject
         StopPingTestCommand = new RelayCommand(StopPingTest, () => IsPingRunning);
         ResetPingStatsCommand = new RelayCommand(ResetPingStatistics, () => PingTargets.Count > 0 || PingRawSamples.Count > 0);
         ClearPingTargetsCommand = new RelayCommand(ClearPingTargets, () => !IsPingRunning && (PingTargets.Count > 0 || PingEvents.Count > 0 || PingRawSamples.Count > 0 || TracerouteHops.Count > 0));
+        ClearSelectedPingTargetDataCommand = new RelayCommand(ClearSelectedPingTargetData, () => SelectedPingTarget is not null);
+        ClearPingEventsCommand = new RelayCommand(ClearPingEvents, () => PingEvents.Count > 0);
+        ClearAllPingRawSamplesCommand = new RelayCommand(ClearAllPingRawSamples, () => PingRawSamples.Count > 0);
+        ClearTracerouteCommand = new RelayCommand(ClearTracerouteHops, () => TracerouteHops.Count > 0);
         RunTracerouteCommand = new RelayCommand(async () => await RunTracerouteAsync(), () => !IsTracerouteRunning);
         StopTracerouteCommand = new RelayCommand(StopTraceroute, () => IsTracerouteRunning);
 
         Devices.CollectionChanged += (_, _) => ImportInventoryToPingCommand.RaiseCanExecuteChanged();
         PassiveDevices.CollectionChanged += (_, _) => ImportPassiveToPingCommand.RaiseCanExecuteChanged();
+        PingEvents.CollectionChanged += (_, _) => ClearPingEventsCommand.RaiseCanExecuteChanged();
+        PingRawSamples.CollectionChanged += (_, _) => ClearAllPingRawSamplesCommand.RaiseCanExecuteChanged();
+        TracerouteHops.CollectionChanged += (_, _) => ClearTracerouteCommand.RaiseCanExecuteChanged();
         PingTargets.CollectionChanged += (_, _) =>
         {
             SelectAllPingTargetsCommand.RaiseCanExecuteChanged();
@@ -191,6 +198,10 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand StopPingTestCommand { get; }
     public RelayCommand ResetPingStatsCommand { get; }
     public RelayCommand ClearPingTargetsCommand { get; }
+    public RelayCommand ClearSelectedPingTargetDataCommand { get; }
+    public RelayCommand ClearPingEventsCommand { get; }
+    public RelayCommand ClearAllPingRawSamplesCommand { get; }
+    public RelayCommand ClearTracerouteCommand { get; }
     public RelayCommand RunTracerouteCommand { get; }
     public RelayCommand StopTracerouteCommand { get; }
 
@@ -1486,6 +1497,7 @@ public sealed class MainViewModel : ObservableObject
             if (SetProperty(ref _selectedPingTarget, value))
             {
                 RemoveSelectedPingTargetCommand.RaiseCanExecuteChanged();
+                ClearSelectedPingTargetDataCommand.RaiseCanExecuteChanged();
                 UpdateSelectedPingChartSummary();
                 SelectedTargetPingRawSamplesView.Refresh();
                 PingChartUpdated?.Invoke();
@@ -1642,6 +1654,90 @@ public sealed class MainViewModel : ObservableObject
             StartPingTestCommand.RaiseCanExecuteChanged();
             OnPropertyChanged(nameof(SelectedPingTargetsSummary));
         }
+        else if (e.PropertyName == nameof(PingTargetViewModel.IsPinnedTop) && sender is PingTargetViewModel target)
+        {
+            RepositionPingTargetByPinState(PingTargets, target);
+        }
+    }
+
+    /// <summary>
+    /// 'Üstte' (IsPinnedTop) işaretlenen ping hedefini listenin en üstüne taşır;
+    /// işaret kaldırıldığında üstte sabitlenen hedeflerin hemen altına alır.
+    /// </summary>
+    public static void RepositionPingTargetByPinState(
+        ObservableCollection<PingTargetViewModel> list,
+        PingTargetViewModel item)
+    {
+        int currentIndex = list.IndexOf(item);
+        if (currentIndex < 0)
+            return;
+
+        if (item.IsPinnedTop)
+        {
+            if (currentIndex != 0)
+                list.Move(currentIndex, 0);
+        }
+        else
+        {
+            int targetIndex = 0;
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (!ReferenceEquals(list[i], item) && list[i].IsPinnedTop)
+                    targetIndex++;
+            }
+
+            targetIndex = Math.Clamp(targetIndex, 0, list.Count - 1);
+            if (currentIndex != targetIndex)
+                list.Move(currentIndex, targetIndex);
+        }
+    }
+
+    private void ClearSelectedPingTargetData()
+    {
+        if (SelectedPingTarget is null)
+            return;
+
+        var target = SelectedPingTarget;
+        target.ResetDisplay();
+
+        for (int i = PingRawSamples.Count - 1; i >= 0; i--)
+        {
+            var row = PingRawSamples[i];
+            if (string.Equals(row.Target, target.TargetHost, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(row.Mode, target.ModeDisplay, StringComparison.OrdinalIgnoreCase))
+            {
+                PingRawSamples.RemoveAt(i);
+            }
+        }
+
+        SelectedTargetPingRawSamplesView.Refresh();
+        UpdateSelectedPingChartSummary();
+        PingChartUpdated?.Invoke();
+        PingStatusText = $"{target.TargetHost} ({target.ModeDisplay}) için grafik ve ping verileri temizlendi.";
+    }
+
+    private void ClearPingEvents()
+    {
+        PingEvents.Clear();
+        ClearPingTargetsCommand.RaiseCanExecuteChanged();
+        PingStatusText = "Kesinti & Alarm günlüğü temizlendi.";
+    }
+
+    private void ClearAllPingRawSamples()
+    {
+        PingRawSamples.Clear();
+        _pingRawSampleSequence = 0;
+        SelectedTargetPingRawSamplesView.Refresh();
+        ResetPingStatsCommand.RaiseCanExecuteChanged();
+        ClearPingTargetsCommand.RaiseCanExecuteChanged();
+        PingStatusText = "Tüm ping verileri temizlendi.";
+    }
+
+    private void ClearTracerouteHops()
+    {
+        TracerouteHops.Clear();
+        ClearPingTargetsCommand.RaiseCanExecuteChanged();
+        PingStatusText = "Traceroute sonuçları temizlendi.";
     }
 
     public void SetAllPingTargetsSelection(bool isSelected)
@@ -2274,6 +2370,7 @@ public sealed class MainViewModel : ObservableObject
             PingTargets = PingTargets.Select(t => new SavedPingTargetState
             {
                 IsSelectedForPing = t.IsSelectedForPing,
+                IsPinnedTop = t.IsPinnedTop,
                 TargetHost = t.TargetHost,
                 Label = t.Label,
                 Mode = t.Mode,
@@ -2468,13 +2565,24 @@ public sealed class MainViewModel : ObservableObject
                 var vm = new PingTargetViewModel
                 {
                     IsSelectedForPing = pt.IsSelectedForPing,
+                    IsPinnedTop = pt.IsPinnedTop,
                     TargetHost = pt.TargetHost,
                     Label = string.IsNullOrWhiteSpace(pt.Label) ? "—" : pt.Label,
                     Mode = pt.Mode,
                     TcpPort = Math.Clamp(pt.TcpPort, 1, 65535)
                 };
                 vm.PropertyChanged += OnPingTargetPropertyChanged;
-                PingTargets.Add(vm);
+                if (vm.IsPinnedTop)
+                {
+                    int insertIdx = 0;
+                    while (insertIdx < PingTargets.Count && PingTargets[insertIdx].IsPinnedTop)
+                        insertIdx++;
+                    PingTargets.Insert(insertIdx, vm);
+                }
+                else
+                {
+                    PingTargets.Add(vm);
+                }
             }
 
             SelectedPingTarget = PingTargets.FirstOrDefault(t =>

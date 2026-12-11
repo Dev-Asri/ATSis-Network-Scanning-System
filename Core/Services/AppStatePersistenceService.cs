@@ -39,6 +39,7 @@ public sealed class SavedPassiveEventState
 public sealed class SavedPingTargetState
 {
     public bool IsSelectedForPing { get; set; } = true;
+    public bool IsPinnedTop { get; set; }
     public string TargetHost { get; set; } = string.Empty;
     public string Label { get; set; } = "—";
     public PingProbeMode Mode { get; set; } = PingProbeMode.Icmp;

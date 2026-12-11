@@ -13,6 +13,13 @@ public sealed class PingTargetViewModel : ObservableObject
         set => SetProperty(ref _isSelectedForPing, value);
     }
 
+    private bool _isPinnedTop;
+    public bool IsPinnedTop
+    {
+        get => _isPinnedTop;
+        set => SetProperty(ref _isPinnedTop, value);
+    }
+
     public string TargetHost { get; init; } = string.Empty;
 
     private string _label = "—";

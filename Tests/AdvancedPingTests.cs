@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -216,5 +217,32 @@ public sealed class AdvancedPingTests
         {
             try { Directory.Delete(tempDir, recursive: true); } catch { }
         }
+    }
+
+    [Fact]
+    public void RepositionPingTargetByPinState_MovesPinnedTargetsToTopAndUnpinnedBelow()
+    {
+        var t1 = new PingTargetViewModel { TargetHost = "192.168.1.1" };
+        var t2 = new PingTargetViewModel { TargetHost = "192.168.1.2" };
+        var t3 = new PingTargetViewModel { TargetHost = "192.168.1.3" };
+        var list = new ObservableCollection<PingTargetViewModel> { t1, t2, t3 };
+
+        // t3 "Üstte" seçildi -> en üste (index 0) taşınmalı
+        t3.IsPinnedTop = true;
+        MainViewModel.RepositionPingTargetByPinState(list, t3);
+        Assert.Same(t3, list[0]);
+
+        // t2 de "Üstte" seçildi -> en üste (index 0), t3 ikinci (index 1)
+        t2.IsPinnedTop = true;
+        MainViewModel.RepositionPingTargetByPinState(list, t2);
+        Assert.Same(t2, list[0]);
+        Assert.Same(t3, list[1]);
+        Assert.Same(t1, list[2]);
+
+        // t2'nin "Üstte" seçimi kaldırıldı -> t3 hâlâ index 0'da kalmalı, t2 onun altına (index 1) inmeli
+        t2.IsPinnedTop = false;
+        MainViewModel.RepositionPingTargetByPinState(list, t2);
+        Assert.Same(t3, list[0]);
+        Assert.Same(t2, list[1]);
     }
 }

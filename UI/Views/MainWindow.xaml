@@ -1301,6 +1301,10 @@
                                     <DataGrid.RowStyle>
                                         <Style TargetType="DataGridRow">
                                             <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsPinnedTop, Mode=OneWay}" Value="True">
+                                                    <Setter Property="Background" Value="#1A0284C7" />
+                                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                                </DataTrigger>
                                                 <DataTrigger Binding="{Binding IsHighLatency, Mode=OneWay}" Value="True">
                                                     <Setter Property="Background" Value="#26D97706" />
                                                 </DataTrigger>
@@ -1318,6 +1322,15 @@
                                                     <CheckBox IsChecked="{Binding IsSelectedForPing, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0"
                                                               ToolTip="Bu hedefe ping atılsın / atılmasın" />
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTemplateColumn x:Name="ColPingPinTop" Header="Üstte" Width="48" CanUserResize="False">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <CheckBox IsChecked="{Binding IsPinnedTop, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                              HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0"
+                                                              ToolTip="İşaretlendiğinde bu IP listenin en üstünde sabitlenir" />
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
@@ -1345,19 +1358,19 @@
 
                         <GridSplitter Grid.Row="2" Style="{StaticResource HorizontalSplitterStyle}" />
 
-                        <!-- Alt: Sol Canlı RTT Grafiği | Sağ Kesinti & Alarm Günlüğü + Traceroute -->
+                        <!-- Alt: Sol Canlı RTT Grafiği & Seçili Ping Verisi | Sağ Yan Yana 3 Sekme -->
                         <Grid Grid.Row="3">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="1.25*" MinWidth="300" />
+                                <ColumnDefinition Width="1.15*" MinWidth="300" />
                                 <ColumnDefinition Width="5" />
-                                <ColumnDefinition Width="1.0*" MinWidth="260" />
+                                <ColumnDefinition Width="1.10*" MinWidth="330" />
                             </Grid.ColumnDefinitions>
 
                             <!-- Sol Alt Sekmeler: Grafik | Ping Verisi (Seçili IP) -->
                             <TabControl x:Name="TcPingBottomLeft" Grid.Column="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
                                 <TabItem x:Name="TabPingChart" Header="📈 Grafik">
                                     <DockPanel Margin="6">
-                                        <!-- Grafik Üst Araç Çubuğu: Zoom + / - / 1:1 + Resim Kaydet -->
+                                        <!-- Grafik Üst Araç Çubuğu: Zoom + / - / 1:1 + Resim Kaydet + Temizle -->
                                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,5">
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
                                                 <Button x:Name="BtnChartZoomIn" Content="🔍+" Click="BtnChartZoomIn_Click"
@@ -1370,10 +1383,14 @@
                                                         Style="{StaticResource SecondaryButton}" Height="22" Padding="6,0" FontSize="10.5" Margin="0,0,4,0"
                                                         ToolTip="Zoom oranını sıfırla" />
                                                 <TextBlock x:Name="TxtChartZoomLevel" Text="1.0x" VerticalAlignment="Center"
-                                                           FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" Margin="0,0,6,0" />
+                                                           FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" Margin="0,0,5,0" />
                                                 <Button x:Name="BtnSaveChartImage" Content="🖼 Resim Kaydet" Click="BtnSaveChartImage_Click"
-                                                        Style="{StaticResource PrimaryButton}" Height="22" Padding="8,0" FontSize="10.5"
+                                                        Style="{StaticResource PrimaryButton}" Height="22" Padding="7,0" FontSize="10.5" Margin="0,0,4,0"
                                                         ToolTip="Canlı RTT grafiğini yüksek çözünürlüklü PNG resmi olarak kaydeder" />
+                                                <Button x:Name="BtnClearSelectedPingChart" Content="🧹 Temizle"
+                                                        Command="{Binding ClearSelectedPingTargetDataCommand}"
+                                                        Style="{StaticResource SecondaryButton}" Height="22" Padding="7,0" FontSize="10.5"
+                                                        ToolTip="Yalnızca seçili IP'nin grafik ve ping verilerini temizler" />
                                             </StackPanel>
 
                                             <TextBlock Text="{Binding SelectedPingChartSummary, Mode=OneWay}"
@@ -1391,15 +1408,19 @@
 
                                 <TabItem x:Name="TabPingRawData" Header="📋 Ping Verisi">
                                     <DockPanel Margin="4">
-                                        <!-- Seçili IP Ping Verisi Üst Araç Çubuğu: CSV Kaydet / PDF Kaydet -->
+                                        <!-- Seçili IP Ping Verisi Üst Araç Çubuğu: CSV Kaydet / PDF Kaydet / Temizle -->
                                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                                 <Button x:Name="BtnSelectedPingDataCsv" Content="📄 CSV Kaydet" Click="BtnSelectedPingDataCsv_Click"
-                                                        Style="{StaticResource SuccessButton}" Height="22" Padding="8,0" FontSize="10.5" Margin="0,0,5,0"
+                                                        Style="{StaticResource SuccessButton}" Height="22" Padding="8,0" FontSize="10.5" Margin="0,0,4,0"
                                                         ToolTip="Grafik için seçili hedefin ping verilerini CSV olarak kaydeder" />
                                                 <Button x:Name="BtnSelectedPingDataPdf" Content="📑 PDF Kaydet" Click="BtnSelectedPingDataPdf_Click"
-                                                        Style="{StaticResource DangerButton}" Height="22" Padding="8,0" FontSize="10.5"
+                                                        Style="{StaticResource DangerButton}" Height="22" Padding="8,0" FontSize="10.5" Margin="0,0,4,0"
                                                         ToolTip="Grafik için seçili hedefin ping verilerini Yatay PDF olarak kaydeder" />
+                                                <Button x:Name="BtnClearSelectedPingData" Content="🧹 Temizle"
+                                                        Command="{Binding ClearSelectedPingTargetDataCommand}"
+                                                        Style="{StaticResource SecondaryButton}" Height="22" Padding="7,0" FontSize="10.5"
+                                                        ToolTip="Yalnızca seçili IP'nin ping verilerini ve grafiğini temizler" />
                                             </StackPanel>
                                             <TextBlock x:Name="TxtSelectedPingDataInfo"
                                                        Text="{Binding SelectedPingTarget.TargetHost, Mode=OneWay, TargetNullValue='Seçili IP yok', StringFormat='Seçili Hedef: {0}'}"
@@ -1444,75 +1465,116 @@
 
                             <GridSplitter Grid.Column="1" Style="{StaticResource VerticalSplitterStyle}" />
 
-                            <!-- Sağ Alt Sekmeler: Kesinti & Alarm Günlüğü | Tüm Ping Verileri | Traceroute -->
+                            <!-- Sağ Alt Sekmeler (Tek Satırda Yan Yana): Kesinti & Alarm | Tüm Ping Verileri | Traceroute -->
                             <TabControl x:Name="TcPingBottomRight" Grid.Column="2" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
-                                <TabItem x:Name="TabPingEvents" Header="🔔 Kesinti &amp; Alarm Günlüğü">
-                                    <DataGrid x:Name="DgPingEvents"
-                                              ItemsSource="{Binding PingEvents}"
-                                              AutoGenerateColumns="False"
-                                              RowHeight="22" FontSize="11"
-                                              EnableRowVirtualization="False"
-                                              EnableColumnVirtualization="False"
-                                              ScrollViewer.HorizontalScrollBarVisibility="Auto">
-                                        <DataGrid.Columns>
-                                            <DataGridTextColumn x:Name="ColPingEvtTime" Header="Saat" Binding="{Binding Time, Mode=OneWay}" Width="66" />
-                                            <DataGridTextColumn x:Name="ColPingEvtTarget" Header="Hedef" Binding="{Binding Target, Mode=OneWay}" Width="110" />
-                                            <DataGridTextColumn x:Name="ColPingEvtType" Header="Olay" Binding="{Binding EventType, Mode=OneWay}" Width="122" />
-                                            <DataGridTextColumn x:Name="ColPingEvtDetail" Header="Detay" Binding="{Binding Details, Mode=OneWay}" Width="240" MinWidth="160" />
-                                        </DataGrid.Columns>
-                                    </DataGrid>
+                                <TabControl.Resources>
+                                    <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
+                                        <Setter Property="FontSize" Value="11" />
+                                        <Setter Property="Padding" Value="7,4" />
+                                        <Setter Property="Margin" Value="0,0,2,0" />
+                                    </Style>
+                                </TabControl.Resources>
+
+                                <TabItem x:Name="TabPingEvents" Header="🔔 Kesinti &amp; Alarm">
+                                    <DockPanel Margin="4">
+                                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                                            <Button x:Name="BtnClearPingEvents" DockPanel.Dock="Right" Content="🧹 Temizle"
+                                                    Command="{Binding ClearPingEventsCommand}"
+                                                    Style="{StaticResource SecondaryButton}" Height="22" Padding="8,0" FontSize="10.5"
+                                                    ToolTip="Kesinti ve alarm günlüğünü temizler" />
+                                            <TextBlock x:Name="TxtPingEventsBarInfo" Text="Kopma, Geri Gelme ve Yüksek Gecikme Olayları"
+                                                       VerticalAlignment="Center" FontSize="10.5" Foreground="{DynamicResource TextMuted}"
+                                                       TextTrimming="CharacterEllipsis" Margin="2,0,6,0" />
+                                        </DockPanel>
+                                        <DataGrid x:Name="DgPingEvents"
+                                                  ItemsSource="{Binding PingEvents}"
+                                                  AutoGenerateColumns="False"
+                                                  RowHeight="22" FontSize="11"
+                                                  EnableRowVirtualization="False"
+                                                  EnableColumnVirtualization="False"
+                                                  ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn x:Name="ColPingEvtTime" Header="Saat" Binding="{Binding Time, Mode=OneWay}" Width="66" />
+                                                <DataGridTextColumn x:Name="ColPingEvtTarget" Header="Hedef" Binding="{Binding Target, Mode=OneWay}" Width="110" />
+                                                <DataGridTextColumn x:Name="ColPingEvtType" Header="Olay" Binding="{Binding EventType, Mode=OneWay}" Width="122" />
+                                                <DataGridTextColumn x:Name="ColPingEvtDetail" Header="Detay" Binding="{Binding Details, Mode=OneWay}" Width="240" MinWidth="160" />
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                    </DockPanel>
                                 </TabItem>
 
                                 <TabItem x:Name="TabAllPingRawData" Header="📊 Tüm Ping Verileri">
-                                    <DataGrid x:Name="DgAllPingRawSamples"
-                                              ItemsSource="{Binding PingRawSamples}"
-                                              AutoGenerateColumns="False"
-                                              RowHeight="22" FontSize="11"
-                                              EnableRowVirtualization="False"
-                                              EnableColumnVirtualization="False"
-                                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                                              ScrollViewer.VerticalScrollBarVisibility="Auto">
-                                        <DataGrid.RowStyle>
-                                            <Style TargetType="DataGridRow">
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsHighLatency, Mode=OneWay}" Value="True">
-                                                        <Setter Property="Background" Value="#26D97706" />
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding IsFailure, Mode=OneWay}" Value="True">
-                                                        <Setter Property="Background" Value="#33DC2626" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </DataGrid.RowStyle>
-                                        <DataGrid.Columns>
-                                            <DataGridTextColumn x:Name="ColAllRawSeq" Header="#" Binding="{Binding Sequence, Mode=OneWay}" Width="46" />
-                                            <DataGridTextColumn x:Name="ColAllRawTime" Header="Saat" Binding="{Binding Time, Mode=OneWay}" Width="84" />
-                                            <DataGridTextColumn x:Name="ColAllRawTarget" Header="Hedef" Binding="{Binding Target, Mode=OneWay}" Width="112" />
-                                            <DataGridTextColumn x:Name="ColAllRawMode" Header="Mod" Binding="{Binding Mode, Mode=OneWay}" Width="66" />
-                                            <DataGridTextColumn x:Name="ColAllRawStatus" Header="Durum" Binding="{Binding Status, Mode=OneWay}" Width="78" />
-                                            <DataGridTextColumn x:Name="ColAllRawRtt" Header="RTT" Binding="{Binding RttText, Mode=OneWay}" Width="64" />
-                                            <DataGridTextColumn x:Name="ColAllRawTtl" Header="TTL" Binding="{Binding TtlText, Mode=OneWay}" Width="46" />
-                                            <DataGridTextColumn x:Name="ColAllRawDetail" Header="Detay" Binding="{Binding Details, Mode=OneWay}" Width="180" MinWidth="120" />
-                                        </DataGrid.Columns>
-                                    </DataGrid>
+                                    <DockPanel Margin="4">
+                                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                                            <Button x:Name="BtnClearAllPingData" DockPanel.Dock="Right" Content="🧹 Temizle"
+                                                    Command="{Binding ClearAllPingRawSamplesCommand}"
+                                                    Style="{StaticResource SecondaryButton}" Height="22" Padding="8,0" FontSize="10.5"
+                                                    ToolTip="Tüm seçili IP'lere ait ping kayıtlarını temizler" />
+                                            <TextBlock x:Name="TxtAllPingDataBarInfo" Text="Tüm Seçili IP'lerin Kronolojik Ping Kayıtları"
+                                                       VerticalAlignment="Center" FontSize="10.5" Foreground="{DynamicResource TextMuted}"
+                                                       TextTrimming="CharacterEllipsis" Margin="2,0,6,0" />
+                                        </DockPanel>
+                                        <DataGrid x:Name="DgAllPingRawSamples"
+                                                  ItemsSource="{Binding PingRawSamples}"
+                                                  AutoGenerateColumns="False"
+                                                  RowHeight="22" FontSize="11"
+                                                  EnableRowVirtualization="False"
+                                                  EnableColumnVirtualization="False"
+                                                  ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                                  ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                            <DataGrid.RowStyle>
+                                                <Style TargetType="DataGridRow">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsHighLatency, Mode=OneWay}" Value="True">
+                                                            <Setter Property="Background" Value="#26D97706" />
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsFailure, Mode=OneWay}" Value="True">
+                                                            <Setter Property="Background" Value="#33DC2626" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </DataGrid.RowStyle>
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn x:Name="ColAllRawSeq" Header="#" Binding="{Binding Sequence, Mode=OneWay}" Width="46" />
+                                                <DataGridTextColumn x:Name="ColAllRawTime" Header="Saat" Binding="{Binding Time, Mode=OneWay}" Width="84" />
+                                                <DataGridTextColumn x:Name="ColAllRawTarget" Header="Hedef" Binding="{Binding Target, Mode=OneWay}" Width="112" />
+                                                <DataGridTextColumn x:Name="ColAllRawMode" Header="Mod" Binding="{Binding Mode, Mode=OneWay}" Width="66" />
+                                                <DataGridTextColumn x:Name="ColAllRawStatus" Header="Durum" Binding="{Binding Status, Mode=OneWay}" Width="78" />
+                                                <DataGridTextColumn x:Name="ColAllRawRtt" Header="RTT" Binding="{Binding RttText, Mode=OneWay}" Width="64" />
+                                                <DataGridTextColumn x:Name="ColAllRawTtl" Header="TTL" Binding="{Binding TtlText, Mode=OneWay}" Width="46" />
+                                                <DataGridTextColumn x:Name="ColAllRawDetail" Header="Detay" Binding="{Binding Details, Mode=OneWay}" Width="180" MinWidth="120" />
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                    </DockPanel>
                                 </TabItem>
 
-                                <TabItem x:Name="TabPingTraceroute" Header="🧭 Traceroute (Atlama Yolu)">
-                                    <DataGrid x:Name="DgTraceroute"
-                                              ItemsSource="{Binding TracerouteHops}"
-                                              AutoGenerateColumns="False"
-                                              RowHeight="22" FontSize="11"
-                                              EnableRowVirtualization="False"
-                                              EnableColumnVirtualization="False"
-                                              ScrollViewer.HorizontalScrollBarVisibility="Auto">
-                                        <DataGrid.Columns>
-                                            <DataGridTextColumn x:Name="ColTrHop" Header="Hop" Binding="{Binding Hop, Mode=OneWay}" Width="42" />
-                                            <DataGridTextColumn x:Name="ColTrIp" Header="IP Adresi" Binding="{Binding IpAddress, Mode=OneWay}" Width="115" />
-                                            <DataGridTextColumn x:Name="ColTrHost" Header="Hostname (PTR)" Binding="{Binding Hostname, Mode=OneWay}" Width="155" />
-                                            <DataGridTextColumn x:Name="ColTrRtt" Header="RTT" Binding="{Binding RttText, Mode=OneWay}" Width="64" />
-                                            <DataGridTextColumn x:Name="ColTrStatus" Header="Durum" Binding="{Binding Status, Mode=OneWay}" Width="115" />
-                                        </DataGrid.Columns>
-                                    </DataGrid>
+                                <TabItem x:Name="TabPingTraceroute" Header="🧭 Traceroute">
+                                    <DockPanel Margin="4">
+                                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                                            <Button x:Name="BtnClearTraceroute" DockPanel.Dock="Right" Content="🧹 Temizle"
+                                                    Command="{Binding ClearTracerouteCommand}"
+                                                    Style="{StaticResource SecondaryButton}" Height="22" Padding="8,0" FontSize="10.5"
+                                                    ToolTip="Traceroute hop listesini temizler" />
+                                            <TextBlock x:Name="TxtTracerouteBarInfo" Text="Salt-Okunur ICMP Atlama Yolu (Hop Path)"
+                                                       VerticalAlignment="Center" FontSize="10.5" Foreground="{DynamicResource TextMuted}"
+                                                       TextTrimming="CharacterEllipsis" Margin="2,0,6,0" />
+                                        </DockPanel>
+                                        <DataGrid x:Name="DgTraceroute"
+                                                  ItemsSource="{Binding TracerouteHops}"
+                                                  AutoGenerateColumns="False"
+                                                  RowHeight="22" FontSize="11"
+                                                  EnableRowVirtualization="False"
+                                                  EnableColumnVirtualization="False"
+                                                  ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                            <DataGrid.Columns>
+                                                <DataGridTextColumn x:Name="ColTrHop" Header="Hop" Binding="{Binding Hop, Mode=OneWay}" Width="42" />
+                                                <DataGridTextColumn x:Name="ColTrIp" Header="IP Adresi" Binding="{Binding IpAddress, Mode=OneWay}" Width="115" />
+                                                <DataGridTextColumn x:Name="ColTrHost" Header="Hostname (PTR)" Binding="{Binding Hostname, Mode=OneWay}" Width="155" />
+                                                <DataGridTextColumn x:Name="ColTrRtt" Header="RTT" Binding="{Binding RttText, Mode=OneWay}" Width="64" />
+                                                <DataGridTextColumn x:Name="ColTrStatus" Header="Durum" Binding="{Binding Status, Mode=OneWay}" Width="115" />
+                                            </DataGrid.Columns>
+                                        </DataGrid>
+                                    </DockPanel>
                                 </TabItem>
                             </TabControl>
                         </Grid>

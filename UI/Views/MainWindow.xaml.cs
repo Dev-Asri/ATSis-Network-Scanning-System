@@ -497,6 +497,7 @@ public partial class MainWindow : Window
             ? "Multi-Target Ping Monitor & Jitter / Loss Statistics"
             : "Çoklu Hedef Ping İzleme & Jitter / Kayıp İstatistikleri";
         ColPingSelect.Header = "Ping";
+        ColPingPinTop.Header = isEn ? "Top" : "Üstte";
         ColPingStatus.Header = isEn ? "Status" : "Durum";
         ColPingHost.Header = isEn ? "Target" : "Hedef";
         ColPingLabel.Header = isEn ? "Label" : "Etiket";
@@ -516,9 +517,11 @@ public partial class MainWindow : Window
         ColPingLastOutage.Header = isEn ? "Last Outage" : "Son Kesinti";
         TabPingChart.Header = isEn ? "📈 Chart" : "📈 Grafik";
         BtnSaveChartImage.Content = isEn ? "🖼 Save PNG" : "🖼 Resim Kaydet";
+        BtnClearSelectedPingChart.Content = isEn ? "🧹 Clear" : "🧹 Temizle";
         TabPingRawData.Header = isEn ? "📋 Ping Data" : "📋 Ping Verisi";
         BtnSelectedPingDataCsv.Content = isEn ? "📄 Save CSV" : "📄 CSV Kaydet";
         BtnSelectedPingDataPdf.Content = isEn ? "📑 Save PDF" : "📑 PDF Kaydet";
+        BtnClearSelectedPingData.Content = isEn ? "🧹 Clear" : "🧹 Temizle";
         ColPingRawSeq.Header = "#";
         ColPingRawTime.Header = isEn ? "Time" : "Saat";
         ColPingRawTarget.Header = isEn ? "Target" : "Hedef";
@@ -527,8 +530,12 @@ public partial class MainWindow : Window
         ColPingRawRtt.Header = "RTT";
         ColPingRawTtl.Header = "TTL";
         ColPingRawDetail.Header = isEn ? "Details" : "Detay";
-        TabPingEvents.Header = isEn ? "🔔 Outage & Alert Log" : "🔔 Kesinti & Alarm Günlüğü";
+        TabPingEvents.Header = isEn ? "🔔 Alerts" : "🔔 Kesinti & Alarm";
+        BtnClearPingEvents.Content = isEn ? "🧹 Clear" : "🧹 Temizle";
+        TxtPingEventsBarInfo.Text = isEn ? "Outage, Recovery & High-Latency Events" : "Kopma, Geri Gelme ve Yüksek Gecikme Olayları";
         TabAllPingRawData.Header = isEn ? "📊 All Ping Data" : "📊 Tüm Ping Verileri";
+        BtnClearAllPingData.Content = isEn ? "🧹 Clear" : "🧹 Temizle";
+        TxtAllPingDataBarInfo.Text = isEn ? "Chronological Ping Log of All Selected IPs" : "Tüm Seçili IP'lerin Kronolojik Ping Kayıtları";
         ColAllRawSeq.Header = "#";
         ColAllRawTime.Header = isEn ? "Time" : "Saat";
         ColAllRawTarget.Header = isEn ? "Target" : "Hedef";
@@ -537,7 +544,9 @@ public partial class MainWindow : Window
         ColAllRawRtt.Header = "RTT";
         ColAllRawTtl.Header = "TTL";
         ColAllRawDetail.Header = isEn ? "Details" : "Detay";
-        TabPingTraceroute.Header = isEn ? "🧭 Traceroute (Hop Path)" : "🧭 Traceroute (Atlama Yolu)";
+        TabPingTraceroute.Header = "🧭 Traceroute";
+        BtnClearTraceroute.Content = isEn ? "🧹 Clear" : "🧹 Temizle";
+        TxtTracerouteBarInfo.Text = isEn ? "Read-Only ICMP Hop Path" : "Salt-Okunur ICMP Atlama Yolu (Hop Path)";
         ColPingEvtTime.Header = isEn ? "Time" : "Saat";
         ColPingEvtTarget.Header = isEn ? "Target" : "Hedef";
         ColPingEvtType.Header = isEn ? "Event" : "Olay";
@@ -780,6 +789,10 @@ public partial class MainWindow : Window
             else if (ReferenceEquals(col, ColPingSelect))
             {
                 propPaths.Add(nameof(PingTargetViewModel.IsSelectedForPing));
+            }
+            else if (ReferenceEquals(col, ColPingPinTop))
+            {
+                propPaths.Add(nameof(PingTargetViewModel.IsPinnedTop));
             }
             else
             {

@@ -1,0 +1,112 @@
+<Window x:Class="ATSisNetworkScanningSystem.UI.Views.PingInventoryImportWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Envanterden Ping Listesine Aktar"
+        Width="740" Height="460"
+        MinWidth="560" MinHeight="340"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResize"
+        ShowInTaskbar="False">
+
+    <Window.Resources>
+        <SolidColorBrush x:Key="DlgBg" Color="#0B0F19" />
+        <SolidColorBrush x:Key="DlgCard" Color="#131B2E" />
+        <SolidColorBrush x:Key="DlgBorder" Color="#23304E" />
+        <SolidColorBrush x:Key="DlgText" Color="#F1F5F9" />
+        <SolidColorBrush x:Key="DlgMuted" Color="#94A3B8" />
+        <SolidColorBrush x:Key="DlgAccent" Color="#38BDF8" />
+        <SolidColorBrush x:Key="DlgRowBg" Color="#0F172A" />
+        <SolidColorBrush x:Key="DlgAltBg" Color="#131C31" />
+        <SolidColorBrush x:Key="DlgHeaderBg" Color="#1E293B" />
+        <SolidColorBrush x:Key="DlgHeaderFg" Color="#38BDF8" />
+    </Window.Resources>
+
+    <Grid Background="{DynamicResource DlgBg}" Margin="0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Üst Başlık ve Tümünü Seç / İptal Et Çubuğu -->
+        <Border Grid.Row="0" Background="{DynamicResource DlgCard}" BorderBrush="{DynamicResource DlgBorder}"
+                BorderThickness="0,0,0,1" Padding="14,10">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="BtnSelectAll" Content="☑ Tümünü Seç" Click="BtnSelectAll_Click"
+                            Height="28" Padding="10,0" Margin="0,0,6,0"
+                            Background="#0284C7" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Cursor="Hand" />
+                    <Button x:Name="BtnDeselectAll" Content="☐ Tümünü İptal Et" Click="BtnDeselectAll_Click"
+                            Height="28" Padding="10,0"
+                            Background="#334155" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Cursor="Hand" />
+                </StackPanel>
+
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="TxtTitle" Text="📥 Envanterden Ping Listesine Aktarılacak Cihazları Seçin"
+                               FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource DlgAccent}" />
+                    <TextBlock x:Name="TxtSubtitle" Text="Aktarmak istediğiniz cihazları işaretleyin (Seçili: 0 / 0)"
+                               FontSize="11" Foreground="{DynamicResource DlgMuted}" Margin="0,2,0,0" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Cihaz Seçim Tablosu -->
+        <DataGrid x:Name="DgCandidates" Grid.Row="1" Margin="12,10"
+                  AutoGenerateColumns="False"
+                  CanUserAddRows="False"
+                  CanUserDeleteRows="False"
+                  HeadersVisibility="Column"
+                  GridLinesVisibility="Horizontal"
+                  RowHeight="27"
+                  Background="{DynamicResource DlgBg}"
+                  Foreground="{DynamicResource DlgText}"
+                  RowBackground="{DynamicResource DlgRowBg}"
+                  AlternatingRowBackground="{DynamicResource DlgAltBg}"
+                  BorderBrush="{DynamicResource DlgBorder}"
+                  BorderThickness="1"
+                  HorizontalGridLinesBrush="{DynamicResource DlgBorder}">
+            <DataGrid.ColumnHeaderStyle>
+                <Style TargetType="DataGridColumnHeader">
+                    <Setter Property="Background" Value="{DynamicResource DlgHeaderBg}" />
+                    <Setter Property="Foreground" Value="{DynamicResource DlgHeaderFg}" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                    <Setter Property="Padding" Value="8,6" />
+                    <Setter Property="BorderBrush" Value="{DynamicResource DlgBorder}" />
+                    <Setter Property="BorderThickness" Value="0,0,1,1" />
+                </Style>
+            </DataGrid.ColumnHeaderStyle>
+            <DataGrid.Columns>
+                <DataGridTemplateColumn x:Name="ColSel" Header="Seç" Width="48" CanUserResize="False">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn x:Name="ColIp" Header="IP Adresi" Binding="{Binding IpAddress, Mode=OneWay}" IsReadOnly="True" Width="120" />
+                <DataGridTextColumn x:Name="ColCat" Header="Cihaz Türü" Binding="{Binding Category, Mode=OneWay}" IsReadOnly="True" Width="120" />
+                <DataGridTextColumn x:Name="ColVendor" Header="Üretici" Binding="{Binding Manufacturer, Mode=OneWay}" IsReadOnly="True" Width="165" />
+                <DataGridTextColumn x:Name="ColHost" Header="Hostname" Binding="{Binding Hostname, Mode=OneWay}" IsReadOnly="True" Width="125" />
+                <DataGridTextColumn x:Name="ColModel" Header="Model" Binding="{Binding Model, Mode=OneWay}" IsReadOnly="True" Width="*" />
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <!-- Alt Onay Butonları -->
+        <Border Grid.Row="2" Background="{DynamicResource DlgCard}" BorderBrush="{DynamicResource DlgBorder}"
+                BorderThickness="0,1,0,0" Padding="14,10">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button x:Name="BtnCancel" Content="İptal" Click="BtnCancel_Click"
+                            Width="92" Height="30" Margin="0,0,8,0"
+                            Background="#334155" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Cursor="Hand" />
+                    <Button x:Name="BtnImport" Content="📥 Seçilenleri Aktar" Click="BtnImport_Click"
+                            Padding="14,0" Height="30"
+                            Background="#059669" Foreground="White" BorderThickness="0" FontWeight="SemiBold" Cursor="Hand" />
+                </StackPanel>
+                <TextBlock x:Name="TxtHint" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource DlgMuted}"
+                           Text="Aktarılan cihazlar Gelişmiş Ping listesinde tek tek seçilip test edilebilir." />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

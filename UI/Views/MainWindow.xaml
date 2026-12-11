@@ -1161,19 +1161,13 @@
                                             Command="{Binding AddPingTargetCommand}"
                                             Style="{StaticResource PrimaryButton}" Height="27" Padding="10,0" Margin="0,0,6,4" />
                                     <Button x:Name="BtnPingImportInv" Content="📥 Envanterden Aktar"
-                                            Command="{Binding ImportInventoryToPingCommand}"
+                                            Click="BtnPingImportInv_Click"
                                             Style="{StaticResource SecondaryButton}" Height="27" Padding="9,0" Margin="0,0,6,4"
-                                            ToolTip="Ana tarama envanterindeki tüm IP'li cihazları tek tıkla ping listesine aktarır." />
+                                            ToolTip="Ana tarama envanterinden cihaz seçerek (Tümünü Seç / İptal Et) ping listesine aktarır." />
                                     <Button x:Name="BtnPingImportPas" Content="📥 Pasiften Aktar"
                                             Command="{Binding ImportPassiveToPingCommand}"
-                                            Style="{StaticResource SecondaryButton}" Height="27" Padding="9,0" Margin="0,0,6,4"
+                                            Style="{StaticResource SecondaryButton}" Height="27" Padding="9,0" Margin="0,0,0,4"
                                             ToolTip="Pasif / Sök-Tak tablosundaki seçili (veya tüm IP'li) cihazları ping listesine aktarır." />
-                                    <Button x:Name="BtnPingRemove" Content="🗑 Sil"
-                                            Command="{Binding RemoveSelectedPingTargetCommand}"
-                                            Style="{StaticResource SecondaryButton}" Height="27" Padding="8,0" Margin="0,0,6,4" />
-                                    <Button x:Name="BtnPingClear" Content="🧹 Temizle"
-                                            Command="{Binding ClearPingTargetsCommand}"
-                                            Style="{StaticResource SecondaryButton}" Height="27" Padding="8,0" Margin="0,0,0,4" />
                                 </WrapPanel>
 
                                 <!-- Satır 2: Test Parametreleri (OT Hat Korumalı) -->
@@ -1259,9 +1253,34 @@
                         <Border Grid.Row="1" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}"
                                 BorderThickness="1" CornerRadius="6" Padding="8">
                             <DockPanel>
-                                <TextBlock x:Name="TxtPingTableHeader" DockPanel.Dock="Top"
-                                           Text="Çoklu Hedef Ping İzleme &amp; Jitter / Kayıp İstatistikleri (Grafik için satır seçin)"
-                                           FontWeight="Bold" FontSize="12" Foreground="{DynamicResource TextAccent}" Margin="0,0,0,5" />
+                                <!-- Liste Üstü Baş Taraf Araç Çubuğu: Sil | Temizle | Tümünü Seç | Tümünü İptal Et -->
+                                <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                    <Button x:Name="BtnPingRemove" Content="🗑 Sil"
+                                            Command="{Binding RemoveSelectedPingTargetCommand}"
+                                            Style="{StaticResource SecondaryButton}" Height="25" Padding="9,0" FontSize="11" Margin="0,0,5,2"
+                                            ToolTip="Listede seçili hedef satırını siler." />
+                                    <Button x:Name="BtnPingClear" Content="🧹 Temizle"
+                                            Command="{Binding ClearPingTargetsCommand}"
+                                            Style="{StaticResource SecondaryButton}" Height="25" Padding="9,0" FontSize="11" Margin="0,0,10,2"
+                                            ToolTip="Tüm ping hedeflerini, olay günlüğünü ve ping verisini temizler." />
+                                    <Button x:Name="BtnPingSelectAll" Content="☑ Tümünü Seç"
+                                            Command="{Binding SelectAllPingTargetsCommand}"
+                                            Style="{StaticResource SecondaryButton}" Height="25" Padding="9,0" FontSize="11" Margin="0,0,5,2"
+                                            ToolTip="Listedeki tüm hedefleri ping atılacak olarak işaretler." />
+                                    <Button x:Name="BtnPingDeselectAll" Content="☐ Tümünü İptal Et"
+                                            Command="{Binding DeselectAllPingTargetsCommand}"
+                                            Style="{StaticResource SecondaryButton}" Height="25" Padding="9,0" FontSize="11" Margin="0,0,10,2"
+                                            ToolTip="Listedeki tüm hedeflerin ping seçimini kaldırır." />
+                                    <Border Background="{DynamicResource BgSubCard}" BorderBrush="{DynamicResource BorderCard}"
+                                            BorderThickness="1" CornerRadius="4" Padding="7,2" Margin="0,0,10,2" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding SelectedPingTargetsSummary, Mode=OneWay}"
+                                                   FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextAccent}" />
+                                    </Border>
+                                    <TextBlock x:Name="TxtPingTableHeader"
+                                               Text="Çoklu Hedef Ping İzleme &amp; Jitter / Kayıp İstatistikleri"
+                                               VerticalAlignment="Center" FontWeight="Bold" FontSize="11.5"
+                                               Foreground="{DynamicResource TextMuted}" Margin="0,0,0,2" />
+                                </WrapPanel>
 
                                 <DataGrid x:Name="DgPingTargets"
                                           ItemsSource="{Binding PingTargets}"
@@ -1286,6 +1305,15 @@
                                         </Style>
                                     </DataGrid.RowStyle>
                                     <DataGrid.Columns>
+                                        <DataGridTemplateColumn x:Name="ColPingSelect" Header="Ping" Width="46" CanUserResize="False">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <CheckBox IsChecked="{Binding IsSelectedForPing, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                              HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0"
+                                                              ToolTip="Bu hedefe ping atılsın / atılmasın" />
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
                                         <DataGridTextColumn x:Name="ColPingStatus" Header="Durum" Binding="{Binding StatusBadge, Mode=OneWay}" Width="125" />
                                         <DataGridTextColumn x:Name="ColPingHost" Header="Hedef" Binding="{Binding TargetHost, Mode=OneWay}" Width="120" />
                                         <DataGridTextColumn x:Name="ColPingLabel" Header="Etiket" Binding="{Binding Label, Mode=OneWay}" Width="140" />
@@ -1318,20 +1346,55 @@
                                 <ColumnDefinition Width="1.0*" MinWidth="260" />
                             </Grid.ColumnDefinitions>
 
-                            <!-- Canlı RTT Çizgi Grafiği -->
-                            <Border Grid.Column="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}"
-                                    BorderThickness="1" CornerRadius="6" Padding="8">
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Top"
-                                               Text="{Binding SelectedPingChartSummary, Mode=OneWay}"
-                                               FontWeight="SemiBold" FontSize="11.5" Foreground="{DynamicResource TextAccent}"
-                                               TextTrimming="CharacterEllipsis" Margin="0,0,0,5" />
-                                    <Border Background="{DynamicResource BgSubCard}" BorderBrush="{DynamicResource BorderSub}"
-                                            BorderThickness="1" CornerRadius="4" Padding="2">
-                                        <Canvas x:Name="PingChartCanvas" ClipToBounds="True" SizeChanged="PingChartCanvas_SizeChanged" />
-                                    </Border>
-                                </DockPanel>
-                            </Border>
+                            <!-- Sol Alt Sekmeler: Grafik | Ping Verisi -->
+                            <TabControl Grid.Column="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
+                                <TabItem x:Name="TabPingChart" Header="📈 Grafik">
+                                    <DockPanel Margin="6">
+                                        <TextBlock DockPanel.Dock="Top"
+                                                   Text="{Binding SelectedPingChartSummary, Mode=OneWay}"
+                                                   FontWeight="SemiBold" FontSize="11.5" Foreground="{DynamicResource TextAccent}"
+                                                   TextTrimming="CharacterEllipsis" Margin="0,0,0,5" />
+                                        <Border Background="{DynamicResource BgSubCard}" BorderBrush="{DynamicResource BorderSub}"
+                                                BorderThickness="1" CornerRadius="4" Padding="2">
+                                            <Canvas x:Name="PingChartCanvas" ClipToBounds="True" SizeChanged="PingChartCanvas_SizeChanged" />
+                                        </Border>
+                                    </DockPanel>
+                                </TabItem>
+
+                                <TabItem x:Name="TabPingRawData" Header="📋 Ping Verisi">
+                                    <DataGrid x:Name="DgPingRawSamples"
+                                              ItemsSource="{Binding PingRawSamples}"
+                                              AutoGenerateColumns="False"
+                                              RowHeight="22" FontSize="11"
+                                              EnableRowVirtualization="False"
+                                              EnableColumnVirtualization="False"
+                                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                              ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                        <DataGrid.RowStyle>
+                                            <Style TargetType="DataGridRow">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsHighLatency, Mode=OneWay}" Value="True">
+                                                        <Setter Property="Background" Value="#26D97706" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsFailure, Mode=OneWay}" Value="True">
+                                                        <Setter Property="Background" Value="#33DC2626" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </DataGrid.RowStyle>
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn x:Name="ColPingRawSeq" Header="#" Binding="{Binding Sequence, Mode=OneWay}" Width="46" />
+                                            <DataGridTextColumn x:Name="ColPingRawTime" Header="Saat" Binding="{Binding Time, Mode=OneWay}" Width="84" />
+                                            <DataGridTextColumn x:Name="ColPingRawTarget" Header="Hedef" Binding="{Binding Target, Mode=OneWay}" Width="112" />
+                                            <DataGridTextColumn x:Name="ColPingRawMode" Header="Mod" Binding="{Binding Mode, Mode=OneWay}" Width="66" />
+                                            <DataGridTextColumn x:Name="ColPingRawStatus" Header="Durum" Binding="{Binding Status, Mode=OneWay}" Width="78" />
+                                            <DataGridTextColumn x:Name="ColPingRawRtt" Header="RTT" Binding="{Binding RttText, Mode=OneWay}" Width="64" />
+                                            <DataGridTextColumn x:Name="ColPingRawTtl" Header="TTL" Binding="{Binding TtlText, Mode=OneWay}" Width="46" />
+                                            <DataGridTextColumn x:Name="ColPingRawDetail" Header="Detay" Binding="{Binding Details, Mode=OneWay}" Width="180" MinWidth="120" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </TabItem>
+                            </TabControl>
 
                             <GridSplitter Grid.Column="1" Style="{StaticResource VerticalSplitterStyle}" />
 

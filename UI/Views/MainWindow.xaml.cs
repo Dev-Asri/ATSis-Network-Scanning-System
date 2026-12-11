@@ -406,6 +406,8 @@ public partial class MainWindow : Window
         BtnPingImportPas.Content = isEn ? "📥 From Passive" : "📥 Pasiften Aktar";
         BtnPingRemove.Content = isEn ? "🗑 Remove" : "🗑 Sil";
         BtnPingClear.Content = isEn ? "🧹 Clear" : "🧹 Temizle";
+        BtnPingSelectAll.Content = isEn ? "☑ Select All" : "☑ Tümünü Seç";
+        BtnPingDeselectAll.Content = isEn ? "☐ Deselect All" : "☐ Tümünü İptal Et";
         LblPingInterval.Text = isEn ? "Interval (ms):" : "Aralık (ms):";
         LblPingTimeout.Text = isEn ? "Timeout (ms):" : "Timeout (ms):";
         LblPingSize.Text = isEn ? "Size (B):" : "Boyut (B):";
@@ -421,8 +423,9 @@ public partial class MainWindow : Window
         BtnPingExportCsv.Content = isEn ? "📄 Ping CSV" : "📄 Ping CSV";
         BtnPingExportPdf.Content = isEn ? "📑 Ping PDF" : "📑 Ping PDF";
         TxtPingTableHeader.Text = isEn
-            ? "Multi-Target Ping Monitor & Jitter / Loss Statistics (Select a row for live chart)"
-            : "Çoklu Hedef Ping İzleme & Jitter / Kayıp İstatistikleri (Grafik için satır seçin)";
+            ? "Multi-Target Ping Monitor & Jitter / Loss Statistics"
+            : "Çoklu Hedef Ping İzleme & Jitter / Kayıp İstatistikleri";
+        ColPingSelect.Header = "Ping";
         ColPingStatus.Header = isEn ? "Status" : "Durum";
         ColPingHost.Header = isEn ? "Target" : "Hedef";
         ColPingLabel.Header = isEn ? "Label" : "Etiket";
@@ -440,6 +443,16 @@ public partial class MainWindow : Window
         ColPingTtl.Header = "TTL";
         ColPingOutages.Header = isEn ? "Outages" : "Kesinti";
         ColPingLastOutage.Header = isEn ? "Last Outage" : "Son Kesinti";
+        TabPingChart.Header = isEn ? "📈 Chart" : "📈 Grafik";
+        TabPingRawData.Header = isEn ? "📋 Ping Data" : "📋 Ping Verisi";
+        ColPingRawSeq.Header = "#";
+        ColPingRawTime.Header = isEn ? "Time" : "Saat";
+        ColPingRawTarget.Header = isEn ? "Target" : "Hedef";
+        ColPingRawMode.Header = isEn ? "Mode" : "Mod";
+        ColPingRawStatus.Header = isEn ? "Status" : "Durum";
+        ColPingRawRtt.Header = "RTT";
+        ColPingRawTtl.Header = "TTL";
+        ColPingRawDetail.Header = isEn ? "Details" : "Detay";
         TabPingEvents.Header = isEn ? "🔔 Outage & Alert Log" : "🔔 Kesinti & Alarm Günlüğü";
         TabPingTraceroute.Header = isEn ? "🧭 Traceroute (Hop Path)" : "🧭 Traceroute (Atlama Yolu)";
         ColPingEvtTime.Header = isEn ? "Time" : "Saat";
@@ -478,7 +491,36 @@ public partial class MainWindow : Window
 
     private void AutoSizePingColumns()
     {
-        AutoSizeDataGridColumns(DgPingTargets, skipTemplateColumns: false);
+        AutoSizeDataGridColumns(DgPingTargets, skipTemplateColumns: true);
+        AutoSizeDataGridColumns(DgPingRawSamples, skipTemplateColumns: false);
+    }
+
+    private void BtnPingImportInv_Click(object sender, RoutedEventArgs e)
+    {
+        bool isEn = string.Equals(_currentLanguage, "en", StringComparison.OrdinalIgnoreCase);
+        var candidates = _viewModel.GetInventoryPingCandidates();
+        if (candidates.Count == 0)
+        {
+            MessageBox.Show(
+                this,
+                isEn
+                    ? "There are no discovered IP devices in the main inventory yet. Run a network scan first."
+                    : "Ana envanter tablosunda henüz IP'li cihaz yok. Önce bir ağ taraması yapın.",
+                isEn ? "Import from Inventory" : "Envanterden Aktar",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            return;
+        }
+
+        var dlg = new PingInventoryImportWindow(candidates, _currentLanguage, _isDarkTheme)
+        {
+            Owner = this
+        };
+
+        if (dlg.ShowDialog() == true && dlg.SelectedDevices.Count > 0)
+        {
+            _viewModel.ImportSelectedInventoryToPing(dlg.SelectedDevices);
+        }
     }
 
     private void TxtPingTargetInput_KeyDown(object sender, KeyEventArgs e)
@@ -497,6 +539,11 @@ public partial class MainWindow : Window
 
     private void RedrawPingChart()
     {
+        if (TabPingRawData is { IsSelected: true } && DgPingRawSamples is not null && DgPingRawSamples.Items.Count > 0)
+        {
+            DgPingRawSamples.ScrollIntoView(DgPingRawSamples.Items[^1]);
+        }
+
         if (PingChartCanvas is null)
             return;
 

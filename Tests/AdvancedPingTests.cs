@@ -2,7 +2,9 @@ using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using ATSisNetworkScanningSystem.Core.Models;
 using ATSisNetworkScanningSystem.Core.Services;
+using ATSisNetworkScanningSystem.UI.ViewModels;
 using PdfSharp.Pdf.IO;
 using Xunit;
 
@@ -153,5 +155,29 @@ public sealed class AdvancedPingTests
         {
             try { Directory.Delete(tempDir, recursive: true); } catch { }
         }
+    }
+
+    [Fact]
+    public void PingSelectionAndInventoryCandidates_SupportSelectAllAndDeselectAll()
+    {
+        var t1 = new PingTargetViewModel { TargetHost = "192.168.1.1", Mode = PingProbeMode.Icmp };
+        var t2 = new PingTargetViewModel { TargetHost = "192.168.1.2", Mode = PingProbeMode.TcpPort, TcpPort = 102 };
+        Assert.True(t1.IsSelectedForPing);
+        Assert.True(t2.IsSelectedForPing);
+
+        t2.IsSelectedForPing = false;
+        Assert.True(t1.IsSelectedForPing);
+        Assert.False(t2.IsSelectedForPing);
+
+        var dev = new DiscoveredDevice { IpAddress = "192.168.1.10", MacAddress = "00:1B:1B:11:22:33", Category = DeviceCategory.PLC };
+        var cand = new PingInventoryCandidateItem
+        {
+            SourceDevice = new DeviceItemViewModel(dev),
+            IpAddress = dev.IpAddress,
+            Category = "PLC"
+        };
+        Assert.True(cand.IsSelected);
+        cand.IsSelected = false;
+        Assert.False(cand.IsSelected);
     }
 }

@@ -6,6 +6,13 @@ public sealed class PingTargetViewModel : ObservableObject
 {
     public PingTargetStatistics Stats { get; } = new();
 
+    private bool _isSelectedForPing = true;
+    public bool IsSelectedForPing
+    {
+        get => _isSelectedForPing;
+        set => SetProperty(ref _isSelectedForPing, value);
+    }
+
     public string TargetHost { get; init; } = string.Empty;
 
     private string _label = "—";
@@ -159,4 +166,35 @@ public sealed class TracerouteHopRow
     public string Hostname { get; init; } = "—";
     public string RttText { get; init; } = "—";
     public string Status { get; init; } = string.Empty;
+}
+
+public sealed class PingSampleLogRow
+{
+    public int Sequence { get; init; }
+    public string Time { get; init; } = string.Empty;
+    public string Target { get; init; } = string.Empty;
+    public string Mode { get; init; } = string.Empty;
+    public string Status { get; init; } = string.Empty;
+    public string RttText { get; init; } = "—";
+    public string TtlText { get; init; } = "—";
+    public string Details { get; init; } = string.Empty;
+    public bool IsFailure { get; init; }
+    public bool IsHighLatency { get; init; }
+}
+
+public sealed class PingInventoryCandidateItem : ObservableObject
+{
+    private bool _isSelected = true;
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set => SetProperty(ref _isSelected, value);
+    }
+
+    public DeviceItemViewModel SourceDevice { get; init; } = null!;
+    public string IpAddress { get; init; } = string.Empty;
+    public string Category { get; init; } = string.Empty;
+    public string Manufacturer { get; init; } = string.Empty;
+    public string Hostname { get; init; } = string.Empty;
+    public string Model { get; init; } = string.Empty;
 }

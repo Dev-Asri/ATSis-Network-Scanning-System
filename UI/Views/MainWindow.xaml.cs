@@ -18,20 +18,34 @@ namespace ATSisNetworkScanningSystem.UI.Views;
 public partial class MainWindow : Window
 {
     private readonly MainViewModel _viewModel;
-    private bool _isDarkTheme = true;
+    private bool _isDarkTheme = false; // Varsayılan: Açık Tema
     private string _currentLanguage = "tr";
     private HelpWindow? _helpWindow;
     private bool _isNpcapSetupInProgress;
+    private bool _isStateLoaded;
+    private bool _isSelfTest;
 
     public MainWindow()
     {
         _viewModel = new MainViewModel();
         InitializeComponent();
         DataContext = _viewModel;
-        _viewModel.ScanCompleted += AutoSizeDiscoveredDeviceColumns;
-        _viewModel.PassiveListenStopped += AutoSizePassiveDeviceColumns;
+        _viewModel.ScanCompleted += () =>
+        {
+            AutoSizeDiscoveredDeviceColumns();
+            SaveAppState();
+        };
+        _viewModel.PassiveListenStopped += () =>
+        {
+            AutoSizePassiveDeviceColumns();
+            SaveAppState();
+        };
         _viewModel.PingChartUpdated += RedrawPingChart;
-        _viewModel.PingTestStopped += AutoSizePingColumns;
+        _viewModel.PingTestStopped += () =>
+        {
+            AutoSizePingColumns();
+            SaveAppState();
+        };
         _viewModel.Layer2PrerequisiteRequested += async autoArmCableSwap =>
         {
             await PromptAndSetupLayer2Async(fromStartup: false, autoStartPassive: true, autoArmCableSwap: autoArmCableSwap);
@@ -44,12 +58,12 @@ public partial class MainWindow : Window
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
-        LoadSavedPreferences();
-
-        bool isSelfTest = Environment.GetCommandLineArgs()
+        _isSelfTest = Environment.GetCommandLineArgs()
             .Any(a => string.Equals(a, "--self-test", StringComparison.OrdinalIgnoreCase));
 
-        if (!isSelfTest && !_viewModel.CurrentEnvironment.IsNpcapAvailable)
+        LoadSavedPreferences();
+
+        if (!_isSelfTest && !_viewModel.CurrentEnvironment.IsNpcapAvailable)
         {
             string skipFlagPath = Path.Combine(MainViewModel.AppRootDirectory, "skip_npcap_prompt.txt");
             if (!File.Exists(skipFlagPath))
@@ -68,6 +82,7 @@ public partial class MainWindow : Window
         _viewModel.StopPassiveListen();
         _viewModel.StopPingTest();
         _viewModel.StopTraceroute();
+        SaveAppState();
         if (_helpWindow is { IsVisible: true })
         {
             try { _helpWindow.Close(); } catch { }
@@ -91,23 +106,41 @@ public partial class MainWindow : Window
     private void LoadSavedPreferences()
     {
         string baseDir = MainViewModel.AppRootDirectory;
-        bool isDark = true;
+        bool isDark = false; // Varsayılan: Açık Tema
         string lang = "tr";
         bool topmost = false;
 
         try
         {
-            string tf = Path.Combine(baseDir, "selected_theme.txt");
-            if (File.Exists(tf))
-                isDark = !string.Equals(File.ReadAllText(tf).Trim(), "light", StringComparison.OrdinalIgnoreCase);
+            var savedState = AppStatePersistenceService.Load(baseDir);
+            if (savedState is not null)
+            {
+                isDark = savedState.IsDarkTheme;
+                if (!string.IsNullOrWhiteSpace(savedState.Language))
+                    lang = savedState.Language;
+                topmost = savedState.Topmost;
 
-            string lf = Path.Combine(baseDir, "selected_language.txt");
-            if (File.Exists(lf))
-                lang = File.ReadAllText(lf).Trim();
+                _viewModel.RestoreStateSnapshot(savedState);
 
-            string topf = Path.Combine(baseDir, "selected_topmost.txt");
-            if (File.Exists(topf))
-                topmost = string.Equals(File.ReadAllText(topf).Trim(), "true", StringComparison.OrdinalIgnoreCase);
+                if (TcLeftSidebar is not null && savedState.SelectedLeftTabIndex >= 0 && savedState.SelectedLeftTabIndex < TcLeftSidebar.Items.Count)
+                    TcLeftSidebar.SelectedIndex = savedState.SelectedLeftTabIndex;
+                if (TcMainRight is not null && savedState.SelectedMainTabIndex >= 0 && savedState.SelectedMainTabIndex < TcMainRight.Items.Count)
+                    TcMainRight.SelectedIndex = savedState.SelectedMainTabIndex;
+                if (TcPingBottomLeft is not null && savedState.SelectedPingBottomLeftTabIndex >= 0 && savedState.SelectedPingBottomLeftTabIndex < TcPingBottomLeft.Items.Count)
+                    TcPingBottomLeft.SelectedIndex = savedState.SelectedPingBottomLeftTabIndex;
+                if (TcPingBottomRight is not null && savedState.SelectedPingBottomRightTabIndex >= 0 && savedState.SelectedPingBottomRightTabIndex < TcPingBottomRight.Items.Count)
+                    TcPingBottomRight.SelectedIndex = savedState.SelectedPingBottomRightTabIndex;
+            }
+            else
+            {
+                string lf = Path.Combine(baseDir, "selected_language.txt");
+                if (File.Exists(lf))
+                    lang = File.ReadAllText(lf).Trim();
+
+                string topf = Path.Combine(baseDir, "selected_topmost.txt");
+                if (File.Exists(topf))
+                    topmost = string.Equals(File.ReadAllText(topf).Trim(), "true", StringComparison.OrdinalIgnoreCase);
+            }
         }
         catch
         {
@@ -118,6 +151,38 @@ public partial class MainWindow : Window
         ApplyTheme(isDark, saveToDisk: false);
         ApplyLanguage(lang, saveToDisk: false);
         UpdateTopmostButton();
+        _isStateLoaded = true;
+
+        if (_viewModel.Devices.Count > 0)
+            AutoSizeDiscoveredDeviceColumns();
+        if (_viewModel.PassiveDevices.Count > 0)
+            AutoSizePassiveDeviceColumns();
+        if (_viewModel.PingTargets.Count > 0)
+            AutoSizePingColumns();
+    }
+
+    private void SaveAppState()
+    {
+        if (_isSelfTest || !_isStateLoaded)
+            return;
+
+        try
+        {
+            var snapshot = _viewModel.ExportStateSnapshot();
+            snapshot.IsDarkTheme = _isDarkTheme;
+            snapshot.Language = _currentLanguage;
+            snapshot.Topmost = Topmost;
+            snapshot.SelectedLeftTabIndex = TcLeftSidebar?.SelectedIndex ?? 0;
+            snapshot.SelectedMainTabIndex = TcMainRight?.SelectedIndex ?? 0;
+            snapshot.SelectedPingBottomLeftTabIndex = TcPingBottomLeft?.SelectedIndex ?? 0;
+            snapshot.SelectedPingBottomRightTabIndex = TcPingBottomRight?.SelectedIndex ?? 0;
+
+            AppStatePersistenceService.Save(MainViewModel.AppRootDirectory, snapshot);
+        }
+        catch
+        {
+            // Disk salt-okunursa sessizce geç
+        }
     }
 
     private void BtnThemeLight_Click(object sender, RoutedEventArgs e) => ApplyTheme(isDark: false, saveToDisk: true);
@@ -134,6 +199,7 @@ public partial class MainWindow : Window
                 File.WriteAllText(Path.Combine(MainViewModel.AppRootDirectory, "selected_theme.txt"), isDark ? "dark" : "light", Encoding.UTF8);
             }
             catch { }
+            SaveAppState();
         }
 
         if (isDark)
@@ -234,6 +300,7 @@ public partial class MainWindow : Window
             File.WriteAllText(Path.Combine(MainViewModel.AppRootDirectory, "selected_topmost.txt"), Topmost ? "true" : "false", Encoding.UTF8);
         }
         catch { }
+        SaveAppState();
     }
 
     private void UpdateTopmostButton()
@@ -271,6 +338,7 @@ public partial class MainWindow : Window
                 File.WriteAllText(Path.Combine(MainViewModel.AppRootDirectory, "selected_language.txt"), _currentLanguage, Encoding.UTF8);
             }
             catch { }
+            SaveAppState();
         }
 
         Title = isEn

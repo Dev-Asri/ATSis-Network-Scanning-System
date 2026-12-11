@@ -12,34 +12,34 @@
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
 
-        <!-- ==================== DYNAMIC THEME BRUSHES (DEFAULT: DARK INDUSTRIAL THEME) ==================== -->
-        <SolidColorBrush x:Key="BgWindow" Color="#0B0F19" />
-        <SolidColorBrush x:Key="BgCard" Color="#131B2E" />
-        <SolidColorBrush x:Key="BgSubCard" Color="#0F172A" />
-        <SolidColorBrush x:Key="BorderCard" Color="#23304E" />
-        <SolidColorBrush x:Key="BorderSub" Color="#1E293B" />
-        <SolidColorBrush x:Key="TextMain" Color="#F1F5F9" />
-        <SolidColorBrush x:Key="TextMuted" Color="#94A3B8" />
-        <SolidColorBrush x:Key="TextAccent" Color="#38BDF8" />
+        <!-- ==================== DYNAMIC THEME BRUSHES (DEFAULT: LIGHT INDUSTRIAL THEME) ==================== -->
+        <SolidColorBrush x:Key="BgWindow" Color="#EAEEF4" />
+        <SolidColorBrush x:Key="BgCard" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="BgSubCard" Color="#F8FAFC" />
+        <SolidColorBrush x:Key="BorderCard" Color="#CBD5E1" />
+        <SolidColorBrush x:Key="BorderSub" Color="#CBD5E1" />
+        <SolidColorBrush x:Key="TextMain" Color="#0F172A" />
+        <SolidColorBrush x:Key="TextMuted" Color="#475569" />
+        <SolidColorBrush x:Key="TextAccent" Color="#0284C7" />
 
-        <SolidColorBrush x:Key="DgBg" Color="#0B0F19" />
-        <SolidColorBrush x:Key="DgRowBg" Color="#0F172A" />
-        <SolidColorBrush x:Key="DgAltRowBg" Color="#131C31" />
-        <SolidColorBrush x:Key="DgHeaderBg" Color="#1E293B" />
-        <SolidColorBrush x:Key="DgHeaderFg" Color="#38BDF8" />
-        <SolidColorBrush x:Key="DgGridLines" Color="#1E293B" />
+        <SolidColorBrush x:Key="DgBg" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="DgRowBg" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="DgAltRowBg" Color="#F8FAFC" />
+        <SolidColorBrush x:Key="DgHeaderBg" Color="#E2E8F0" />
+        <SolidColorBrush x:Key="DgHeaderFg" Color="#0F172A" />
+        <SolidColorBrush x:Key="DgGridLines" Color="#E2E8F0" />
 
-        <SolidColorBrush x:Key="TabBg" Color="#1E293B" />
-        <SolidColorBrush x:Key="TabHoverBg" Color="#334155" />
+        <SolidColorBrush x:Key="TabBg" Color="#E2E8F0" />
+        <SolidColorBrush x:Key="TabHoverBg" Color="#CBD5E1" />
         <SolidColorBrush x:Key="TabActiveBg" Color="#0284C7" />
         <SolidColorBrush x:Key="TabActiveFg" Color="#FFFFFF" />
-        <SolidColorBrush x:Key="TabBorder" Color="#334155" />
-        <SolidColorBrush x:Key="TabActiveBorder" Color="#38BDF8" />
+        <SolidColorBrush x:Key="TabBorder" Color="#94A3B8" />
+        <SolidColorBrush x:Key="TabActiveBorder" Color="#0369A1" />
 
-        <SolidColorBrush x:Key="BtnMiniBg" Color="#1E293B" />
-        <SolidColorBrush x:Key="BtnMiniFg" Color="#F1F5F9" />
-        <SolidColorBrush x:Key="BtnMiniBorder" Color="#334155" />
-        <SolidColorBrush x:Key="BtnMiniHoverBg" Color="#334155" />
+        <SolidColorBrush x:Key="BtnMiniBg" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="BtnMiniFg" Color="#1E293B" />
+        <SolidColorBrush x:Key="BtnMiniBorder" Color="#94A3B8" />
+        <SolidColorBrush x:Key="BtnMiniHoverBg" Color="#E0F2FE" />
 
         <Style TargetType="TextBlock">
             <Setter Property="Foreground" Value="{DynamicResource TextMain}" />
@@ -495,7 +495,7 @@
                     </Border>
 
                     <!-- SOL PANEL 3 TABSHEET -->
-                    <TabControl Background="{DynamicResource BgSubCard}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
+                    <TabControl x:Name="TcLeftSidebar" Background="{DynamicResource BgSubCard}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
                         <TabControl.Resources>
                             <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
                                 <Setter Property="FontSize" Value="11" />
@@ -704,7 +704,7 @@
             <GridSplitter Grid.Column="1" Style="{StaticResource VerticalSplitterStyle}" />
 
             <!-- ==================== SAĞ ÇALIŞMA ALANI (ANA SEKMELER) ==================== -->
-            <TabControl Grid.Column="2" Background="Transparent" BorderThickness="0" Padding="0">
+            <TabControl x:Name="TcMainRight" Grid.Column="2" Background="Transparent" BorderThickness="0" Padding="0">
                 <!-- ANA SEKME 1: AĞ TARAMA & ENVANTER -->
                 <TabItem x:Name="TabMainDiscovery" Header="🌐 Ağ Tarama &amp; Envanter">
                     <Grid Margin="0,4,0,0">
@@ -1347,7 +1347,7 @@
                             </Grid.ColumnDefinitions>
 
                             <!-- Sol Alt Sekmeler: Grafik | Ping Verisi -->
-                            <TabControl Grid.Column="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
+                            <TabControl x:Name="TcPingBottomLeft" Grid.Column="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
                                 <TabItem x:Name="TabPingChart" Header="📈 Grafik">
                                     <DockPanel Margin="6">
                                         <TextBlock DockPanel.Dock="Top"
@@ -1399,7 +1399,7 @@
                             <GridSplitter Grid.Column="1" Style="{StaticResource VerticalSplitterStyle}" />
 
                             <!-- Sağ Alt Sekmeler: Alarm Günlüğü & Traceroute -->
-                            <TabControl Grid.Column="2" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
+                            <TabControl x:Name="TcPingBottomRight" Grid.Column="2" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
                                 <TabItem x:Name="TabPingEvents" Header="🔔 Kesinti &amp; Alarm Günlüğü">
                                     <DataGrid x:Name="DgPingEvents"
                                               ItemsSource="{Binding PingEvents}"

@@ -2166,6 +2166,359 @@ public sealed class MainViewModel : ObservableObject
         });
     }
 
+    // ==================== KALICI DURUM KAYDETME & GERİ YÜKLEME (TÜM LİSTELER & SEÇİMLER) ====================
+
+    public AppStateSnapshot ExportStateSnapshot()
+    {
+        return new AppStateSnapshot
+        {
+            SelectedAdapterId = SelectedAdapter?.Id,
+            TargetCidr = TargetCidr,
+            EditableAdapterIp = EditableAdapterIp,
+            EditableAdapterSubnetMask = EditableAdapterSubnetMask,
+            EditableAdapterGateway = EditableAdapterGateway,
+            EstimatedDeviceCount = EstimatedDeviceCount,
+            SelectedSafetyProfileIndex = SelectedSafetyProfileIndex,
+            SnmpCommunity = SnmpCommunity,
+            SearchFilter = SearchFilter,
+            SelectedCategoryFilter = SelectedCategoryFilter,
+
+            EnableArp = EnableArp,
+            EnableProfinetDcp = EnableProfinetDcp,
+            EnableProfinetIm0 = EnableProfinetIm0,
+            EnableLldp = EnableLldp,
+            EnablePassiveMotionBus = EnablePassiveMotion,
+            EnableS7Comm = EnableS7Comm,
+            EnableModbusTcp = EnableModbusTcp,
+            EnableEtherNetIp = EnableEtherNetIp,
+            EnableOpcUa = EnableOpcUa,
+            EnableMultiVendorPlc = EnableMultiVendorPlc,
+            EnableIcmpDns = EnableIcmpAndDns,
+            EnableNetBiosSmb = EnableNetBiosSmb,
+            EnableWsDiscovery = EnableWsDiscoveryAndLlmnr,
+            EnableSnmp = EnableSnmp,
+            EnableHttpTls = EnableHttpTls,
+            EnableMdnsSsdp = EnableMdnsSsdp,
+            EnableBannerHmi = EnableBannerAndHmiProbes,
+            EnableProfibusBridge = EnableProfibusSzl,
+
+            SelectedPingModeIndex = SelectedPingModeIndex,
+            PingTcpPort = PingTcpPort,
+            PingIntervalMs = PingIntervalMs,
+            PingTimeoutMs = PingTimeoutMs,
+            PingPayloadBytes = PingPayloadBytes,
+            PingDontFragment = PingDontFragment,
+            PingContinuous = PingContinuous,
+            PingMaxCount = PingMaxCount,
+            PingHighLatencyThresholdMs = PingHighLatencyThresholdMs,
+            PingBeepOnAlert = PingBeepOnAlert,
+
+            Devices = Devices.Select(d => d.Model).ToList(),
+            SelectedDeviceKey = SelectedDevice?.UniqueKey,
+
+            PassiveDevices = PassiveDevices.Select(p => new SavedPassiveDeviceState
+            {
+                IsSelectedForImport = p.IsSelectedForImport,
+                IsMonitoringStopped = p.IsMonitoringStopped,
+                StatusBadge = p.StatusBadge,
+                ActiveStatusBadge = p.ActiveStatusBadge,
+                DetectedIp = p.DetectedIp,
+                SubnetStatus = p.SubnetStatus,
+                MacAddress = p.MacAddress,
+                OuiVendor = p.OuiVendor,
+                StationOrHostName = p.StationOrHostName,
+                Protocols = p.SnapshotProtocols().ToList(),
+                VlanText = p.VlanText,
+                PacketCount = p.PacketCount,
+                LastSeenTime = p.LastSeenTime,
+                LastPacketSummary = p.LastPacketSummary,
+                IsDifferentSubnet = p.IsDifferentSubnet,
+                IsCableSwapMatch = p.IsCableSwapMatch,
+                IsBaseline = p.IsBaseline
+            }).ToList(),
+
+            PassivePacketEvents = PassivePacketEvents.Take(200).Select(e => new SavedPassiveEventState
+            {
+                Time = e.Time,
+                EventType = e.EventType,
+                SourceMac = e.SourceMac,
+                DetectedIp = e.DetectedIp,
+                Details = e.Details
+            }).ToList(),
+
+            PingTargets = PingTargets.Select(t => new SavedPingTargetState
+            {
+                IsSelectedForPing = t.IsSelectedForPing,
+                TargetHost = t.TargetHost,
+                Label = t.Label,
+                Mode = t.Mode,
+                TcpPort = t.TcpPort
+            }).ToList(),
+            SelectedPingTargetKey = SelectedPingTarget?.UniqueKey,
+
+            PingEvents = PingEvents.Take(200).Select(e => new SavedPingEventState
+            {
+                Time = e.Time,
+                Target = e.Target,
+                EventType = e.EventType,
+                Details = e.Details
+            }).ToList(),
+
+            PingRawSamples = PingRawSamples.TakeLast(500).Select(s => new SavedPingSampleLogState
+            {
+                Sequence = s.Sequence,
+                Time = s.Time,
+                Target = s.Target,
+                Mode = s.Mode,
+                Status = s.Status,
+                RttText = s.RttText,
+                TtlText = s.TtlText,
+                Details = s.Details,
+                IsFailure = s.IsFailure,
+                IsHighLatency = s.IsHighLatency
+            }).ToList(),
+
+            TracerouteHops = TracerouteHops.Select(h => new SavedTracerouteHopState
+            {
+                Hop = h.Hop,
+                IpAddress = h.IpAddress,
+                Hostname = h.Hostname,
+                RttText = h.RttText,
+                Status = h.Status
+            }).ToList()
+        };
+    }
+
+    public void RestoreStateSnapshot(AppStateSnapshot state)
+    {
+        if (!string.IsNullOrWhiteSpace(state.SelectedAdapterId))
+        {
+            var matchedAdapter = Adapters.FirstOrDefault(a =>
+                string.Equals(a.Id, state.SelectedAdapterId, StringComparison.OrdinalIgnoreCase));
+            if (matchedAdapter is not null)
+                SelectedAdapter = matchedAdapter;
+        }
+
+        if (!string.IsNullOrWhiteSpace(state.TargetCidr))
+            TargetCidr = state.TargetCidr;
+        if (!string.IsNullOrWhiteSpace(state.EditableAdapterIp))
+            EditableAdapterIp = state.EditableAdapterIp;
+        if (!string.IsNullOrWhiteSpace(state.EditableAdapterSubnetMask))
+            EditableAdapterSubnetMask = state.EditableAdapterSubnetMask;
+        if (!string.IsNullOrWhiteSpace(state.EditableAdapterGateway))
+            EditableAdapterGateway = state.EditableAdapterGateway;
+
+        EstimatedDeviceCount = state.EstimatedDeviceCount;
+        SelectedSafetyProfileIndex = state.SelectedSafetyProfileIndex;
+        if (!string.IsNullOrWhiteSpace(state.SnmpCommunity))
+            SnmpCommunity = state.SnmpCommunity;
+
+        EnableArp = state.EnableArp;
+        EnableProfinetDcp = state.EnableProfinetDcp;
+        EnableProfinetIm0 = state.EnableProfinetIm0;
+        EnableLldp = state.EnableLldp;
+        EnablePassiveMotion = state.EnablePassiveMotionBus;
+        EnableS7Comm = state.EnableS7Comm;
+        EnableModbusTcp = state.EnableModbusTcp;
+        EnableEtherNetIp = state.EnableEtherNetIp;
+        EnableOpcUa = state.EnableOpcUa;
+        EnableMultiVendorPlc = state.EnableMultiVendorPlc;
+        EnableIcmpAndDns = state.EnableIcmpDns;
+        EnableNetBiosSmb = state.EnableNetBiosSmb;
+        EnableWsDiscoveryAndLlmnr = state.EnableWsDiscovery;
+        EnableSnmp = state.EnableSnmp;
+        EnableHttpTls = state.EnableHttpTls;
+        EnableMdnsSsdp = state.EnableMdnsSsdp;
+        EnableBannerAndHmiProbes = state.EnableBannerHmi;
+        EnableProfibusSzl = state.EnableProfibusBridge;
+
+        SelectedPingModeIndex = state.SelectedPingModeIndex;
+        PingTcpPort = state.PingTcpPort;
+        PingIntervalMs = state.PingIntervalMs;
+        PingTimeoutMs = state.PingTimeoutMs;
+        PingPayloadBytes = state.PingPayloadBytes;
+        PingDontFragment = state.PingDontFragment;
+        PingContinuous = state.PingContinuous;
+        PingMaxCount = state.PingMaxCount;
+        PingHighLatencyThresholdMs = state.PingHighLatencyThresholdMs;
+        PingBeepOnAlert = state.PingBeepOnAlert;
+
+        // 1. Ana Envanter Listesi
+        Devices.Clear();
+        if (state.Devices is { Count: > 0 })
+        {
+            foreach (var model in state.Devices)
+                Devices.Add(new DeviceItemViewModel(model));
+
+            SelectedDevice = Devices.FirstOrDefault(d =>
+                string.Equals(d.UniqueKey, state.SelectedDeviceKey, StringComparison.OrdinalIgnoreCase))
+                ?? Devices.FirstOrDefault();
+        }
+        SearchFilter = state.SearchFilter ?? string.Empty;
+        if (!string.IsNullOrWhiteSpace(state.SelectedCategoryFilter) &&
+            CategoryFilterOptions.Contains(state.SelectedCategoryFilter))
+        {
+            SelectedCategoryFilter = state.SelectedCategoryFilter;
+        }
+        DevicesView.Refresh();
+        RefreshSelectedDeviceDetails();
+
+        // 2. Pasif Dinleme / Bilinmeyen IP Listesi
+        foreach (var d in PassiveDevices)
+            d.PropertyChanged -= OnPassiveDevicePropertyChanged;
+        PassiveDevices.Clear();
+        PassivePacketEvents.Clear();
+
+        if (state.PassiveDevices is { Count: > 0 })
+        {
+            foreach (var p in state.PassiveDevices)
+            {
+                var vm = new PassiveCapturedDeviceViewModel
+                {
+                    MacAddress = p.MacAddress ?? string.Empty,
+                    DetectedIp = string.IsNullOrWhiteSpace(p.DetectedIp) ? "—" : p.DetectedIp,
+                    SubnetStatus = p.SubnetStatus ?? "—",
+                    IsDifferentSubnet = p.IsDifferentSubnet,
+                    OuiVendor = p.OuiVendor ?? "—",
+                    StationOrHostName = p.StationOrHostName ?? "—",
+                    StatusBadge = p.StatusBadge ?? "Pasif Trafik",
+                    ActiveStatusBadge = string.IsNullOrWhiteSpace(p.ActiveStatusBadge) ? "Pasif Trafik" : p.ActiveStatusBadge,
+                    IsSelectedForImport = p.IsSelectedForImport,
+                    IsMonitoringStopped = p.IsMonitoringStopped,
+                    IsBaseline = p.IsBaseline,
+                    IsCableSwapMatch = p.IsCableSwapMatch,
+                    VlanText = p.VlanText ?? "—",
+                    PacketCount = p.PacketCount,
+                    LastSeenTime = p.LastSeenTime ?? string.Empty,
+                    LastPacketSummary = p.LastPacketSummary ?? string.Empty
+                };
+                if (p.Protocols is not null)
+                {
+                    foreach (var proto in p.Protocols)
+                        vm.AddProtocolTag(proto);
+                }
+                AttachPassiveDeviceHandlers(vm);
+                PassiveDevices.Add(vm);
+            }
+
+            PassiveTotalPackets = PassiveDevices.Sum(d => d.PacketCount);
+            PassiveDifferentSubnetCount = PassiveDevices.Count(d => d.IsDifferentSubnet);
+            PassiveCableSwapMatches = PassiveDevices.Count(d => d.IsCableSwapMatch);
+            _suppressSelectAllSync = true;
+            SelectAllPassiveForImport = PassiveDevices.Count > 0 && PassiveDevices.All(d => d.IsSelectedForImport);
+            _suppressSelectAllSync = false;
+            ImportPassiveToInventoryCommand.RaiseCanExecuteChanged();
+        }
+
+        if (state.PassivePacketEvents is { Count: > 0 })
+        {
+            foreach (var ev in state.PassivePacketEvents)
+            {
+                PassivePacketEvents.Add(new PassivePacketEventRow
+                {
+                    Time = ev.Time,
+                    EventType = ev.EventType,
+                    SourceMac = ev.SourceMac,
+                    DetectedIp = ev.DetectedIp,
+                    Details = ev.Details
+                });
+            }
+        }
+
+        // 3. Gelişmiş Ping Hedefleri, Ping Verisi, Olay Günlüğü & Traceroute
+        foreach (var t in PingTargets)
+            t.PropertyChanged -= OnPingTargetPropertyChanged;
+        PingTargets.Clear();
+        PingEvents.Clear();
+        PingRawSamples.Clear();
+        TracerouteHops.Clear();
+
+        if (state.PingTargets is { Count: > 0 })
+        {
+            foreach (var pt in state.PingTargets)
+            {
+                if (string.IsNullOrWhiteSpace(pt.TargetHost))
+                    continue;
+
+                var vm = new PingTargetViewModel
+                {
+                    IsSelectedForPing = pt.IsSelectedForPing,
+                    TargetHost = pt.TargetHost,
+                    Label = string.IsNullOrWhiteSpace(pt.Label) ? "—" : pt.Label,
+                    Mode = pt.Mode,
+                    TcpPort = Math.Clamp(pt.TcpPort, 1, 65535)
+                };
+                vm.PropertyChanged += OnPingTargetPropertyChanged;
+                PingTargets.Add(vm);
+            }
+
+            SelectedPingTarget = PingTargets.FirstOrDefault(t =>
+                string.Equals(t.UniqueKey, state.SelectedPingTargetKey, StringComparison.OrdinalIgnoreCase))
+                ?? PingTargets.FirstOrDefault();
+        }
+
+        if (state.PingEvents is { Count: > 0 })
+        {
+            foreach (var ev in state.PingEvents)
+            {
+                PingEvents.Add(new PingEventRow
+                {
+                    Time = ev.Time,
+                    Target = ev.Target,
+                    EventType = ev.EventType,
+                    Details = ev.Details
+                });
+            }
+        }
+
+        _pingRawSampleSequence = 0;
+        if (state.PingRawSamples is { Count: > 0 })
+        {
+            foreach (var s in state.PingRawSamples)
+            {
+                PingRawSamples.Add(new PingSampleLogRow
+                {
+                    Sequence = s.Sequence,
+                    Time = s.Time,
+                    Target = s.Target,
+                    Mode = s.Mode,
+                    Status = s.Status,
+                    RttText = s.RttText,
+                    TtlText = s.TtlText,
+                    Details = s.Details,
+                    IsFailure = s.IsFailure,
+                    IsHighLatency = s.IsHighLatency
+                });
+                if (s.Sequence > _pingRawSampleSequence)
+                    _pingRawSampleSequence = s.Sequence;
+            }
+        }
+
+        if (state.TracerouteHops is { Count: > 0 })
+        {
+            foreach (var h in state.TracerouteHops)
+            {
+                TracerouteHops.Add(new TracerouteHopRow
+                {
+                    Hop = h.Hop,
+                    IpAddress = h.IpAddress,
+                    Hostname = h.Hostname,
+                    RttText = h.RttText,
+                    Status = h.Status
+                });
+            }
+        }
+
+        StartPingTestCommand.RaiseCanExecuteChanged();
+        ResetPingStatsCommand.RaiseCanExecuteChanged();
+        ClearPingTargetsCommand.RaiseCanExecuteChanged();
+        SelectAllPingTargetsCommand.RaiseCanExecuteChanged();
+        DeselectAllPingTargetsCommand.RaiseCanExecuteChanged();
+        OnPropertyChanged(nameof(SelectedPingTargetsSummary));
+        UpdateSelectedPingChartSummary();
+        PingChartUpdated?.Invoke();
+    }
+
     private void UpsertDeviceOnUi(DiscoveredDevice device)
     {
         RunOnUiThread(() =>

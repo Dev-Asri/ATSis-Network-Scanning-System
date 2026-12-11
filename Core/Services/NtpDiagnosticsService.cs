@@ -332,4 +332,49 @@ public static class NtpDiagnosticsService
 
     private static NtpQueryResult Failed(DateTime tsLocal, string status) =>
         new(tsLocal, false, 0, 4, 3, "—", null, null, null, null, false, status);
+
+    /// <summary>
+    /// Verilen IP listesinde %100 salt-okunur NTPv4 (Mode 3, 123/UDP) sorgusuyla aktif yerel NTP sunucularını otomatik keşfeder.
+    /// </summary>
+    public static async Task<IReadOnlyList<(string IpAddress, NtpQueryResult Result)>> DiscoverNtpServersAsync(
+        IEnumerable<string> candidateIps,
+        int timeoutMs,
+        int maxConcurrency,
+        Action<int, int, int>? onProgress,
+        CancellationToken cancellationToken)
+    {
+        var targets = candidateIps
+            .Where(ip => !string.IsNullOrWhiteSpace(ip) && ip != "0.0.0.0")
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var found = new System.Collections.Concurrent.ConcurrentBag<(string IpAddress, NtpQueryResult Result)>();
+        int total = targets.Count;
+        int completed = 0;
+        int safeConc = Math.Clamp(maxConcurrency, 1, 24);
+        int safeTimeout = Math.Clamp(timeoutMs, 350, 1500);
+
+        using var sem = new SemaphoreSlim(safeConc, safeConc);
+        var tasks = targets.Select(async ip =>
+        {
+            await sem.WaitAsync(cancellationToken);
+            try
+            {
+                var res = await QueryNtpAsync(ip, safeTimeout, cancellationToken);
+                if (res.Success)
+                    found.Add((ip, res));
+
+                int done = Interlocked.Increment(ref completed);
+                if (done == total || done % 8 == 0 || res.Success)
+                    onProgress?.Invoke(done, total, found.Count);
+            }
+            finally
+            {
+                sem.Release();
+            }
+        }).ToList();
+
+        await Task.WhenAll(tasks);
+        return found.OrderBy(x => x.IpAddress, StringComparer.OrdinalIgnoreCase).ToList();
+    }
 }

@@ -1615,6 +1615,10 @@
                                     <Button x:Name="BtnNtpAdd" Content="➕ Ekle"
                                             Command="{Binding AddNtpTargetCommand}"
                                             Style="{StaticResource PrimaryButton}" Height="27" Padding="10,0" Margin="0,0,6,4" />
+                                    <Button x:Name="BtnNtpAutoDiscover" Content="🔍 Ağda NTP Ara"
+                                            Command="{Binding AutoDiscoverNtpServersCommand}"
+                                            Style="{StaticResource SuccessButton}" Height="27" Padding="10,0" Margin="0,0,6,4"
+                                            ToolTip="Seçili alt ağı (123/UDP) salt-okunur tarayarak yerel NTP sunucularını otomatik bulur ve listeye ekler." />
                                     <Button x:Name="BtnNtpImportInv" Content="📥 Envanterden Aktar"
                                             Click="BtnNtpImportInv_Click"
                                             Style="{StaticResource SecondaryButton}" Height="27" Padding="9,0" Margin="0,0,10,4" />
@@ -1878,7 +1882,11 @@
                                              ToolTip="Çoklu yerel DNS karşılaştırması için virgülle ayırarak girin (ör. 192.168.1.1, 192.168.1.10)." />
                                     <Button x:Name="BtnLoadAdapterDns" Content="↻ Adaptör DNS"
                                             Command="{Binding LoadAdapterDnsCommand}"
-                                            Style="{StaticResource SecondaryButton}" Height="27" Padding="8,0" Margin="0,0,10,4" />
+                                            Style="{StaticResource SecondaryButton}" Height="27" Padding="8,0" Margin="0,0,5,4" />
+                                    <Button x:Name="BtnDnsAutoDiscover" Content="🔍 Ağda DNS Ara"
+                                            Command="{Binding AutoDiscoverDnsServersCommand}"
+                                            Style="{StaticResource SuccessButton}" Height="27" Padding="10,0" Margin="0,0,10,4"
+                                            ToolTip="Seçili alt ağı (53/UDP) salt-okunur tarayarak yerel DNS sunucularını otomatik bulur ve DNS kutusuna doldurur." />
 
                                     <TextBlock x:Name="LblDnsQuery" Text="Sorgu Adı / IP:" VerticalAlignment="Center"
                                                FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,5,4" />

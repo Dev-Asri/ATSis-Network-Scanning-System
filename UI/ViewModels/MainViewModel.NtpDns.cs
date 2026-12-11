@@ -9,6 +9,8 @@ namespace ATSisNetworkScanningSystem.UI.ViewModels;
 public sealed partial class MainViewModel
 {
     private CancellationTokenSource? _ntpCts;
+    private CancellationTokenSource? _ntpDiscoverCts;
+    private CancellationTokenSource? _dnsDiscoverCts;
     private CancellationTokenSource? _ddnsCts;
     private int _ntpRawSampleSeq;
 
@@ -20,6 +22,7 @@ public sealed partial class MainViewModel
     public ObservableCollection<NtpEventRow> NtpEvents { get; private set; } = null!;
 
     public RelayCommand AddNtpTargetCommand { get; private set; } = null!;
+    public RelayCommand AutoDiscoverNtpServersCommand { get; private set; } = null!;
     public RelayCommand RemoveSelectedNtpTargetCommand { get; private set; } = null!;
     public RelayCommand ClearNtpTargetsCommand { get; private set; } = null!;
     public RelayCommand SelectAllNtpTargetsCommand { get; private set; } = null!;
@@ -86,6 +89,21 @@ public sealed partial class MainViewModel
     private int _ntpMaxCount = 20;
     public int NtpMaxCount { get => _ntpMaxCount; set => SetProperty(ref _ntpMaxCount, Math.Clamp(value, 1, 5000)); }
 
+    private bool _isNtpDiscovering;
+    public bool IsNtpDiscovering
+    {
+        get => _isNtpDiscovering;
+        private set
+        {
+            if (SetProperty(ref _isNtpDiscovering, value))
+            {
+                AutoDiscoverNtpServersCommand.RaiseCanExecuteChanged();
+                StartNtpTestCommand.RaiseCanExecuteChanged();
+                StopNtpTestCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+
     private bool _isNtpRunning;
     public bool IsNtpRunning
     {
@@ -94,6 +112,7 @@ public sealed partial class MainViewModel
         {
             if (SetProperty(ref _isNtpRunning, value))
             {
+                AutoDiscoverNtpServersCommand.RaiseCanExecuteChanged();
                 StartNtpTestCommand.RaiseCanExecuteChanged();
                 StopNtpTestCommand.RaiseCanExecuteChanged();
                 RemoveSelectedNtpTargetCommand.RaiseCanExecuteChanged();
@@ -125,6 +144,7 @@ public sealed partial class MainViewModel
     public ObservableCollection<DdnsChangeEventRow> DdnsChangeEvents { get; private set; } = null!;
 
     public RelayCommand LoadAdapterDnsCommand { get; private set; } = null!;
+    public RelayCommand AutoDiscoverDnsServersCommand { get; private set; } = null!;
     public RelayCommand RunDnsQueryCompareCommand { get; private set; } = null!;
     public RelayCommand RunDnsSrvDiscoveryCommand { get; private set; } = null!;
     public RelayCommand RunFcrDnsVerifyCommand { get; private set; } = null!;
@@ -157,6 +177,7 @@ public sealed partial class MainViewModel
         {
             if (SetProperty(ref _isDnsQueryBusy, value))
             {
+                AutoDiscoverDnsServersCommand.RaiseCanExecuteChanged();
                 RunDnsQueryCompareCommand.RaiseCanExecuteChanged();
                 RunDnsSrvDiscoveryCommand.RaiseCanExecuteChanged();
                 RunFcrDnsVerifyCommand.RaiseCanExecuteChanged();
@@ -217,17 +238,19 @@ public sealed partial class MainViewModel
         DdnsChangeEvents = new ObservableCollection<DdnsChangeEventRow>();
 
         AddNtpTargetCommand = new RelayCommand(AddNtpTargetsFromInput);
+        AutoDiscoverNtpServersCommand = new RelayCommand(async () => await AutoDiscoverNtpServersAsync(), () => !IsNtpRunning && !IsNtpDiscovering);
         RemoveSelectedNtpTargetCommand = new RelayCommand(RemoveSelectedNtpTarget, () => !IsNtpRunning && SelectedNtpTarget is not null);
         ClearNtpTargetsCommand = new RelayCommand(ClearNtpTargets, () => !IsNtpRunning && (NtpTargets.Count > 0 || NtpRawSamples.Count > 0 || NtpEvents.Count > 0));
         SelectAllNtpTargetsCommand = new RelayCommand(() => SetAllNtpTargetsSelection(true), () => NtpTargets.Count > 0);
         DeselectAllNtpTargetsCommand = new RelayCommand(() => SetAllNtpTargetsSelection(false), () => NtpTargets.Count > 0);
-        StartNtpTestCommand = new RelayCommand(async () => await StartNtpTestAsync(), () => !IsNtpRunning && NtpTargets.Any(t => t.IsSelectedForTest));
-        StopNtpTestCommand = new RelayCommand(StopNtpTest, () => IsNtpRunning);
+        StartNtpTestCommand = new RelayCommand(async () => await StartNtpTestAsync(), () => !IsNtpRunning && !IsNtpDiscovering && NtpTargets.Any(t => t.IsSelectedForTest));
+        StopNtpTestCommand = new RelayCommand(StopNtpTest, () => IsNtpRunning || IsNtpDiscovering);
         ResetNtpStatsCommand = new RelayCommand(ResetNtpStatistics, () => NtpTargets.Count > 0 || NtpRawSamples.Count > 0);
         ClearSelectedNtpDataCommand = new RelayCommand(ClearSelectedNtpTargetData, () => SelectedNtpTarget is not null);
         ClearNtpEventsCommand = new RelayCommand(() => NtpEvents.Clear(), () => NtpEvents.Count > 0);
 
         LoadAdapterDnsCommand = new RelayCommand(LoadAdapterDnsDefaultsForce);
+        AutoDiscoverDnsServersCommand = new RelayCommand(async () => await AutoDiscoverDnsServersAsync(), () => !IsDnsQueryBusy);
         RunDnsQueryCompareCommand = new RelayCommand(async () => await RunDnsQueryCompareAsync(), () => !IsDnsQueryBusy);
         RunDnsSrvDiscoveryCommand = new RelayCommand(async () => await RunDnsSrvDiscoveryAsync(), () => !IsDnsQueryBusy);
         RunFcrDnsVerifyCommand = new RelayCommand(async () => await RunFcrDnsVerifyAsync(), () => !IsDnsQueryBusy);
@@ -277,6 +300,240 @@ public sealed partial class MainViewModel
         {
             DnsServersInput = string.Join(", ", dnsList.Distinct(StringComparer.OrdinalIgnoreCase));
             DnsStatusText = $"Adaptör DNS sunucuları yüklendi: {DnsServersInput}";
+        }
+
+        if (string.IsNullOrWhiteSpace(DnsSrvDomain))
+        {
+            string suffix = SelectedAdapter?.DnsSuffix?.Trim() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(suffix))
+            {
+                try { suffix = System.Net.NetworkInformation.IPGlobalProperties.GetIPGlobalProperties().DomainName ?? string.Empty; } catch { }
+            }
+            if (!string.IsNullOrWhiteSpace(suffix))
+                DnsSrvDomain = suffix;
+        }
+    }
+
+    private List<string> BuildLocalSubnetDiscoveryCandidates(out string scopeLabel)
+    {
+        var candidates = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        void AddIfValid(string? ip)
+        {
+            if (!string.IsNullOrWhiteSpace(ip) && ip != "0.0.0.0" && seen.Add(ip.Trim()))
+                candidates.Add(ip.Trim());
+        }
+
+        if (SelectedAdapter is not null)
+        {
+            foreach (var gw in SelectedAdapter.GatewayIpAddresses) AddIfValid(gw);
+            foreach (var dns in SelectedAdapter.DnsServerAddresses) AddIfValid(dns);
+            AddIfValid(SelectedAdapter.IpAddress);
+        }
+
+        foreach (var d in Devices)
+            AddIfValid(d.IpAddress);
+
+        string cidrToScan = !string.IsNullOrWhiteSpace(TargetCidr)
+            ? TargetCidr.Trim()
+            : (SelectedAdapter?.DefaultCidr ?? string.Empty);
+
+        scopeLabel = string.IsNullOrWhiteSpace(cidrToScan) ? "Bilinen Cihazlar" : cidrToScan;
+
+        if (!string.IsNullOrWhiteSpace(cidrToScan) &&
+            CidrHelper.TryExpandTargets(cidrToScan, out var expanded, out _) &&
+            expanded.Count > 0)
+        {
+            // Otomatik hızlı keşif için OT güvenliği adına en fazla 512 IP ile sınırla (ör. /24 veya /23)
+            foreach (var ip in expanded.Take(512))
+                AddIfValid(ip.ToString());
+        }
+
+        return candidates;
+    }
+
+    private async Task AutoDiscoverNtpServersAsync()
+    {
+        if (IsNtpRunning || IsNtpDiscovering)
+            return;
+
+        var candidates = BuildLocalSubnetDiscoveryCandidates(out string scopeLabel);
+        if (candidates.Count == 0)
+        {
+            NtpStatusText = "⚠ Otomatik NTP araması için geçerli bir ağ adaptörü veya CIDR alt ağı seçin.";
+            return;
+        }
+
+        _ntpDiscoverCts?.Dispose();
+        _ntpDiscoverCts = new CancellationTokenSource();
+        var ct = _ntpDiscoverCts.Token;
+
+        IsNtpDiscovering = true;
+        NtpStatusText = $"🔍 Ağda NTP (123/UDP) sunucuları aranıyor ({scopeLabel} — {candidates.Count} IP)...";
+
+        try
+        {
+            var found = await NtpDiagnosticsService.DiscoverNtpServersAsync(
+                candidates,
+                timeoutMs: 650,
+                maxConcurrency: 24,
+                onProgress: (done, total, hitCount) =>
+                {
+                    RunOnUiThread(() =>
+                    {
+                        NtpStatusText = $"🔍 Ağda NTP (123/UDP) aranıyor: {done} / {total} IP tarandı ({hitCount} sunucu bulundu)...";
+                    });
+                },
+                cancellationToken: ct);
+
+            int addedOrUpdated = 0;
+            int alertMs = NtpOffsetAlertThresholdMs;
+            RunOnUiThread(() =>
+            {
+                foreach (var (ip, sample) in found)
+                {
+                    var matchedDev = Devices.FirstOrDefault(d => string.Equals(d.IpAddress, ip, StringComparison.OrdinalIgnoreCase));
+                    string label = matchedDev is not null
+                        ? BuildDevicePingLabel(matchedDev.CategoryLabel, matchedDev.Manufacturer, matchedDev.Hostname)
+                        : $"Otomatik Keşif (Stratum {sample.Stratum})";
+
+                    var target = NtpTargets.FirstOrDefault(t => string.Equals(t.TargetHost, ip, StringComparison.OrdinalIgnoreCase));
+                    if (target is null)
+                    {
+                        AddSingleNtpTarget(ip, label);
+                        target = NtpTargets.FirstOrDefault(t => string.Equals(t.TargetHost, ip, StringComparison.OrdinalIgnoreCase));
+                    }
+
+                    if (target is not null)
+                    {
+                        target.Stats.RecordSample(sample);
+                        target.RefreshFromStats(sample, alertMs);
+                        AppendNtpRawSample(target, sample, alertMs);
+                        addedOrUpdated++;
+                    }
+                }
+
+                if (SelectedNtpTarget is null && NtpTargets.Count > 0)
+                    SelectedNtpTarget = NtpTargets[0];
+
+                UpdateSelectedNtpChartSummary();
+                NtpChartUpdated?.Invoke();
+                NtpTestStopped?.Invoke();
+            });
+
+            NtpStatusText = addedOrUpdated > 0
+                ? $"✔ Otomatik NTP taraması tamamlandı ({scopeLabel}): {addedOrUpdated} yerel NTP sunucusu bulundu ve listeye eklendi."
+                : $"ℹ {scopeLabel} alt ağında (123/UDP) yanıt veren NTP sunucusu bulunamadı.";
+
+            AppendLog(new LogEntry
+            {
+                Severity = addedOrUpdated > 0 ? LogSeverity.Success : LogSeverity.Info,
+                Module = "NTP Keşif",
+                Message = NtpStatusText
+            });
+        }
+        catch (OperationCanceledException)
+        {
+            NtpStatusText = "■ Otomatik NTP araması iptal edildi.";
+        }
+        finally
+        {
+            IsNtpDiscovering = false;
+        }
+    }
+
+    private async Task AutoDiscoverDnsServersAsync()
+    {
+        if (IsDnsQueryBusy)
+            return;
+
+        var candidates = BuildLocalSubnetDiscoveryCandidates(out string scopeLabel);
+        if (candidates.Count == 0)
+        {
+            DnsStatusText = "⚠ Otomatik DNS araması için geçerli bir ağ adaptörü veya CIDR alt ağı seçin.";
+            return;
+        }
+
+        _dnsDiscoverCts?.Dispose();
+        _dnsDiscoverCts = new CancellationTokenSource();
+        var ct = _dnsDiscoverCts.Token;
+
+        IsDnsQueryBusy = true;
+        DnsStatusText = $"🔍 Ağda yerel DNS (53/UDP) sunucuları aranıyor ({scopeLabel} — {candidates.Count} IP)...";
+
+        try
+        {
+            var found = await DnsDiagnosticsService.DiscoverDnsServersAsync(
+                candidates,
+                timeoutMs: 650,
+                maxConcurrency: 24,
+                onProgress: (done, total, hitCount) =>
+                {
+                    RunOnUiThread(() =>
+                    {
+                        DnsStatusText = $"🔍 Ağda DNS (53/UDP) aranıyor: {done} / {total} IP tarandı ({hitCount} sunucu bulundu)...";
+                    });
+                },
+                cancellationToken: ct);
+
+            var adapterDns = SelectedAdapter?.DnsServerAddresses ?? Array.Empty<string>();
+            var adapterGws = SelectedAdapter?.GatewayIpAddresses ?? Array.Empty<string>();
+
+            // Adaptörde tanımlı DNS'leri başa, ağda yeni bulunan diğer DNS'leri arkasına sırala
+            var orderedFound = found
+                .OrderByDescending(f => adapterDns.Any(a => string.Equals(a, f.IpAddress, StringComparison.OrdinalIgnoreCase)))
+                .ThenBy(f => f.ElapsedMs)
+                .ToList();
+
+            RunOnUiThread(() =>
+            {
+                if (orderedFound.Count > 0)
+                    DnsServersInput = string.Join(", ", orderedFound.Select(f => f.IpAddress));
+
+                DnsQueryResults.Clear();
+                foreach (var (ip, ms, banner) in orderedFound)
+                {
+                    bool isConfigured =
+                        adapterDns.Any(a => string.Equals(a, ip, StringComparison.OrdinalIgnoreCase)) ||
+                        adapterGws.Any(g => string.Equals(g, ip, StringComparison.OrdinalIgnoreCase));
+
+                    DnsQueryResults.Add(new DnsResultRow
+                    {
+                        DnsServer = ip,
+                        QueryName = "Otomatik DNS Keşfi",
+                        RecordType = "53/UDP",
+                        RCode = "OK",
+                        Value = string.IsNullOrWhiteSpace(banner) ? "Aktif Yerel DNS Sunucusu" : $"Aktif DNS ({banner})",
+                        TtlText = "—",
+                        ElapsedMsText = $"{ms} ms",
+                        ConsistencyBadge = isConfigured ? "🟢 Tanımlı DNS" : "🟡 Ek / Bilinmeyen DNS",
+                        IsMismatch = !isConfigured
+                    });
+                }
+
+                if (string.IsNullOrWhiteSpace(DnsSrvDomain))
+                    LoadAdapterDnsDefaultsIfEmpty();
+            });
+
+            DnsStatusText = orderedFound.Count > 0
+                ? $"✔ Otomatik DNS taraması tamamlandı ({scopeLabel}): {orderedFound.Count} yerel DNS sunucusu bulundu ({string.Join(", ", orderedFound.Select(f => f.IpAddress))})."
+                : $"ℹ {scopeLabel} alt ağında (53/UDP) yanıt veren yerel DNS sunucusu bulunamadı.";
+
+            AppendLog(new LogEntry
+            {
+                Severity = orderedFound.Count > 0 ? LogSeverity.Success : LogSeverity.Info,
+                Module = "DNS Keşif",
+                Message = DnsStatusText
+            });
+        }
+        catch (OperationCanceledException)
+        {
+            DnsStatusText = "■ Otomatik DNS araması iptal edildi.";
+        }
+        finally
+        {
+            IsDnsQueryBusy = false;
         }
     }
 
@@ -540,6 +797,12 @@ public sealed partial class MainViewModel
     public void StopNtpTest()
     {
         try { _ntpCts?.Cancel(); } catch { }
+        try { _ntpDiscoverCts?.Cancel(); } catch { }
+    }
+
+    public void StopDnsAutoDiscover()
+    {
+        try { _dnsDiscoverCts?.Cancel(); } catch { }
     }
 
     private void AppendNtpRawSample(NtpTargetViewModel target, NtpQueryResult sample, int alertMs)

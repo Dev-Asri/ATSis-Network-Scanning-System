@@ -134,6 +134,30 @@ public sealed class NtpAndDnsTests
         Assert.Same(a, list[1]);
     }
 
+    [Fact]
+    public async Task AutoDiscoverNtpAndDns_HandlesCandidateListAndReportsProgress()
+    {
+        int ntpDone = 0;
+        var ntpRes = await NtpDiagnosticsService.DiscoverNtpServersAsync(
+            new[] { "127.0.0.1" },
+            timeoutMs: 350,
+            maxConcurrency: 2,
+            onProgress: (done, total, _) => ntpDone = done,
+            CancellationToken.None);
+        Assert.NotNull(ntpRes);
+        Assert.Equal(1, ntpDone);
+
+        int dnsDone = 0;
+        var dnsRes = await DnsDiagnosticsService.DiscoverDnsServersAsync(
+            new[] { "127.0.0.1" },
+            timeoutMs: 350,
+            maxConcurrency: 2,
+            onProgress: (done, total, _) => dnsDone = done,
+            CancellationToken.None);
+        Assert.NotNull(dnsRes);
+        Assert.Equal(1, dnsDone);
+    }
+
     private static void WriteNtpTs(byte[] buf, int offset, DateTime utc)
     {
         double totalSec = (utc - NtpEpoch).TotalSeconds;

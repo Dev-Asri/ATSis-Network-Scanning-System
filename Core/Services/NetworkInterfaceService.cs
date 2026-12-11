@@ -82,7 +82,8 @@ public sealed class NetworkInterfaceService
                 PcapDeviceName = matchedPcapName,
                 InterfaceType = nic.NetworkInterfaceType,
                 GatewayIpAddresses = gateways,
-                DnsServerAddresses = dnsServers
+                DnsServerAddresses = dnsServers,
+                DnsSuffix = ipProps.DnsSuffix ?? string.Empty
             });
         }
 

@@ -15,6 +15,7 @@ public sealed class NetworkAdapterInfo
     public NetworkInterfaceType InterfaceType { get; init; } = NetworkInterfaceType.Unknown;
     public IReadOnlyList<string> GatewayIpAddresses { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> DnsServerAddresses { get; init; } = Array.Empty<string>();
+    public string DnsSuffix { get; init; } = string.Empty;
 
     public bool IsWireless =>
         InterfaceType == NetworkInterfaceType.Wireless80211 ||

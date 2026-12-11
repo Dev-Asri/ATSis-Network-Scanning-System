@@ -433,6 +433,51 @@ public static class DnsDiagnosticsService
         _ => $"RCODE({rcode})"
     };
 
+    /// <summary>
+    /// Verilen IP listesinde %100 salt-okunur DNS (53/UDP) sorgusuyla aktif yerel DNS sunucularını otomatik keşfeder.
+    /// </summary>
+    public static async Task<IReadOnlyList<(string IpAddress, long ElapsedMs, string BannerOrRCode)>> DiscoverDnsServersAsync(
+        IEnumerable<string> candidateIps,
+        int timeoutMs,
+        int maxConcurrency,
+        Action<int, int, int>? onProgress,
+        CancellationToken cancellationToken)
+    {
+        var targets = candidateIps
+            .Where(ip => !string.IsNullOrWhiteSpace(ip) && ip != "0.0.0.0")
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        var found = new System.Collections.Concurrent.ConcurrentBag<(string IpAddress, long ElapsedMs, string BannerOrRCode)>();
+        int total = targets.Count;
+        int completed = 0;
+        int safeConc = Math.Clamp(maxConcurrency, 1, 24);
+        int safeTimeout = Math.Clamp(timeoutMs, 350, 1500);
+
+        using var sem = new SemaphoreSlim(safeConc, safeConc);
+        var tasks = targets.Select(async ip =>
+        {
+            await sem.WaitAsync(cancellationToken);
+            try
+            {
+                var (isDns, elapsedMs, banner) = await ProbeDnsServerAsync(ip, safeTimeout, cancellationToken);
+                if (isDns)
+                    found.Add((ip, elapsedMs, banner));
+
+                int done = Interlocked.Increment(ref completed);
+                if (done == total || done % 8 == 0 || isDns)
+                    onProgress?.Invoke(done, total, found.Count);
+            }
+            finally
+            {
+                sem.Release();
+            }
+        }).ToList();
+
+        await Task.WhenAll(tasks);
+        return found.OrderBy(x => x.IpAddress, StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
     private static string ParseRData(
         byte[] packet,
         int start,

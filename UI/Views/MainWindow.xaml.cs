@@ -93,6 +93,7 @@ public partial class MainWindow : Window
         _viewModel.StopPingTest();
         _viewModel.StopTraceroute();
         _viewModel.StopNtpTest();
+        _viewModel.StopDnsAutoDiscover();
         _viewModel.StopDdnsWatch();
         SaveAppState();
         if (_helpWindow is { IsVisible: true })
@@ -562,6 +563,7 @@ public partial class MainWindow : Window
         TabNtpDiagnostics.Header = isEn ? "🕒 NTP Clock Test" : "🕒 NTP Saat Testi";
         LblNtpTarget.Text = isEn ? "NTP Server / IP:" : "NTP Sunucu / IP:";
         BtnNtpAdd.Content = isEn ? "➕ Add" : "➕ Ekle";
+        BtnNtpAutoDiscover.Content = isEn ? "🔍 Auto-Discover NTP" : "🔍 Ağda NTP Ara";
         BtnNtpImportInv.Content = isEn ? "📥 From Inventory" : "📥 Envanterden Aktar";
         LblNtpInterval.Text = isEn ? "Interval (ms):" : "Aralık (ms):";
         LblNtpTimeout.Text = isEn ? "Timeout (ms):" : "Timeout (ms):";
@@ -602,6 +604,7 @@ public partial class MainWindow : Window
         TabDnsDiagnostics.Header = "🔎 DNS & DDNS";
         LblDnsServers.Text = isEn ? "Local DNS Server(s):" : "Yerel DNS Sunucu(lar):";
         BtnLoadAdapterDns.Content = isEn ? "↻ Adapter DNS" : "↻ Adaptör DNS";
+        BtnDnsAutoDiscover.Content = isEn ? "🔍 Auto-Discover DNS" : "🔍 Ağda DNS Ara";
         LblDnsQuery.Text = isEn ? "Query Name / IP:" : "Sorgu Adı / IP:";
         LblDnsType.Text = isEn ? "Type:" : "Tip:";
         BtnDnsQueryCompare.Content = isEn ? "🔍 Query & Compare" : "🔍 Sorgula & Karşılaştır";

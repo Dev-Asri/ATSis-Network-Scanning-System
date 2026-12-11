@@ -16,6 +16,7 @@ public sealed class NetworkInterfaceService
         {
             try
             {
+                CaptureDeviceList.Instance.Refresh();
                 pcapDevices = CaptureDeviceList.Instance.ToList();
             }
             catch

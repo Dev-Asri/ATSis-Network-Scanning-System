@@ -16,6 +16,7 @@ selftest.txt
 selected_theme.txt
 selected_language.txt
 selected_topmost.txt
+skip_npcap_prompt.txt
 OT_Cihaz_Envanteri_*.csv
 OT_Cihaz_Envanteri_*.json
 OT_Cihaz_Envanteri_*.pdf

@@ -6,6 +6,8 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
+using ATSisNetworkScanningSystem.Core.Models;
+using ATSisNetworkScanningSystem.Core.Services;
 using ATSisNetworkScanningSystem.UI.ViewModels;
 
 namespace ATSisNetworkScanningSystem.UI.Views;
@@ -16,6 +18,7 @@ public partial class MainWindow : Window
     private bool _isDarkTheme = true;
     private string _currentLanguage = "tr";
     private HelpWindow? _helpWindow;
+    private bool _isNpcapSetupInProgress;
 
     public MainWindow()
     {
@@ -23,6 +26,10 @@ public partial class MainWindow : Window
         InitializeComponent();
         DataContext = _viewModel;
         _viewModel.ScanCompleted += AutoSizeDiscoveredDeviceColumns;
+        _viewModel.Layer2PrerequisiteRequested += async autoArmCableSwap =>
+        {
+            await PromptAndSetupLayer2Async(fromStartup: false, autoStartPassive: true, autoArmCableSwap: autoArmCableSwap);
+        };
 
         FitWindowToWorkArea();
         Loaded += MainWindow_Loaded;
@@ -32,6 +39,21 @@ public partial class MainWindow : Window
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
     {
         LoadSavedPreferences();
+
+        bool isSelfTest = Environment.GetCommandLineArgs()
+            .Any(a => string.Equals(a, "--self-test", StringComparison.OrdinalIgnoreCase));
+
+        if (!isSelfTest && !_viewModel.CurrentEnvironment.IsNpcapAvailable)
+        {
+            string skipFlagPath = Path.Combine(MainViewModel.AppRootDirectory, "skip_npcap_prompt.txt");
+            if (!File.Exists(skipFlagPath))
+            {
+                Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, async () =>
+                {
+                    await PromptAndSetupLayer2Async(fromStartup: true, autoStartPassive: false, autoArmCableSwap: false);
+                });
+            }
+        }
     }
 
     private void MainWindow_Closing(object? sender, CancelEventArgs e)
@@ -256,6 +278,7 @@ public partial class MainWindow : Window
         BtnExportCsv.Content = isEn ? "📄 Export CSV" : "📄 CSV Dışa Aktar";
         BtnExportJson.Content = isEn ? "📦 Export JSON" : "📦 JSON Dışa Aktar";
         BtnExportPdf.Content = isEn ? "📑 Export PDF" : "📑 PDF Dışa Aktar";
+        UpdateFixNpcapButtonLabel();
 
         TxtSidebarTitle.Text = isEn ? "Scan Settings" : "Tarama Ayarları";
         LblNic.Text = isEn ? "Network Adapter (NIC)" : "Ağ Adaptörü (NIC)";
@@ -467,6 +490,204 @@ public partial class MainWindow : Window
         if (dlg.ShowDialog(this) == true)
         {
             await _viewModel.ExportPdfAsync(dlg.FileName, isEn);
+        }
+    }
+
+    // ==================== PORTABLE NPCAP KURULUM & YÖNETİCİ YÜKSELTME ASİSTANI ====================
+
+    private void UpdateFixNpcapButtonLabel()
+    {
+        if (BtnFixNpcapOrAdmin is null)
+            return;
+
+        bool isEn = string.Equals(_currentLanguage, "en", StringComparison.OrdinalIgnoreCase);
+        var env = _viewModel.CurrentEnvironment;
+
+        if (!env.IsNpcapAvailable && !env.IsNpcapDriverFilesPresent)
+            BtnFixNpcapOrAdmin.Content = isEn ? "🔧 Install Npcap" : "🔧 Npcap Kur";
+        else if (!env.IsAdministrator)
+            BtnFixNpcapOrAdmin.Content = isEn ? "🛡 Restart as Admin" : "🛡 Yönetici Olarak Başlat";
+        else
+            BtnFixNpcapOrAdmin.Content = isEn ? "🔧 Repair Npcap / Refresh" : "🔧 Npcap Onar / Yenile";
+    }
+
+    private async void BtnFixNpcapOrAdmin_Click(object sender, RoutedEventArgs e)
+    {
+        await PromptAndSetupLayer2Async(fromStartup: false, autoStartPassive: false, autoArmCableSwap: false);
+    }
+
+    private async Task PromptAndSetupLayer2Async(bool fromStartup, bool autoStartPassive, bool autoArmCableSwap)
+    {
+        if (_isNpcapSetupInProgress)
+            return;
+
+        _isNpcapSetupInProgress = true;
+        try
+        {
+            bool isEn = string.Equals(_currentLanguage, "en", StringComparison.OrdinalIgnoreCase);
+            var env = _viewModel.ReinitializeEnvironment();
+            UpdateFixNpcapButtonLabel();
+
+            if (env.CanUseRawLayer2)
+            {
+                if (autoArmCableSwap) _viewModel.ArmCableSwapMode();
+                else if (autoStartPassive) _viewModel.StartPassiveListen();
+                return;
+            }
+
+            // Senaryo 1: Npcap sürücüsü zaten kurulu, yalnızca Yönetici (Administrator) yetkisi eksik
+            if ((env.IsNpcapAvailable || env.IsNpcapDriverFilesPresent) && !env.IsAdministrator)
+            {
+                string title = isEn ? "Administrator Privileges Required" : "Yönetici Yetkisi Gerekli";
+                string msg = isEn
+                    ? "Npcap driver is installed, but Administrator privileges are required for Passive Listening, Ethernet Cable-Swap, PROFINET DCP, and LLDP.\n\n" +
+                      "Would you like to restart ATSis Network Scanning System as Administrator now?"
+                    : "Npcap sürücüsü bu bilgisayarda yüklü, ancak Pasif Dinleme, Ethernet Sök-Tak, PROFINET DCP ve LLDP özellikleri için Yönetici (Administrator) yetkisi gereklidir.\n\n" +
+                      "Uygulamayı şimdi Yönetici yetkisiyle yeniden başlatmam için onay veriyor musunuz?";
+
+                var ans = MessageBox.Show(this, msg, title, MessageBoxButton.YesNo, MessageBoxImage.Question);
+                if (ans == MessageBoxResult.Yes)
+                {
+                    if (NpcapSetupService.TryRestartCurrentAppAsAdmin(out var err))
+                    {
+                        Application.Current.Shutdown();
+                    }
+                    else
+                    {
+                        MessageBox.Show(this, err, title, MessageBoxButton.OK, MessageBoxImage.Warning);
+                    }
+                }
+                return;
+            }
+
+            // Senaryo 2: Npcap sürücüsü yüklü değil — Portable açılış veya Sök-Tak onayı
+            string? localInstaller = NpcapSetupService.FindLocalBundledInstaller(MainViewModel.AppRootDirectory);
+            string sourceNoteTr = localInstaller is not null
+                ? $"Yerel kurulum dosyası bulundu: {Path.GetFileName(localInstaller)} (çevrimdışı kurulacak)."
+                : "Resmi npcap.com sitesinden en güncel Npcap kurulumu indirilip kurulum sihirbazı açılacaktır (çevrimdışı kurulum için npcap-*.exe dosyasını Drivers\\ klasörüne koyabilirsiniz).";
+            string sourceNoteEn = localInstaller is not null
+                ? $"Local offline installer found: {Path.GetFileName(localInstaller)}."
+                : "The latest official installer will be downloaded from npcap.com and launched (for air-gapped PCs, place npcap-*.exe into the Drivers\\ folder).";
+
+            string promptTitle = isEn
+                ? "Npcap Driver Not Installed — Install Now?"
+                : "Npcap Sürücüsü Yüklü Değil — Kurulum Onayı";
+
+            string promptBody = isEn
+                ? $"Npcap packet capture driver is not installed on this computer.\n\n" +
+                  $"• Required for: Unknown IP / Passive Listening, Ethernet Cable-Swap, PROFINET DCP, and Passive LLDP.\n" +
+                  $"• Without Npcap: Standard Layer 3 (IP/TCP/UDP) scanning still works safely.\n\n" +
+                  $"{sourceNoteEn}\n\n" +
+                  (fromStartup
+                      ? "Do you approve installing Npcap now?\n\nYes = Install Npcap now\nNo = Continue in Layer 3 mode for now\nCancel = Don't ask again at startup"
+                      : "Do you approve installing Npcap now?")
+                : $"Bu bilgisayarda Npcap ağ yakalama sürücüsü yüklü değil.\n\n" +
+                  $"• Npcap gerektiren özellikler: Bilinmeyen IP / Pasif Dinleme, Ethernet Sök-Tak, PROFINET DCP ve Pasif LLDP.\n" +
+                  $"• Npcap olmadan: Standart Layer 3 (IP/TCP/UDP) taraması kurulumsuz çalışmaya devam eder.\n\n" +
+                  $"{sourceNoteTr}\n\n" +
+                  (fromStartup
+                      ? "Npcap kurulumunu şimdi başlatmam için onay veriyor musunuz?\n\nEvet = Npcap'ı şimdi kur (önerilen)\nHayır = Şimdilik Layer 3 modunda devam et\nİptal = Açılışta bir daha sorma"
+                      : "Npcap kurulumunu şimdi başlatmam için onay veriyor musunuz?");
+
+            var buttons = fromStartup ? MessageBoxButton.YesNoCancel : MessageBoxButton.YesNo;
+            var decision = MessageBox.Show(this, promptBody, promptTitle, buttons, MessageBoxImage.Question);
+
+            if (decision == MessageBoxResult.Cancel && fromStartup)
+            {
+                try { File.WriteAllText(Path.Combine(MainViewModel.AppRootDirectory, "skip_npcap_prompt.txt"), "true", Encoding.UTF8); } catch { }
+                return;
+            }
+
+            if (decision != MessageBoxResult.Yes)
+                return;
+
+            string? installerPath = localInstaller;
+            if (string.IsNullOrWhiteSpace(installerPath))
+            {
+                var progress = new Progress<string>(status =>
+                {
+                    _viewModel.SetPassiveGuideMessage($"⏳ {status}");
+                    _viewModel.AppendExternalLog(LogSeverity.Info, "NpcapSetup", status);
+                });
+
+                var dl = await NpcapSetupService.DownloadOfficialInstallerAsync(progress);
+                if (!dl.Success || string.IsNullOrWhiteSpace(dl.InstallerPath))
+                {
+                    _viewModel.AppendExternalLog(LogSeverity.Warning, "NpcapSetup", dl.Message);
+                    string failMsg = isEn
+                        ? $"{dl.Message}\n\nWould you like to open the official Npcap download page (npcap.com) in your browser?"
+                        : $"{dl.Message}\n\nResmi Npcap indirme sayfasını (npcap.com) tarayıcıda açmak ister misiniz?\n(İnternetsiz sahalarda npcap-*.exe dosyasını uygulamanın yanındaki Drivers\\ klasörüne kopyalayıp tekrar deneyebilirsiniz.)";
+                    if (MessageBox.Show(this, failMsg, promptTitle, MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes)
+                    {
+                        NpcapSetupService.OpenOfficialDownloadPage();
+                    }
+                    return;
+                }
+
+                installerPath = dl.InstallerPath;
+            }
+
+            _viewModel.SetPassiveGuideMessage(isEn
+                ? "⏳ Official Npcap setup wizard is running... Please complete the installer."
+                : "⏳ Resmi Npcap kurulum sihirbazı açık... Kurulumu tamamladığınızda uygulama otomatik algılayacaktır.");
+            _viewModel.AppendExternalLog(LogSeverity.Info, "NpcapSetup", $"Npcap kurulum sihirbazı başlatılıyor: {installerPath}");
+
+            var runResult = await NpcapSetupService.RunInstallerElevatedAsync(installerPath);
+            _viewModel.AppendExternalLog(runResult.Launched ? LogSeverity.Info : LogSeverity.Warning, "NpcapSetup", runResult.Message);
+
+            if (!runResult.Launched)
+            {
+                MessageBox.Show(this, runResult.Message, promptTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            // Kurulum sonrası ortamı ve ağ adaptörlerini otomatik yeniden kontrol et
+            var refreshed = _viewModel.ReinitializeEnvironment();
+            UpdateFixNpcapButtonLabel();
+
+            if (refreshed.CanUseRawLayer2)
+            {
+                try { File.Delete(Path.Combine(MainViewModel.AppRootDirectory, "skip_npcap_prompt.txt")); } catch { }
+                MessageBox.Show(
+                    this,
+                    isEn
+                        ? "Npcap driver is installed and active! Passive Listening, Ethernet Cable-Swap, PROFINET DCP, and LLDP are now ready."
+                        : "Npcap sürücüsü başarıyla kuruldu ve aktif edildi! Bilinmeyen IP / Pasif Dinleme, Ethernet Sök-Tak, PROFINET DCP ve LLDP artık hemen kullanılabilir.",
+                    isEn ? "Npcap Ready" : "Npcap Hazır",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+
+                if (autoArmCableSwap) _viewModel.ArmCableSwapMode();
+                else if (autoStartPassive) _viewModel.StartPassiveListen();
+            }
+            else if ((refreshed.IsNpcapAvailable || refreshed.IsNpcapDriverFilesPresent) && !refreshed.IsAdministrator)
+            {
+                string restartMsg = isEn
+                    ? "Npcap was installed! Restart ATSis Network Scanning System as Administrator now to activate Layer 2 & Cable-Swap mode?"
+                    : "Npcap kurulumu tamamlandı! Layer 2 ve Ethernet Sök-Tak modunu etkinleştirmek için uygulamayı şimdi Yönetici olarak yeniden başlatmak ister misiniz?";
+                if (MessageBox.Show(this, restartMsg, isEn ? "Restart as Administrator" : "Yönetici Olarak Yeniden Başlat", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+                {
+                    if (NpcapSetupService.TryRestartCurrentAppAsAdmin(out var err))
+                        Application.Current.Shutdown();
+                    else
+                        MessageBox.Show(this, err, promptTitle, MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            }
+            else
+            {
+                MessageBox.Show(
+                    this,
+                    isEn
+                        ? "Npcap setup finished, but no capture interfaces are visible yet. Try restarting the application as Administrator."
+                        : "Npcap kurulum penceresi kapandı ancak yakalama arayüzü henüz aktif görünmüyor. Uygulamayı Yönetici olarak yeniden başlatmayı deneyebilirsiniz.",
+                    promptTitle,
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+            }
+        }
+        finally
+        {
+            _isNpcapSetupInProgress = false;
         }
     }
 }

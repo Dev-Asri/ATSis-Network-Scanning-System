@@ -134,8 +134,10 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand ImportPassiveToInventoryCommand { get; }
 
     public event Action? ScanCompleted;
+    public event Action<bool>? Layer2PrerequisiteRequested;
 
     private EnvironmentStatus _envStatus = new(false, false, "", 0, "");
+    public EnvironmentStatus CurrentEnvironment => _envStatus;
 
     private NetworkAdapterInfo? _selectedAdapter;
     public NetworkAdapterInfo? SelectedAdapter
@@ -441,6 +443,35 @@ public sealed class MainViewModel : ObservableObject
         RefreshAdapters();
     }
 
+    /// <summary>
+    /// Npcap yeni kurulduğunda veya USB-Ethernet adaptörü sonradan takıldığında ortam durumunu ve adaptör listesini tazeler.
+    /// </summary>
+    public EnvironmentStatus ReinitializeEnvironment()
+    {
+        string? prevAdapterId = SelectedAdapter?.Id;
+        _envStatus = EnvironmentGuard.Inspect();
+        UpdateEnvironmentBadge(_uiLanguage);
+        EnvironmentWarning = _envStatus.WarningMessage;
+
+        AppendLog(new LogEntry
+        {
+            Severity = _envStatus.CanUseRawLayer2 ? LogSeverity.Success : LogSeverity.Warning,
+            Module = "Environment",
+            Message = _envStatus.CanUseRawLayer2
+                ? $"Yönetici yetkisi ve Npcap sürücüsü aktif ({_envStatus.PcapVersion}, {_envStatus.DetectedPcapDevices} arayüz)."
+                : _envStatus.WarningMessage
+        });
+
+        RefreshAdapters(prevAdapterId);
+        return _envStatus;
+    }
+
+    public void AppendExternalLog(LogSeverity severity, string module, string message)
+        => AppendLog(new LogEntry { Severity = severity, Module = module, Message = message });
+
+    public void SetPassiveGuideMessage(string message)
+        => RunOnUiThread(() => CableSwapGuideText = message);
+
     public void UpdateEnvironmentBadge(string lang)
     {
         _uiLanguage = string.Equals(lang, "en", StringComparison.OrdinalIgnoreCase) ? "en" : "tr";
@@ -469,7 +500,9 @@ public sealed class MainViewModel : ObservableObject
         RefreshSelectedDeviceDetails();
     }
 
-    private void RefreshAdapters()
+    private void RefreshAdapters() => RefreshAdapters(SelectedAdapter?.Id);
+
+    private void RefreshAdapters(string? preferredAdapterId)
     {
         Adapters.Clear();
         var active = _nicService.GetActiveAdapters(_envStatus.IsNpcapAvailable);
@@ -478,7 +511,11 @@ public sealed class MainViewModel : ObservableObject
             Adapters.Add(nic);
         }
 
-        SelectedAdapter = Adapters.FirstOrDefault();
+        SelectedAdapter = (!string.IsNullOrWhiteSpace(preferredAdapterId)
+                ? Adapters.FirstOrDefault(a => string.Equals(a.Id, preferredAdapterId, StringComparison.OrdinalIgnoreCase))
+                : null)
+            ?? Adapters.FirstOrDefault();
+
         AppendLog(new LogEntry
         {
             Severity = LogSeverity.Info,
@@ -824,16 +861,41 @@ public sealed class MainViewModel : ObservableObject
         list.Add(item);
     }
 
-    public void StartPassiveListen()
+    public void StartPassiveListen() => StartPassiveListenInternal(fromCableSwap: false);
+
+    private bool StartPassiveListenInternal(bool fromCableSwap)
     {
         if (SelectedAdapter is null || IsPassiveListening)
-            return;
+            return IsPassiveListening;
+
+        // Npcap yeni kurulduysa veya USB-Ethernet sonradan takıldıysa önce otomatik tazele
+        if (!_envStatus.CanUseRawLayer2 || string.IsNullOrWhiteSpace(SelectedAdapter.PcapDeviceName))
+        {
+            ReinitializeEnvironment();
+        }
+
+        if (SelectedAdapter is null)
+            return false;
+
+        if (!_envStatus.CanUseRawLayer2)
+        {
+            string specificErr = !_envStatus.IsNpcapAvailable && !_envStatus.IsNpcapDriverFilesPresent
+                ? "Bu bilgisayarda Npcap sürücüsü yüklü değil. Pasif Dinleme ve Ethernet Sök-Tak için Npcap kurulumu gereklidir."
+                : (!_envStatus.IsAdministrator
+                    ? "Npcap sürücüsü yüklü ancak Pasif Dinleme ve Sök-Tak için Yönetici (Administrator) yetkisi gereklidir."
+                    : "Npcap sürücüsü aktif yakalama arayüzü döndürmedi. Npcap onarımı veya Yönetici olarak yeniden başlatma gereklidir.");
+
+            CableSwapGuideText = $"⚠ {specificErr}";
+            AppendLog(new LogEntry { Severity = LogSeverity.Warning, Module = "Pasif Dinleyici", Message = specificErr });
+            Layer2PrerequisiteRequested?.Invoke(fromCableSwap);
+            return false;
+        }
 
         if (!_passiveSniffer.Start(SelectedAdapter, _envStatus.CanUseRawLayer2, out var err))
         {
             CableSwapGuideText = $"⚠ {err}";
             AppendLog(new LogEntry { Severity = LogSeverity.Warning, Module = "Pasif Dinleyici", Message = err });
-            return;
+            return false;
         }
 
         IsPassiveListening = true;
@@ -841,6 +903,7 @@ public sealed class MainViewModel : ObservableObject
         CableSwapGuideText =
             $"👂 Pasif Promiscuous dinleme aktif ({SelectedAdapter.Name} — {SelectedAdapter.IpAddress}). " +
             "Farklı alt ağlardaki (ör. 10.10.10.x) tüm ARP/DHCP/IPv4/PROFINET/LLDP paketleri yakalanıyor...";
+        return true;
     }
 
     public void StopPassiveListen()
@@ -852,15 +915,14 @@ public sealed class MainViewModel : ObservableObject
         CableSwapGuideText = "Pasif dinleme durduruldu. Yakalanan cihazları inceleyebilir veya ana envantere aktarabilirsiniz.";
     }
 
-    private void ArmCableSwapMode()
+    public void ArmCableSwapMode()
     {
         if (SelectedAdapter is null)
             return;
 
         if (!IsPassiveListening)
         {
-            StartPassiveListen();
-            if (!IsPassiveListening)
+            if (!StartPassiveListenInternal(fromCableSwap: true))
                 return;
         }
 

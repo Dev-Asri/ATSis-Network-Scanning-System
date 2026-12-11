@@ -423,6 +423,8 @@ public static class PdfReportExporter
         return lo > 0 ? text[..lo] + "…" : "…";
     }
 
+    public static void EnsureFontResolverInitialized() => EnsureFontResolver();
+
     private static void EnsureFontResolver()
     {
         lock (FontResolverSync)

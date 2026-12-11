@@ -280,10 +280,29 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- 8. SINIFLANDIRMA, LAA VE GÜVENLİK UYARILARI -->
+                    <!-- 8. ANA SEKME 3: GELİŞMİŞ PİNG TESTİ -->
+                    <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="20,16" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="📶 8. Sekme 3: Gelişmiş Ping Testi (ICMP/TCP, Canlı RTT Grafiği &amp; Traceroute)" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
+                                • <Bold>Çoklu Hedef + Envanterden / Pasiften Aktarım:</Bold> Elle bir veya birden fazla IP/Hostname (virgül/boşlukla ayrılmış; TCP için <Run FontFamily="Consolas" Foreground="#7DD3FC">192.168.1.10:102</Run>) ekleyebilir veya ana tarama / pasif listelerdeki cihazları tek tıkla aktarabilirsiniz.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
+                                • <Bold>ICMP Echo &amp; Firewall Dostu TCP Port Ping:</Bold> Standart ICMP yanıtı vermeyen PLC/HMI/PC cihazları için salt-okunur <Bold>TCP Port Ping</Bold> (<Run FontFamily="Consolas" Foreground="#7DD3FC">102</Run> S7, <Run FontFamily="Consolas" Foreground="#7DD3FC">502</Run> Modbus, <Run FontFamily="Consolas" Foreground="#7DD3FC">4840</Run> OPC UA, <Run FontFamily="Consolas" Foreground="#7DD3FC">80/443/445</Run>) modunu kullanabilirsiniz.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
+                                • <Bold>OT Korumalı Parametreler &amp; İstatistikler:</Bold> Aralık (<Run FontFamily="Consolas" Foreground="#7DD3FC">500–10000 ms</Run>), Timeout, Paket Boyutu (<Run FontFamily="Consolas" Foreground="#7DD3FC">32–1472 B</Run>), <Bold>DF (Parçalama Yok)</Bold> MTU testi, Sürekli / Adet modu, Min/Ort/Medyan/Max RTT, <Bold>Jitter</Bold>, Kayıp %, Uptime % ve Kesinti süresi canlı izlenir.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap">
+                                • <Bold>Canlı RTT Grafiği, Kesinti Günlüğü, Traceroute &amp; CSV/PDF Rapor:</Bold> Seçili satırın canlı RTT eğrisi, alarm eşiği ve kırmızı paket kayıp çizgileri çizilir; kopma/geri gelme/yüksek gecikme olayları zaman damgasıyla kaydedilir; <Bold>🧭 Traceroute</Bold> hop yolunu listeler; <Bold>📄 Ping CSV</Bold> ve <Bold>📑 Ping PDF</Bold> (A4 Yatay) sonuçları dışa aktarır.
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 9. SINIFLANDIRMA, LAA VE GÜVENLİK UYARILARI -->
                     <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="20,16">
                         <StackPanel>
-                            <TextBlock Text="🧠 8. Akıllı Sınıflandırma, LAA Türetilmiş OUI ve Güvenlik Uyarıları" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
+                            <TextBlock Text="🧠 9. Akıllı Sınıflandırma, LAA Türetilmiş OUI ve Güvenlik Uyarıları" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
                             <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
                                 • <Bold>Router / Gateway Önceliği &amp; UPnP Konsolidasyonu:</Bold> Default Gateway IP, <Italic>UPnP InternetGatewayDevice / WANDevice / WANConnectionDevice</Italic> ve Zyxel IAD/Router modelleri (<Run FontFamily="Consolas" Foreground="#7DD3FC">EX3501</Run> vb.) AP/Repeater metin imzalarından yüksek öncelik alır. Çoklu UPnP XML yanıtlarında root üretici korunur; alt servislerdeki SoC üreticileri (Econet, MediaTek vb.) ana üreticiyi ezmez.
                             </TextBlock>
@@ -386,10 +405,26 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- 5. CLASSIFICATION & WARNINGS -->
+                    <!-- 5. ADVANCED PING TEST TAB -->
+                    <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="20,16" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="📶 5. Advanced Ping Test Tab (ICMP/TCP, Live RTT Chart &amp; Traceroute)" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
+                                • <Bold>Multi-Target Monitoring &amp; 1-Click Import:</Bold> Add one or multiple IPs/hostnames (or <Run FontFamily="Consolas" Foreground="#7DD3FC">ip:port</Run> for TCP) or import directly from the Inventory and Passive tables.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
+                                • <Bold>ICMP Echo &amp; Read-Only TCP Port Ping:</Bold> Measure latency even on ICMP-blocked hosts via read-only TCP handshakes (<Run FontFamily="Consolas" Foreground="#7DD3FC">102</Run> S7, <Run FontFamily="Consolas" Foreground="#7DD3FC">502</Run> Modbus, <Run FontFamily="Consolas" Foreground="#7DD3FC">4840</Run> OPC UA, <Run FontFamily="Consolas" Foreground="#7DD3FC">80/443/445</Run>) with OT-safe intervals (<Run FontFamily="Consolas" Foreground="#7DD3FC">500–10000 ms</Run>), payload size (<Run FontFamily="Consolas" Foreground="#7DD3FC">32–1472 B</Run>), and DF (MTU) flag.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap">
+                                • <Bold>Live RTT Chart, Jitter, Outage Log, Traceroute &amp; CSV/PDF Export:</Bold> Tracks Min/Avg/Median/Max RTT, Jitter, Loss %, Uptime %, high-latency alerts (optional audio beep), read-only ICMP Traceroute hops, and exports to CSV or A4 Landscape PDF.
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 6. CLASSIFICATION & WARNINGS -->
                     <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="20,16">
                         <StackPanel>
-                            <TextBlock Text="🧠 5. Smart Classification, Virtual/Proxy LAA &amp; Security Alerts" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
+                            <TextBlock Text="🧠 6. Smart Classification, Virtual/Proxy LAA &amp; Security Alerts" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
                             <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
                                 • <Bold>Router/Gateway Priority &amp; UPnP Consolidation:</Bold> Default Gateway IP, <Italic>UPnP InternetGatewayDevice / WANDevice</Italic>, and router models (<Run FontFamily="Consolas" Foreground="#7DD3FC">EX3501</Run>) take priority over AP/Repeater signatures; root UPnP manufacturers are preserved over nested SoC vendors (Econet, MediaTek).
                             </TextBlock>

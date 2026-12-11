@@ -1117,6 +1117,264 @@
                         </Border>
                     </Grid>
                 </TabItem>
+
+                <!-- SEKME 3: GELİŞMİŞ PİNG TESTİ, CANLI RTT GRAFİĞİ, KESİNTİ GÜNLÜĞÜ & TRACEROUTE -->
+                <TabItem x:Name="TabAdvancedPing" Header="📶 Gelişmiş Ping Testi">
+                    <Grid Margin="6">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="1.3*" MinHeight="165" />
+                            <RowDefinition Height="5" />
+                            <RowDefinition Height="1.0*" MinHeight="165" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Üst Kontrol Kartı -->
+                        <Border Grid.Row="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}"
+                                BorderThickness="1" CornerRadius="6" Padding="9,7" Margin="0,0,0,7">
+                            <StackPanel>
+                                <!-- Satır 1: Hedef Ekleme & İçe Aktarma -->
+                                <WrapPanel Margin="0,0,0,6">
+                                    <TextBlock x:Name="LblPingTarget" Text="IP / Host:" VerticalAlignment="Center"
+                                               FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,5,4" />
+                                    <TextBox x:Name="TxtPingTargetInput"
+                                             Text="{Binding NewPingTargetInput, UpdateSourceTrigger=PropertyChanged}"
+                                             KeyDown="TxtPingTargetInput_KeyDown"
+                                             Width="185" Height="27" VerticalContentAlignment="Center" Padding="6,0" Margin="0,0,6,4"
+                                             Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}"
+                                             ToolTip="Bir veya birden fazla IP/Hostname girin (virgül/boşluk ile ayrılabilir; TCP için 192.168.1.10:102 yazabilirsiniz)." />
+
+                                    <TextBlock x:Name="LblPingMode" Text="Mod:" VerticalAlignment="Center"
+                                               FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,4,4" />
+                                    <ComboBox ItemsSource="{Binding PingModeOptions}"
+                                              SelectedIndex="{Binding SelectedPingModeIndex}"
+                                              Width="122" Height="27" Margin="0,0,6,4" />
+
+                                    <TextBlock x:Name="LblPingPort" Text="Port:" VerticalAlignment="Center"
+                                               FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,4,4" />
+                                    <TextBox Text="{Binding PingTcpPort, UpdateSourceTrigger=PropertyChanged}"
+                                             IsEnabled="{Binding IsTcpPingMode, Mode=OneWay}"
+                                             Width="58" Height="27" VerticalContentAlignment="Center" Padding="5,0" Margin="0,0,6,4"
+                                             Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}"
+                                             ToolTip="TCP Port Ping hedef portu (ör. 102 S7, 502 Modbus, 4840 OPC UA, 80/443/445)" />
+
+                                    <Button x:Name="BtnPingAdd" Content="➕ Ekle"
+                                            Command="{Binding AddPingTargetCommand}"
+                                            Style="{StaticResource PrimaryButton}" Height="27" Padding="10,0" Margin="0,0,6,4" />
+                                    <Button x:Name="BtnPingImportInv" Content="📥 Envanterden Aktar"
+                                            Command="{Binding ImportInventoryToPingCommand}"
+                                            Style="{StaticResource SecondaryButton}" Height="27" Padding="9,0" Margin="0,0,6,4"
+                                            ToolTip="Ana tarama envanterindeki tüm IP'li cihazları tek tıkla ping listesine aktarır." />
+                                    <Button x:Name="BtnPingImportPas" Content="📥 Pasiften Aktar"
+                                            Command="{Binding ImportPassiveToPingCommand}"
+                                            Style="{StaticResource SecondaryButton}" Height="27" Padding="9,0" Margin="0,0,6,4"
+                                            ToolTip="Pasif / Sök-Tak tablosundaki seçili (veya tüm IP'li) cihazları ping listesine aktarır." />
+                                    <Button x:Name="BtnPingRemove" Content="🗑 Sil"
+                                            Command="{Binding RemoveSelectedPingTargetCommand}"
+                                            Style="{StaticResource SecondaryButton}" Height="27" Padding="8,0" Margin="0,0,6,4" />
+                                    <Button x:Name="BtnPingClear" Content="🧹 Temizle"
+                                            Command="{Binding ClearPingTargetsCommand}"
+                                            Style="{StaticResource SecondaryButton}" Height="27" Padding="8,0" Margin="0,0,0,4" />
+                                </WrapPanel>
+
+                                <!-- Satır 2: Test Parametreleri (OT Hat Korumalı) -->
+                                <WrapPanel Margin="0,0,0,6">
+                                    <TextBlock x:Name="LblPingInterval" Text="Aralık (ms):" VerticalAlignment="Center"
+                                               FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,4,4" />
+                                    <TextBox Text="{Binding PingIntervalMs, UpdateSourceTrigger=PropertyChanged}"
+                                             Width="58" Height="25" VerticalContentAlignment="Center" Padding="4,0" Margin="0,0,8,4"
+                                             Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}"
+                                             ToolTip="Ping turları arası bekleme (500–10000 ms; OT güvenliği için alt sınır 500 ms)." />
+
+                                    <TextBlock x:Name="LblPingTimeout" Text="Timeout (ms):" VerticalAlignment="Center"
+                                               FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,4,4" />
+                                    <TextBox Text="{Binding PingTimeoutMs, UpdateSourceTrigger=PropertyChanged}"
+                                             Width="58" Height="25" VerticalContentAlignment="Center" Padding="4,0" Margin="0,0,8,4"
+                                             Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}"
+                                             ToolTip="Yanıt zaman aşımı (300–5000 ms)." />
+
+                                    <TextBlock x:Name="LblPingSize" Text="Boyut (B):" VerticalAlignment="Center"
+                                               FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,4,4" />
+                                    <TextBox Text="{Binding PingPayloadBytes, UpdateSourceTrigger=PropertyChanged}"
+                                             Width="54" Height="25" VerticalContentAlignment="Center" Padding="4,0" Margin="0,0,8,4"
+                                             Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}"
+                                             ToolTip="ICMP yük boyutu (32–1472 byte; MTU/kablo testi için DF ile birlikte kullanılabilir)." />
+
+                                    <CheckBox x:Name="ChkPingDf" Content="DF (Parçalama Yok)"
+                                              IsChecked="{Binding PingDontFragment}"
+                                              VerticalAlignment="Center" FontSize="11" Margin="0,0,10,4"
+                                              ToolTip="Don't Fragment bayrağını aktif eder (MTU sınırı testi)." />
+
+                                    <CheckBox x:Name="ChkPingContinuous" Content="Sürekli"
+                                              IsChecked="{Binding PingContinuous}"
+                                              VerticalAlignment="Center" FontSize="11" Margin="0,0,6,4" />
+
+                                    <TextBlock x:Name="LblPingCount" Text="Adet:" VerticalAlignment="Center"
+                                               FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,4,4" />
+                                    <TextBox Text="{Binding PingMaxCount, UpdateSourceTrigger=PropertyChanged}"
+                                             IsEnabled="{Binding IsPingCountEditable, Mode=OneWay}"
+                                             Width="50" Height="25" VerticalContentAlignment="Center" Padding="4,0" Margin="0,0,10,4"
+                                             Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}" />
+
+                                    <TextBlock x:Name="LblPingAlarm" Text="Alarm Eşiği (ms):" VerticalAlignment="Center"
+                                               FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,4,4" />
+                                    <TextBox Text="{Binding PingHighLatencyThresholdMs, UpdateSourceTrigger=PropertyChanged}"
+                                             Width="52" Height="25" VerticalContentAlignment="Center" Padding="4,0" Margin="0,0,8,4"
+                                             Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}"
+                                             ToolTip="Bu gecikmeyi aşan paketler Yüksek Gecikme olarak vurgulanır ve alarm günlüğüne düşer." />
+
+                                    <CheckBox x:Name="ChkPingBeep" Content="🔔 Sesli Uyarı"
+                                              IsChecked="{Binding PingBeepOnAlert}"
+                                              VerticalAlignment="Center" FontSize="11" Margin="0,0,0,4" />
+                                </WrapPanel>
+
+                                <!-- Satır 3: Başlat / Durdur / Traceroute / Rapor + Durum Çubuğu -->
+                                <WrapPanel>
+                                    <Button x:Name="BtnPingStart" Content="▶ Ping Başlat"
+                                            Command="{Binding StartPingTestCommand}"
+                                            Style="{StaticResource PrimaryButton}" Height="28" Padding="12,0" Margin="0,0,6,2" />
+                                    <Button x:Name="BtnPingStop" Content="■ Durdur"
+                                            Command="{Binding StopPingTestCommand}"
+                                            Style="{StaticResource DangerButton}" Height="28" Padding="10,0" Margin="0,0,6,2" />
+                                    <Button x:Name="BtnPingReset" Content="↻ İstatistik Sıfırla"
+                                            Command="{Binding ResetPingStatsCommand}"
+                                            Style="{StaticResource SecondaryButton}" Height="28" Padding="9,0" Margin="0,0,6,2" />
+                                    <Button x:Name="BtnPingTraceroute" Content="🧭 Traceroute"
+                                            Command="{Binding RunTracerouteCommand}"
+                                            Style="{StaticResource SecondaryButton}" Height="28" Padding="9,0" Margin="0,0,6,2"
+                                            ToolTip="Seçili hedefe giden router/switch atlamalarını salt-okunur ICMP TTL ile listeler." />
+                                    <Button x:Name="BtnPingExportCsv" Content="📄 Ping CSV"
+                                            Click="BtnPingExportCsv_Click"
+                                            Style="{StaticResource SuccessButton}" Height="28" Padding="9,0" Margin="0,0,6,2" />
+                                    <Button x:Name="BtnPingExportPdf" Content="📑 Ping PDF"
+                                            Click="BtnPingExportPdf_Click"
+                                            Style="{StaticResource DangerButton}" Height="28" Padding="9,0" Margin="0,0,10,2" />
+                                    <TextBlock Text="{Binding PingStatusText, Mode=OneWay}"
+                                               VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource TextMuted}"
+                                               TextTrimming="CharacterEllipsis" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Orta: Çoklu Hedef Canlı Ping İstatistik Tablosu -->
+                        <Border Grid.Row="1" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}"
+                                BorderThickness="1" CornerRadius="6" Padding="8">
+                            <DockPanel>
+                                <TextBlock x:Name="TxtPingTableHeader" DockPanel.Dock="Top"
+                                           Text="Çoklu Hedef Ping İzleme &amp; Jitter / Kayıp İstatistikleri (Grafik için satır seçin)"
+                                           FontWeight="Bold" FontSize="12" Foreground="{DynamicResource TextAccent}" Margin="0,0,0,5" />
+
+                                <DataGrid x:Name="DgPingTargets"
+                                          ItemsSource="{Binding PingTargets}"
+                                          SelectedItem="{Binding SelectedPingTarget}"
+                                          AutoGenerateColumns="False"
+                                          RowHeight="25"
+                                          EnableRowVirtualization="False"
+                                          EnableColumnVirtualization="False"
+                                          ScrollViewer.HorizontalScrollBarVisibility="Visible"
+                                          ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                    <DataGrid.RowStyle>
+                                        <Style TargetType="DataGridRow">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsHighLatency, Mode=OneWay}" Value="True">
+                                                    <Setter Property="Background" Value="#26D97706" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding IsDown, Mode=OneWay}" Value="True">
+                                                    <Setter Property="Background" Value="#33DC2626" />
+                                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </DataGrid.RowStyle>
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn x:Name="ColPingStatus" Header="Durum" Binding="{Binding StatusBadge, Mode=OneWay}" Width="125" />
+                                        <DataGridTextColumn x:Name="ColPingHost" Header="Hedef" Binding="{Binding TargetHost, Mode=OneWay}" Width="120" />
+                                        <DataGridTextColumn x:Name="ColPingLabel" Header="Etiket" Binding="{Binding Label, Mode=OneWay}" Width="140" />
+                                        <DataGridTextColumn x:Name="ColPingMode" Header="Mod" Binding="{Binding ModeDisplay, Mode=OneWay}" Width="74" />
+                                        <DataGridTextColumn x:Name="ColPingLast" Header="Son RTT" Binding="{Binding LastRttText, Mode=OneWay}" Width="84" />
+                                        <DataGridTextColumn x:Name="ColPingMin" Header="Min" Binding="{Binding MinRttText, Mode=OneWay}" Width="64" />
+                                        <DataGridTextColumn x:Name="ColPingAvg" Header="Ort" Binding="{Binding AvgRttText, Mode=OneWay}" Width="70" />
+                                        <DataGridTextColumn x:Name="ColPingMed" Header="Medyan" Binding="{Binding MedianRttText, Mode=OneWay}" Width="70" />
+                                        <DataGridTextColumn x:Name="ColPingMax" Header="Max" Binding="{Binding MaxRttText, Mode=OneWay}" Width="64" />
+                                        <DataGridTextColumn x:Name="ColPingJitter" Header="Jitter" Binding="{Binding JitterText, Mode=OneWay}" Width="70" />
+                                        <DataGridTextColumn x:Name="ColPingSent" Header="Gönderilen" Binding="{Binding SentCount, Mode=OneWay}" Width="74" />
+                                        <DataGridTextColumn x:Name="ColPingLost" Header="Kayıp" Binding="{Binding LostCount, Mode=OneWay}" Width="56" />
+                                        <DataGridTextColumn x:Name="ColPingLossPct" Header="Kayıp %" Binding="{Binding LossPercentText, Mode=OneWay}" Width="66" />
+                                        <DataGridTextColumn x:Name="ColPingUptime" Header="Uptime %" Binding="{Binding UptimePercentText, Mode=OneWay}" Width="74" />
+                                        <DataGridTextColumn x:Name="ColPingTtl" Header="TTL" Binding="{Binding TtlText, Mode=OneWay}" Width="48" />
+                                        <DataGridTextColumn x:Name="ColPingOutages" Header="Kesinti" Binding="{Binding OutageCount, Mode=OneWay}" Width="58" />
+                                        <DataGridTextColumn x:Name="ColPingLastOutage" Header="Son Kesinti" Binding="{Binding LastOutageText, Mode=OneWay}" Width="145" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                        </Border>
+
+                        <GridSplitter Grid.Row="2" Style="{StaticResource HorizontalSplitterStyle}" />
+
+                        <!-- Alt: Sol Canlı RTT Grafiği | Sağ Kesinti & Alarm Günlüğü + Traceroute -->
+                        <Grid Grid.Row="3">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.25*" MinWidth="300" />
+                                <ColumnDefinition Width="5" />
+                                <ColumnDefinition Width="1.0*" MinWidth="260" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Canlı RTT Çizgi Grafiği -->
+                            <Border Grid.Column="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}"
+                                    BorderThickness="1" CornerRadius="6" Padding="8">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top"
+                                               Text="{Binding SelectedPingChartSummary, Mode=OneWay}"
+                                               FontWeight="SemiBold" FontSize="11.5" Foreground="{DynamicResource TextAccent}"
+                                               TextTrimming="CharacterEllipsis" Margin="0,0,0,5" />
+                                    <Border Background="{DynamicResource BgSubCard}" BorderBrush="{DynamicResource BorderSub}"
+                                            BorderThickness="1" CornerRadius="4" Padding="2">
+                                        <Canvas x:Name="PingChartCanvas" ClipToBounds="True" SizeChanged="PingChartCanvas_SizeChanged" />
+                                    </Border>
+                                </DockPanel>
+                            </Border>
+
+                            <GridSplitter Grid.Column="1" Style="{StaticResource VerticalSplitterStyle}" />
+
+                            <!-- Sağ Alt Sekmeler: Alarm Günlüğü & Traceroute -->
+                            <TabControl Grid.Column="2" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderCard}" BorderThickness="1">
+                                <TabItem x:Name="TabPingEvents" Header="🔔 Kesinti &amp; Alarm Günlüğü">
+                                    <DataGrid x:Name="DgPingEvents"
+                                              ItemsSource="{Binding PingEvents}"
+                                              AutoGenerateColumns="False"
+                                              RowHeight="22" FontSize="11"
+                                              EnableRowVirtualization="False"
+                                              EnableColumnVirtualization="False"
+                                              ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn x:Name="ColPingEvtTime" Header="Saat" Binding="{Binding Time, Mode=OneWay}" Width="66" />
+                                            <DataGridTextColumn x:Name="ColPingEvtTarget" Header="Hedef" Binding="{Binding Target, Mode=OneWay}" Width="110" />
+                                            <DataGridTextColumn x:Name="ColPingEvtType" Header="Olay" Binding="{Binding EventType, Mode=OneWay}" Width="122" />
+                                            <DataGridTextColumn x:Name="ColPingEvtDetail" Header="Detay" Binding="{Binding Details, Mode=OneWay}" Width="240" MinWidth="160" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </TabItem>
+
+                                <TabItem x:Name="TabPingTraceroute" Header="🧭 Traceroute (Atlama Yolu)">
+                                    <DataGrid x:Name="DgTraceroute"
+                                              ItemsSource="{Binding TracerouteHops}"
+                                              AutoGenerateColumns="False"
+                                              RowHeight="22" FontSize="11"
+                                              EnableRowVirtualization="False"
+                                              EnableColumnVirtualization="False"
+                                              ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn x:Name="ColTrHop" Header="Hop" Binding="{Binding Hop, Mode=OneWay}" Width="42" />
+                                            <DataGridTextColumn x:Name="ColTrIp" Header="IP Adresi" Binding="{Binding IpAddress, Mode=OneWay}" Width="115" />
+                                            <DataGridTextColumn x:Name="ColTrHost" Header="Hostname (PTR)" Binding="{Binding Hostname, Mode=OneWay}" Width="155" />
+                                            <DataGridTextColumn x:Name="ColTrRtt" Header="RTT" Binding="{Binding RttText, Mode=OneWay}" Width="64" />
+                                            <DataGridTextColumn x:Name="ColTrStatus" Header="Durum" Binding="{Binding Status, Mode=OneWay}" Width="115" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </TabItem>
+                            </TabControl>
+                        </Grid>
+                    </Grid>
+                </TabItem>
             </TabControl>
         </Grid>
     </DockPanel>

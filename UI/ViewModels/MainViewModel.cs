@@ -22,6 +22,8 @@ public sealed class MainViewModel : ObservableObject
     private System.Windows.Threading.DispatcherTimer? _linkMonitorTimer;
     private bool? _lastAdapterLinkUp;
     private CancellationTokenSource? _scanCts;
+    private CancellationTokenSource? _pingCts;
+    private CancellationTokenSource? _tracerouteCts;
     private string _uiLanguage = "tr";
 
     public ScanExecutionSummary? LastScanSummary { get; private set; }
@@ -40,6 +42,10 @@ public sealed class MainViewModel : ObservableObject
         SelectedDeviceDetails = new ObservableCollection<DeviceDetailRow>();
         PassiveDevices = new ObservableCollection<PassiveCapturedDeviceViewModel>();
         PassivePacketEvents = new ObservableCollection<PassivePacketEventRow>();
+        PingTargets = new ObservableCollection<PingTargetViewModel>();
+        PingEvents = new ObservableCollection<PingEventRow>();
+        TracerouteHops = new ObservableCollection<TracerouteHopRow>();
+        PingModeOptions = new ObservableCollection<string> { "ICMP Echo", "TCP Port Ping" };
         Logs = new ObservableCollection<LogEntry>();
         Adapters = new ObservableCollection<NetworkAdapterInfo>();
         CategoryFilterOptions = new ObservableCollection<string>(
@@ -112,6 +118,26 @@ public sealed class MainViewModel : ObservableObject
             async () => await SetAdapterDhcpAsync(),
             () => !IsApplyingAdapterIp && !IsScanning && !IsPassiveListening && SelectedAdapter is not null);
 
+        AddPingTargetCommand = new RelayCommand(AddPingTargetsFromInput);
+        RemoveSelectedPingTargetCommand = new RelayCommand(RemoveSelectedPingTarget, () => !IsPingRunning && SelectedPingTarget is not null);
+        ImportInventoryToPingCommand = new RelayCommand(ImportInventoryDevicesToPing, () => Devices.Count > 0);
+        ImportPassiveToPingCommand = new RelayCommand(ImportPassiveDevicesToPing, () => PassiveDevices.Count > 0);
+        StartPingTestCommand = new RelayCommand(async () => await StartPingTestAsync(), () => !IsPingRunning && PingTargets.Count > 0);
+        StopPingTestCommand = new RelayCommand(StopPingTest, () => IsPingRunning);
+        ResetPingStatsCommand = new RelayCommand(ResetPingStatistics, () => PingTargets.Count > 0);
+        ClearPingTargetsCommand = new RelayCommand(ClearPingTargets, () => !IsPingRunning && (PingTargets.Count > 0 || PingEvents.Count > 0 || TracerouteHops.Count > 0));
+        RunTracerouteCommand = new RelayCommand(async () => await RunTracerouteAsync(), () => !IsTracerouteRunning);
+        StopTracerouteCommand = new RelayCommand(StopTraceroute, () => IsTracerouteRunning);
+
+        Devices.CollectionChanged += (_, _) => ImportInventoryToPingCommand.RaiseCanExecuteChanged();
+        PassiveDevices.CollectionChanged += (_, _) => ImportPassiveToPingCommand.RaiseCanExecuteChanged();
+        PingTargets.CollectionChanged += (_, _) =>
+        {
+            StartPingTestCommand.RaiseCanExecuteChanged();
+            ResetPingStatsCommand.RaiseCanExecuteChanged();
+            ClearPingTargetsCommand.RaiseCanExecuteChanged();
+        };
+
         RefreshSelectedDeviceDetails();
         InitializeEnvironment();
     }
@@ -121,6 +147,10 @@ public sealed class MainViewModel : ObservableObject
     public ObservableCollection<DeviceDetailRow> SelectedDeviceDetails { get; }
     public ObservableCollection<PassiveCapturedDeviceViewModel> PassiveDevices { get; }
     public ObservableCollection<PassivePacketEventRow> PassivePacketEvents { get; }
+    public ObservableCollection<PingTargetViewModel> PingTargets { get; }
+    public ObservableCollection<PingEventRow> PingEvents { get; }
+    public ObservableCollection<TracerouteHopRow> TracerouteHops { get; }
+    public ObservableCollection<string> PingModeOptions { get; }
     public ICollectionView DevicesView { get; }
     public ObservableCollection<LogEntry> Logs { get; }
     public ObservableCollection<string> CategoryFilterOptions { get; }
@@ -140,9 +170,21 @@ public sealed class MainViewModel : ObservableObject
     public RelayCommand ImportPassiveToInventoryCommand { get; }
     public RelayCommand ApplyStaticIpCommand { get; }
     public RelayCommand SetAdapterDhcpCommand { get; }
+    public RelayCommand AddPingTargetCommand { get; }
+    public RelayCommand RemoveSelectedPingTargetCommand { get; }
+    public RelayCommand ImportInventoryToPingCommand { get; }
+    public RelayCommand ImportPassiveToPingCommand { get; }
+    public RelayCommand StartPingTestCommand { get; }
+    public RelayCommand StopPingTestCommand { get; }
+    public RelayCommand ResetPingStatsCommand { get; }
+    public RelayCommand ClearPingTargetsCommand { get; }
+    public RelayCommand RunTracerouteCommand { get; }
+    public RelayCommand StopTracerouteCommand { get; }
 
     public event Action? ScanCompleted;
     public event Action? PassiveListenStopped;
+    public event Action? PingChartUpdated;
+    public event Action? PingTestStopped;
     public event Action<bool>? Layer2PrerequisiteRequested;
 
     private EnvironmentStatus _envStatus = new(false, false, "", 0, "");
@@ -1416,6 +1458,590 @@ public sealed class MainViewModel : ObservableObject
             Severity = LogSeverity.Success,
             Module = "Export",
             Message = $"Yatay (A4 Landscape) PDF dışa aktarma tamamlandı ({snapshot.Count} cihaz): {filePath}"
+        });
+    }
+
+    // ==================== GELİŞMİŞ PİNG TESTİ & TRACEROUTE ====================
+
+    private PingTargetViewModel? _selectedPingTarget;
+    public PingTargetViewModel? SelectedPingTarget
+    {
+        get => _selectedPingTarget;
+        set
+        {
+            if (SetProperty(ref _selectedPingTarget, value))
+            {
+                RemoveSelectedPingTargetCommand.RaiseCanExecuteChanged();
+                UpdateSelectedPingChartSummary();
+                PingChartUpdated?.Invoke();
+            }
+        }
+    }
+
+    private string _newPingTargetInput = string.Empty;
+    public string NewPingTargetInput
+    {
+        get => _newPingTargetInput;
+        set => SetProperty(ref _newPingTargetInput, value);
+    }
+
+    private int _selectedPingModeIndex;
+    public int SelectedPingModeIndex
+    {
+        get => _selectedPingModeIndex;
+        set
+        {
+            if (SetProperty(ref _selectedPingModeIndex, Math.Clamp(value, 0, 1)))
+                OnPropertyChanged(nameof(IsTcpPingMode));
+        }
+    }
+
+    public bool IsTcpPingMode => SelectedPingModeIndex == 1;
+
+    private int _pingTcpPort = 102;
+    public int PingTcpPort
+    {
+        get => _pingTcpPort;
+        set => SetProperty(ref _pingTcpPort, Math.Clamp(value, 1, 65535));
+    }
+
+    private int _pingIntervalMs = 1000;
+    public int PingIntervalMs
+    {
+        get => _pingIntervalMs;
+        set => SetProperty(ref _pingIntervalMs, Math.Clamp(value, 500, 10000));
+    }
+
+    private int _pingTimeoutMs = 1000;
+    public int PingTimeoutMs
+    {
+        get => _pingTimeoutMs;
+        set => SetProperty(ref _pingTimeoutMs, Math.Clamp(value, 300, 5000));
+    }
+
+    private int _pingPayloadBytes = 32;
+    public int PingPayloadBytes
+    {
+        get => _pingPayloadBytes;
+        set => SetProperty(ref _pingPayloadBytes, Math.Clamp(value, 32, 1472));
+    }
+
+    private bool _pingDontFragment;
+    public bool PingDontFragment
+    {
+        get => _pingDontFragment;
+        set => SetProperty(ref _pingDontFragment, value);
+    }
+
+    private bool _pingContinuous = true;
+    public bool PingContinuous
+    {
+        get => _pingContinuous;
+        set
+        {
+            if (SetProperty(ref _pingContinuous, value))
+                OnPropertyChanged(nameof(IsPingCountEditable));
+        }
+    }
+
+    public bool IsPingCountEditable => !PingContinuous;
+
+    private int _pingMaxCount = 20;
+    public int PingMaxCount
+    {
+        get => _pingMaxCount;
+        set => SetProperty(ref _pingMaxCount, Math.Clamp(value, 1, 10000));
+    }
+
+    private int _pingHighLatencyThresholdMs = 20;
+    public int PingHighLatencyThresholdMs
+    {
+        get => _pingHighLatencyThresholdMs;
+        set
+        {
+            if (SetProperty(ref _pingHighLatencyThresholdMs, Math.Clamp(value, 1, 5000)))
+                PingChartUpdated?.Invoke();
+        }
+    }
+
+    private bool _pingBeepOnAlert;
+    public bool PingBeepOnAlert
+    {
+        get => _pingBeepOnAlert;
+        set => SetProperty(ref _pingBeepOnAlert, value);
+    }
+
+    private bool _isPingRunning;
+    public bool IsPingRunning
+    {
+        get => _isPingRunning;
+        private set
+        {
+            if (SetProperty(ref _isPingRunning, value))
+            {
+                StartPingTestCommand.RaiseCanExecuteChanged();
+                StopPingTestCommand.RaiseCanExecuteChanged();
+                RemoveSelectedPingTargetCommand.RaiseCanExecuteChanged();
+                ClearPingTargetsCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+
+    private bool _isTracerouteRunning;
+    public bool IsTracerouteRunning
+    {
+        get => _isTracerouteRunning;
+        private set
+        {
+            if (SetProperty(ref _isTracerouteRunning, value))
+            {
+                RunTracerouteCommand.RaiseCanExecuteChanged();
+                StopTracerouteCommand.RaiseCanExecuteChanged();
+            }
+        }
+    }
+
+    private string _pingStatusText = "Hazır — IP/Hostname ekleyin veya Envanter / Pasif tablodan aktarın.";
+    public string PingStatusText
+    {
+        get => _pingStatusText;
+        private set => SetProperty(ref _pingStatusText, value);
+    }
+
+    private string _selectedPingChartSummary = "Canlı RTT Grafiği — Listeden bir hedef seçin";
+    public string SelectedPingChartSummary
+    {
+        get => _selectedPingChartSummary;
+        private set => SetProperty(ref _selectedPingChartSummary, value);
+    }
+
+    private void AddPingTargetsFromInput()
+    {
+        if (string.IsNullOrWhiteSpace(NewPingTargetInput))
+            return;
+
+        var mode = SelectedPingModeIndex == 1 ? PingProbeMode.TcpPort : PingProbeMode.Icmp;
+        int port = PingTcpPort;
+
+        var rawTokens = NewPingTargetInput
+            .Split(new[] { ',', ';', '\r', '\n', ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        int added = 0;
+        foreach (string token in rawTokens)
+        {
+            string host = token;
+            PingProbeMode tokenMode = mode;
+            int tokenPort = port;
+
+            // Kullanıcı doğrudan "192.168.1.10:102" yazdıysa otomatik TCP Port Ping olarak tanı
+            int colonIdx = token.LastIndexOf(':');
+            if (colonIdx > 0 && colonIdx < token.Length - 1 &&
+                token.IndexOf(':') == colonIdx &&
+                int.TryParse(token[(colonIdx + 1)..], out int parsedPort) &&
+                parsedPort is >= 1 and <= 65535)
+            {
+                host = token[..colonIdx].Trim();
+                tokenMode = PingProbeMode.TcpPort;
+                tokenPort = parsedPort;
+            }
+
+            if (AddSinglePingTarget(host, "Elle Eklendi", tokenMode, tokenPort))
+                added++;
+        }
+
+        if (added > 0)
+        {
+            NewPingTargetInput = string.Empty;
+            PingStatusText = $"{added} hedef eklendi (Toplam: {PingTargets.Count}).";
+        }
+        else
+        {
+            PingStatusText = "Girilen hedef(ler) zaten listede mevcut.";
+        }
+    }
+
+    private bool AddSinglePingTarget(string host, string label, PingProbeMode mode, int tcpPort)
+    {
+        string cleanHost = host.Trim();
+        if (string.IsNullOrWhiteSpace(cleanHost) || cleanHost == "0.0.0.0" || cleanHost == "—")
+            return false;
+
+        var candidate = new PingTargetViewModel
+        {
+            TargetHost = cleanHost,
+            Label = string.IsNullOrWhiteSpace(label) ? "—" : label.Trim(),
+            Mode = mode,
+            TcpPort = Math.Clamp(tcpPort, 1, 65535)
+        };
+
+        if (PingTargets.Any(t => string.Equals(t.UniqueKey, candidate.UniqueKey, StringComparison.OrdinalIgnoreCase)))
+            return false;
+
+        PingTargets.Add(candidate);
+        SelectedPingTarget ??= candidate;
+        return true;
+    }
+
+    private void RemoveSelectedPingTarget()
+    {
+        if (IsPingRunning || SelectedPingTarget is null)
+            return;
+
+        PingTargets.Remove(SelectedPingTarget);
+        SelectedPingTarget = PingTargets.FirstOrDefault();
+        UpdateSelectedPingChartSummary();
+        PingChartUpdated?.Invoke();
+    }
+
+    private void ImportInventoryDevicesToPing()
+    {
+        var mode = SelectedPingModeIndex == 1 ? PingProbeMode.TcpPort : PingProbeMode.Icmp;
+        int port = PingTcpPort;
+        int added = 0;
+
+        foreach (var dev in Devices)
+        {
+            if (string.IsNullOrWhiteSpace(dev.IpAddress) || dev.IpAddress == "0.0.0.0")
+                continue;
+
+            string label = BuildDevicePingLabel(dev.CategoryLabel, dev.Manufacturer, dev.Hostname);
+            if (AddSinglePingTarget(dev.IpAddress, label, mode, port))
+                added++;
+        }
+
+        PingStatusText = added > 0
+            ? $"Ana envanterden {added} cihaz ping listesine aktarıldı (Toplam: {PingTargets.Count})."
+            : "Ana envanterden aktarılacak yeni IP bulunamadı.";
+    }
+
+    private void ImportPassiveDevicesToPing()
+    {
+        var mode = SelectedPingModeIndex == 1 ? PingProbeMode.TcpPort : PingProbeMode.Icmp;
+        int port = PingTcpPort;
+
+        var candidates = PassiveDevices.Where(p => p.IsSelectedForImport).ToList();
+        if (candidates.Count == 0)
+            candidates = PassiveDevices.ToList();
+
+        int added = 0;
+        foreach (var p in candidates)
+        {
+            if (string.IsNullOrWhiteSpace(p.DetectedIp) || p.DetectedIp == "—" || p.DetectedIp == "0.0.0.0")
+                continue;
+
+            string label = BuildDevicePingLabel(p.SubnetStatus, p.OuiVendor, p.StationOrHostName);
+            if (AddSinglePingTarget(p.DetectedIp, label, mode, port))
+                added++;
+        }
+
+        PingStatusText = added > 0
+            ? $"Pasif / Sök-Tak tablosundan {added} cihaz ping listesine aktarıldı (Toplam: {PingTargets.Count})."
+            : "Pasif tablodan aktarılacak yeni IP bulunamadı.";
+    }
+
+    private static string BuildDevicePingLabel(string? part1, string? part2, string? part3)
+    {
+        var parts = new List<string>();
+        foreach (string? raw in new[] { part1, part2, part3 })
+        {
+            if (string.IsNullOrWhiteSpace(raw) || raw == "—" || raw == "Bilinmiyor" || raw == "Unknown")
+                continue;
+            if (!parts.Any(x => string.Equals(x, raw.Trim(), StringComparison.OrdinalIgnoreCase)))
+                parts.Add(raw.Trim());
+        }
+        return parts.Count > 0 ? string.Join(" · ", parts.Take(2)) : "—";
+    }
+
+    private void ResetPingStatistics()
+    {
+        foreach (var t in PingTargets)
+            t.ResetDisplay();
+        PingEvents.Clear();
+        UpdateSelectedPingChartSummary();
+        PingChartUpdated?.Invoke();
+        PingStatusText = "Tüm ping istatistikleri ve olay günlüğü sıfırlandı.";
+    }
+
+    private void ClearPingTargets()
+    {
+        if (IsPingRunning)
+            return;
+
+        PingTargets.Clear();
+        PingEvents.Clear();
+        TracerouteHops.Clear();
+        SelectedPingTarget = null;
+        UpdateSelectedPingChartSummary();
+        PingChartUpdated?.Invoke();
+        ClearPingTargetsCommand.RaiseCanExecuteChanged();
+        PingStatusText = "Ping listesi temizlendi.";
+    }
+
+    private async Task StartPingTestAsync()
+    {
+        if (IsPingRunning || PingTargets.Count == 0)
+            return;
+
+        _pingCts?.Dispose();
+        _pingCts = new CancellationTokenSource();
+        var ct = _pingCts.Token;
+
+        IsPingRunning = true;
+        int round = 0;
+
+        AppendLog(new LogEntry
+        {
+            Severity = LogSeverity.Info,
+            Module = "Gelişmiş Ping",
+            Message = $"Ping testi başlatıldı ({PingTargets.Count} hedef, Aralık={PingIntervalMs} ms, Timeout={PingTimeoutMs} ms, Boyut={PingPayloadBytes} B, DF={PingDontFragment}, Mod={(PingContinuous ? "Sürekli" : $"{PingMaxCount} paket")})."
+        });
+
+        try
+        {
+            while (!ct.IsCancellationRequested)
+            {
+                round++;
+                var targetsSnapshot = PingTargets.ToList();
+                if (targetsSnapshot.Count == 0)
+                    break;
+
+                int timeoutMs = PingTimeoutMs;
+                int payloadBytes = PingPayloadBytes;
+                bool df = PingDontFragment;
+                int thresholdMs = PingHighLatencyThresholdMs;
+                bool beep = PingBeepOnAlert;
+
+                PingStatusText = PingContinuous
+                    ? $"▶ Ping çalışıyor — Tur #{round} ({targetsSnapshot.Count} hedef | Aralık: {PingIntervalMs} ms)"
+                    : $"▶ Ping çalışıyor — Tur {round} / {PingMaxCount} ({targetsSnapshot.Count} hedef)";
+
+                using var throttle = new SemaphoreSlim(8, 8);
+                var tasks = targetsSnapshot.Select(async target =>
+                {
+                    await throttle.WaitAsync(ct);
+                    try
+                    {
+                        PingSampleResult sample = target.Mode == PingProbeMode.Icmp
+                            ? await AdvancedPingService.SendIcmpPingAsync(target.TargetHost, timeoutMs, payloadBytes, df, ct)
+                            : await AdvancedPingService.SendTcpPingAsync(target.TargetHost, target.TcpPort, timeoutMs, ct);
+
+                        var (wentDown, recovered, outageDuration) = target.Stats.RecordSample(sample, outageThresholdConsecutiveLosses: 2);
+
+                        RunOnUiThread(() =>
+                        {
+                            target.RefreshFromStats(sample, thresholdMs);
+
+                            if (wentDown)
+                            {
+                                AddPingEvent(target.TargetHost, "🔴 KOPTU",
+                                    $"{target.ModeDisplay} ardışık {target.Stats.ConsecutiveLosses} paket kayıp ({sample.StatusText})");
+                                if (beep)
+                                    System.Media.SystemSounds.Beep.Play();
+                            }
+                            else if (recovered)
+                            {
+                                int sec = outageDuration.HasValue ? Math.Max(1, (int)Math.Round(outageDuration.Value.TotalSeconds)) : 1;
+                                AddPingEvent(target.TargetHost, "🟢 GERİ GELDİ",
+                                    $"{target.ModeDisplay} yanıt döndü ({sample.RttMs} ms) — Kesinti süresi: ~{sec} sn");
+                            }
+                            else if (sample.IsFragmentationError)
+                            {
+                                AddPingEvent(target.TargetHost, "⚠ MTU / DF",
+                                    $"Paket parçalanamadı (DF=1, Boyut={payloadBytes} B). Daha düşük boyut deneyin.");
+                            }
+                            else if (sample.Success && sample.RttMs.HasValue && sample.RttMs.Value > thresholdMs)
+                            {
+                                AddPingEvent(target.TargetHost, "🟡 YÜKSEK GECİKME",
+                                    $"{target.ModeDisplay} RTT={sample.RttMs.Value} ms (Eşik: {thresholdMs} ms)");
+                                if (beep)
+                                    System.Media.SystemSounds.Beep.Play();
+                            }
+                        });
+                    }
+                    finally
+                    {
+                        throttle.Release();
+                    }
+                }).ToList();
+
+                await Task.WhenAll(tasks);
+
+                RunOnUiThread(() =>
+                {
+                    UpdateSelectedPingChartSummary();
+                    PingChartUpdated?.Invoke();
+                });
+
+                if (!PingContinuous && round >= PingMaxCount)
+                    break;
+
+                await Task.Delay(PingIntervalMs, ct);
+            }
+
+            PingStatusText = $"✔ Ping tamamlandı ({round} tur, {PingTargets.Count} hedef).";
+        }
+        catch (OperationCanceledException)
+        {
+            PingStatusText = $"■ Ping kullanıcı tarafından durduruldu ({round} tur).";
+        }
+        finally
+        {
+            IsPingRunning = false;
+            RunOnUiThread(() =>
+            {
+                UpdateSelectedPingChartSummary();
+                PingChartUpdated?.Invoke();
+                PingTestStopped?.Invoke();
+            });
+        }
+    }
+
+    public void StopPingTest()
+    {
+        try
+        {
+            _pingCts?.Cancel();
+        }
+        catch
+        {
+            // Yoksay
+        }
+    }
+
+    private void AddPingEvent(string target, string eventType, string details)
+    {
+        PingEvents.Insert(0, new PingEventRow
+        {
+            Time = DateTime.Now.ToString("HH:mm:ss"),
+            Target = target,
+            EventType = eventType,
+            Details = details
+        });
+
+        while (PingEvents.Count > 300)
+            PingEvents.RemoveAt(PingEvents.Count - 1);
+
+        ClearPingTargetsCommand.RaiseCanExecuteChanged();
+    }
+
+    private void UpdateSelectedPingChartSummary()
+    {
+        if (SelectedPingTarget is null)
+        {
+            SelectedPingChartSummary = "Canlı RTT Grafiği — Listeden bir hedef seçin";
+            return;
+        }
+
+        var t = SelectedPingTarget;
+        SelectedPingChartSummary =
+            $"📈 {t.TargetHost} ({t.ModeDisplay}) | Son: {t.LastRttText} | Ort: {t.AvgRttText} | Medyan: {t.MedianRttText} | Jitter: {t.JitterText} | Kayıp: {t.LossPercentText} | Alarm Eşiği: {PingHighLatencyThresholdMs} ms";
+    }
+
+    private async Task RunTracerouteAsync()
+    {
+        if (IsTracerouteRunning)
+            return;
+
+        string targetHost = SelectedPingTarget?.TargetHost ?? NewPingTargetInput.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(targetHost))
+        {
+            PingStatusText = "⚠ Traceroute için listeden bir hedef seçin veya IP/Hostname girin.";
+            return;
+        }
+
+        // Eğer host:port formatındaysa sadece host kısmını al
+        int colonIdx = targetHost.LastIndexOf(':');
+        if (colonIdx > 0 && targetHost.IndexOf(':') == colonIdx && int.TryParse(targetHost[(colonIdx + 1)..], out _))
+            targetHost = targetHost[..colonIdx];
+
+        _tracerouteCts?.Dispose();
+        _tracerouteCts = new CancellationTokenSource();
+        var ct = _tracerouteCts.Token;
+
+        IsTracerouteRunning = true;
+        TracerouteHops.Clear();
+        PingStatusText = $"🧭 Traceroute çalışıyor: {targetHost} (maks. 20 hop, salt-okunur)...";
+
+        try
+        {
+            var hops = await AdvancedPingService.RunTracerouteAsync(
+                targetHost,
+                maxHops: 20,
+                timeoutMs: Math.Clamp(PingTimeoutMs, 400, 2000),
+                onHopDiscovered: hop =>
+                {
+                    RunOnUiThread(() =>
+                    {
+                        TracerouteHops.Add(new TracerouteHopRow
+                        {
+                            Hop = hop.HopNumber,
+                            IpAddress = hop.IpAddress,
+                            Hostname = hop.Hostname,
+                            RttText = hop.RttMs.HasValue ? $"{hop.RttMs.Value} ms" : "*",
+                            Status = hop.StatusText
+                        });
+                    });
+                },
+                cancellationToken: ct);
+
+            PingStatusText = $"✔ Traceroute tamamlandı: {targetHost} ({hops.Count} hop).";
+            AppendLog(new LogEntry
+            {
+                Severity = LogSeverity.Info,
+                Module = "Traceroute",
+                Message = $"Salt-okunur Traceroute tamamlandı ({targetHost} — {hops.Count} hop)."
+            });
+        }
+        catch (OperationCanceledException)
+        {
+            PingStatusText = "■ Traceroute iptal edildi.";
+        }
+        catch (Exception ex)
+        {
+            PingStatusText = $"⚠ Traceroute hatası: {ex.Message}";
+        }
+        finally
+        {
+            IsTracerouteRunning = false;
+            ClearPingTargetsCommand.RaiseCanExecuteChanged();
+        }
+    }
+
+    public void StopTraceroute()
+    {
+        try
+        {
+            _tracerouteCts?.Cancel();
+        }
+        catch
+        {
+            // Yoksay
+        }
+    }
+
+    public async Task ExportPingCsvAsync(string filePath)
+    {
+        var targets = PingTargets.Select(t => t.ToExportRow()).ToList();
+        var events = PingEvents.Select(e => e.ToExportRow()).ToList();
+        await AdvancedPingService.ExportPingReportCsvAsync(filePath, targets, events);
+        AppendLog(new LogEntry
+        {
+            Severity = LogSeverity.Success,
+            Module = "Gelişmiş Ping",
+            Message = $"Ping CSV raporu dışa aktarıldı ({targets.Count} hedef, {events.Count} olay): {filePath}"
+        });
+    }
+
+    public async Task ExportPingPdfAsync(string filePath, bool isEnglish = false)
+    {
+        var targets = PingTargets.Select(t => t.ToExportRow()).ToList();
+        var events = PingEvents.Select(e => e.ToExportRow()).ToList();
+        await AdvancedPingService.ExportPingReportPdfAsync(filePath, targets, events, isEnglish);
+        AppendLog(new LogEntry
+        {
+            Severity = LogSeverity.Success,
+            Module = "Gelişmiş Ping",
+            Message = $"Ping Yatay PDF raporu dışa aktarıldı ({targets.Count} hedef, {events.Count} olay): {filePath}"
         });
     }
 

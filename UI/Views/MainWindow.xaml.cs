@@ -3,8 +3,11 @@ using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using System.Windows.Threading;
+using Path = System.IO.Path;
 using Microsoft.Win32;
 using ATSisNetworkScanningSystem.Core.Models;
 using ATSisNetworkScanningSystem.Core.Services;
@@ -27,6 +30,8 @@ public partial class MainWindow : Window
         DataContext = _viewModel;
         _viewModel.ScanCompleted += AutoSizeDiscoveredDeviceColumns;
         _viewModel.PassiveListenStopped += AutoSizePassiveDeviceColumns;
+        _viewModel.PingChartUpdated += RedrawPingChart;
+        _viewModel.PingTestStopped += AutoSizePingColumns;
         _viewModel.Layer2PrerequisiteRequested += async autoArmCableSwap =>
         {
             await PromptAndSetupLayer2Async(fromStartup: false, autoStartPassive: true, autoArmCableSwap: autoArmCableSwap);
@@ -61,6 +66,8 @@ public partial class MainWindow : Window
     {
         _viewModel.StopScan();
         _viewModel.StopPassiveListen();
+        _viewModel.StopPingTest();
+        _viewModel.StopTraceroute();
         if (_helpWindow is { IsVisible: true })
         {
             try { _helpWindow.Close(); } catch { }
@@ -191,6 +198,7 @@ public partial class MainWindow : Window
         }
 
         UpdateThemeButtonHighlights();
+        RedrawPingChart();
         if (_helpWindow is { IsVisible: true })
             _helpWindow.ApplyTheme(isDark);
     }
@@ -389,6 +397,61 @@ public partial class MainWindow : Window
         ColEvtIp.Header = isEn ? "Detected IP" : "Tespit Edilen IP";
         ColEvtDetail.Header = isEn ? "Packet / Event Details" : "Paket / Olay Detayı";
 
+        TabAdvancedPing.Header = isEn ? "📶 Advanced Ping Test" : "📶 Gelişmiş Ping Testi";
+        LblPingTarget.Text = isEn ? "IP / Host:" : "IP / Host:";
+        LblPingMode.Text = isEn ? "Mode:" : "Mod:";
+        LblPingPort.Text = "Port:";
+        BtnPingAdd.Content = isEn ? "➕ Add" : "➕ Ekle";
+        BtnPingImportInv.Content = isEn ? "📥 From Inventory" : "📥 Envanterden Aktar";
+        BtnPingImportPas.Content = isEn ? "📥 From Passive" : "📥 Pasiften Aktar";
+        BtnPingRemove.Content = isEn ? "🗑 Remove" : "🗑 Sil";
+        BtnPingClear.Content = isEn ? "🧹 Clear" : "🧹 Temizle";
+        LblPingInterval.Text = isEn ? "Interval (ms):" : "Aralık (ms):";
+        LblPingTimeout.Text = isEn ? "Timeout (ms):" : "Timeout (ms):";
+        LblPingSize.Text = isEn ? "Size (B):" : "Boyut (B):";
+        ChkPingDf.Content = isEn ? "DF (No Fragment)" : "DF (Parçalama Yok)";
+        ChkPingContinuous.Content = isEn ? "Continuous" : "Sürekli";
+        LblPingCount.Text = isEn ? "Count:" : "Adet:";
+        LblPingAlarm.Text = isEn ? "Alert (ms):" : "Alarm Eşiği (ms):";
+        ChkPingBeep.Content = isEn ? "🔔 Audio Alert" : "🔔 Sesli Uyarı";
+        BtnPingStart.Content = isEn ? "▶ Start Ping" : "▶ Ping Başlat";
+        BtnPingStop.Content = isEn ? "■ Stop" : "■ Durdur";
+        BtnPingReset.Content = isEn ? "↻ Reset Stats" : "↻ İstatistik Sıfırla";
+        BtnPingTraceroute.Content = "🧭 Traceroute";
+        BtnPingExportCsv.Content = isEn ? "📄 Ping CSV" : "📄 Ping CSV";
+        BtnPingExportPdf.Content = isEn ? "📑 Ping PDF" : "📑 Ping PDF";
+        TxtPingTableHeader.Text = isEn
+            ? "Multi-Target Ping Monitor & Jitter / Loss Statistics (Select a row for live chart)"
+            : "Çoklu Hedef Ping İzleme & Jitter / Kayıp İstatistikleri (Grafik için satır seçin)";
+        ColPingStatus.Header = isEn ? "Status" : "Durum";
+        ColPingHost.Header = isEn ? "Target" : "Hedef";
+        ColPingLabel.Header = isEn ? "Label" : "Etiket";
+        ColPingMode.Header = isEn ? "Mode" : "Mod";
+        ColPingLast.Header = isEn ? "Last RTT" : "Son RTT";
+        ColPingMin.Header = "Min";
+        ColPingAvg.Header = isEn ? "Avg" : "Ort";
+        ColPingMed.Header = isEn ? "Median" : "Medyan";
+        ColPingMax.Header = "Max";
+        ColPingJitter.Header = "Jitter";
+        ColPingSent.Header = isEn ? "Sent" : "Gönderilen";
+        ColPingLost.Header = isEn ? "Lost" : "Kayıp";
+        ColPingLossPct.Header = isEn ? "Loss %" : "Kayıp %";
+        ColPingUptime.Header = "Uptime %";
+        ColPingTtl.Header = "TTL";
+        ColPingOutages.Header = isEn ? "Outages" : "Kesinti";
+        ColPingLastOutage.Header = isEn ? "Last Outage" : "Son Kesinti";
+        TabPingEvents.Header = isEn ? "🔔 Outage & Alert Log" : "🔔 Kesinti & Alarm Günlüğü";
+        TabPingTraceroute.Header = isEn ? "🧭 Traceroute (Hop Path)" : "🧭 Traceroute (Atlama Yolu)";
+        ColPingEvtTime.Header = isEn ? "Time" : "Saat";
+        ColPingEvtTarget.Header = isEn ? "Target" : "Hedef";
+        ColPingEvtType.Header = isEn ? "Event" : "Olay";
+        ColPingEvtDetail.Header = isEn ? "Details" : "Detay";
+        ColTrHop.Header = "Hop";
+        ColTrIp.Header = isEn ? "IP Address" : "IP Adresi";
+        ColTrHost.Header = "Hostname (PTR)";
+        ColTrRtt.Header = "RTT";
+        ColTrStatus.Header = isEn ? "Status" : "Durum";
+
         _viewModel.UpdateEnvironmentBadge(_currentLanguage);
         UpdateTopmostButton();
 
@@ -411,6 +474,226 @@ public partial class MainWindow : Window
     {
         AutoSizeDataGridColumns(DgPassiveDevices, skipTemplateColumns: true);
         AutoSizeDataGridColumns(DgPassiveEvents, skipTemplateColumns: false);
+    }
+
+    private void AutoSizePingColumns()
+    {
+        AutoSizeDataGridColumns(DgPingTargets, skipTemplateColumns: false);
+    }
+
+    private void TxtPingTargetInput_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter && _viewModel.AddPingTargetCommand.CanExecute(null))
+        {
+            _viewModel.AddPingTargetCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
+
+    private void PingChartCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        RedrawPingChart();
+    }
+
+    private void RedrawPingChart()
+    {
+        if (PingChartCanvas is null)
+            return;
+
+        PingChartCanvas.Children.Clear();
+
+        double width = PingChartCanvas.ActualWidth;
+        double height = PingChartCanvas.ActualHeight;
+        if (width < 40 || height < 40)
+            return;
+
+        var gridBrush = _isDarkTheme
+            ? new SolidColorBrush(Color.FromRgb(0x1E, 0x29, 0x3B))
+            : new SolidColorBrush(Color.FromRgb(0xE2, 0xE8, 0xF0));
+        var axisTextBrush = _isDarkTheme
+            ? new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8))
+            : new SolidColorBrush(Color.FromRgb(0x47, 0x55, 0x69));
+        var lineBrush = new SolidColorBrush(Color.FromRgb(0x0E, 0xA5, 0xE9));
+        var thresholdBrush = new SolidColorBrush(Color.FromRgb(0xF5, 0x9E, 0x0B));
+        var spikeBrush = new SolidColorBrush(Color.FromRgb(0xEA, 0x58, 0x0C));
+        var lossBrush = new SolidColorBrush(Color.FromRgb(0xEF, 0x44, 0x44));
+
+        var selected = _viewModel.SelectedPingTarget;
+        var samples = selected?.Stats.SnapshotRecentSamples();
+
+        if (selected is null || samples is null || samples.Count == 0)
+        {
+            var emptyText = new TextBlock
+            {
+                Text = string.Equals(_currentLanguage, "en", StringComparison.OrdinalIgnoreCase)
+                    ? "Start Ping and select a target row to view live RTT / Loss chart."
+                    : "Canlı RTT / Paket Kaybı grafiği için hedef ekleyin, Ping Başlat'a basın ve bir satır seçin.",
+                Foreground = axisTextBrush,
+                FontSize = 11.5,
+                TextWrapping = TextWrapping.Wrap,
+                MaxWidth = Math.Max(120, width - 24)
+            };
+            Canvas.SetLeft(emptyText, 12);
+            Canvas.SetTop(emptyText, Math.Max(8, (height - 20) / 2.0));
+            PingChartCanvas.Children.Add(emptyText);
+            return;
+        }
+
+        const double padLeft = 44;
+        const double padRight = 12;
+        const double padTop = 12;
+        const double padBottom = 18;
+        double plotW = Math.Max(10, width - padLeft - padRight);
+        double plotH = Math.Max(10, height - padTop - padBottom);
+
+        double thresholdMs = Math.Max(1, _viewModel.PingHighLatencyThresholdMs);
+        double maxRtt = samples.Where(s => s.Success && s.RttMs.HasValue).Select(s => (double)s.RttMs!.Value).DefaultIfEmpty(10).Max();
+        double yMax = Math.Max(Math.Max(10, maxRtt * 1.18), thresholdMs * 1.15);
+
+        // Yatay kılavuz çizgileri ve Y ekseni (ms) etiketleri
+        int gridSteps = 4;
+        for (int i = 0; i <= gridSteps; i++)
+        {
+            double frac = i / (double)gridSteps;
+            double y = padTop + plotH * frac;
+            double valMs = yMax * (1.0 - frac);
+
+            PingChartCanvas.Children.Add(new Line
+            {
+                X1 = padLeft,
+                X2 = padLeft + plotW,
+                Y1 = y,
+                Y2 = y,
+                Stroke = gridBrush,
+                StrokeThickness = 1
+            });
+
+            var lbl = new TextBlock
+            {
+                Text = $"{valMs:0} ms",
+                Foreground = axisTextBrush,
+                FontSize = 9.5
+            };
+            Canvas.SetLeft(lbl, 3);
+            Canvas.SetTop(lbl, y - 7);
+            PingChartCanvas.Children.Add(lbl);
+        }
+
+        // Yüksek gecikme alarm eşiği (kesikli turuncu yatay çizgi)
+        double thY = padTop + plotH * (1.0 - Math.Clamp(thresholdMs / yMax, 0, 1));
+        PingChartCanvas.Children.Add(new Line
+        {
+            X1 = padLeft,
+            X2 = padLeft + plotW,
+            Y1 = thY,
+            Y2 = thY,
+            Stroke = thresholdBrush,
+            StrokeThickness = 1.2,
+            StrokeDashArray = new DoubleCollection { 4, 3 }
+        });
+
+        int count = samples.Count;
+        double stepX = count > 1 ? plotW / (count - 1) : 0;
+
+        // Ardışık başarılı paketleri segmentler halinde çiz; paket kaybında çizgiyi böl ve kırmızı dikey çubuk çiz
+        var currentPoints = new PointCollection();
+
+        void FlushSegment()
+        {
+            if (currentPoints.Count >= 2)
+            {
+                PingChartCanvas.Children.Add(new Polyline
+                {
+                    Points = currentPoints.Clone(),
+                    Stroke = lineBrush,
+                    StrokeThickness = 1.8,
+                    StrokeLineJoin = PenLineJoin.Round
+                });
+            }
+            else if (currentPoints.Count == 1)
+            {
+                var dot = new Ellipse { Width = 5, Height = 5, Fill = lineBrush };
+                Canvas.SetLeft(dot, currentPoints[0].X - 2.5);
+                Canvas.SetTop(dot, currentPoints[0].Y - 2.5);
+                PingChartCanvas.Children.Add(dot);
+            }
+            currentPoints.Clear();
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            var s = samples[i];
+            double x = count == 1 ? padLeft + plotW * 0.5 : padLeft + i * stepX;
+
+            if (s.Success && s.RttMs.HasValue)
+            {
+                double val = Math.Max(0, s.RttMs.Value);
+                double y = padTop + plotH * (1.0 - Math.Clamp(val / yMax, 0, 1));
+                currentPoints.Add(new Point(x, y));
+
+                if (val > thresholdMs)
+                {
+                    var spikeDot = new Ellipse { Width = 6, Height = 6, Fill = spikeBrush };
+                    Canvas.SetLeft(spikeDot, x - 3);
+                    Canvas.SetTop(spikeDot, y - 3);
+                    PingChartCanvas.Children.Add(spikeDot);
+                }
+            }
+            else
+            {
+                FlushSegment();
+                PingChartCanvas.Children.Add(new Line
+                {
+                    X1 = x,
+                    X2 = x,
+                    Y1 = padTop,
+                    Y2 = padTop + plotH,
+                    Stroke = lossBrush,
+                    StrokeThickness = 1.6,
+                    Opacity = 0.78
+                });
+            }
+        }
+        FlushSegment();
+
+        // Alt zaman bilgisi
+        var xInfo = new TextBlock
+        {
+            Text = $"{samples[0].TimestampLocal:HH:mm:ss}  →  {samples[^1].TimestampLocal:HH:mm:ss}  ({count} örnek)",
+            Foreground = axisTextBrush,
+            FontSize = 9.5
+        };
+        Canvas.SetLeft(xInfo, padLeft);
+        Canvas.SetTop(xInfo, padTop + plotH + 2);
+        PingChartCanvas.Children.Add(xInfo);
+    }
+
+    private async void BtnPingExportCsv_Click(object sender, RoutedEventArgs e)
+    {
+        bool isEn = string.Equals(_currentLanguage, "en", StringComparison.OrdinalIgnoreCase);
+        var dlg = new SaveFileDialog
+        {
+            Title = isEn ? "Export Ping Report as CSV" : "Gelişmiş Ping Raporunu CSV Olarak Dışa Aktar",
+            Filter = "CSV (*.csv)|*.csv",
+            FileName = $"ATSis_Ping_Raporu_{DateTime.Now:yyyyMMdd_HHmmss}.csv"
+        };
+
+        if (dlg.ShowDialog(this) == true)
+            await _viewModel.ExportPingCsvAsync(dlg.FileName);
+    }
+
+    private async void BtnPingExportPdf_Click(object sender, RoutedEventArgs e)
+    {
+        bool isEn = string.Equals(_currentLanguage, "en", StringComparison.OrdinalIgnoreCase);
+        var dlg = new SaveFileDialog
+        {
+            Title = isEn ? "Export Ping Report as Landscape PDF" : "Gelişmiş Ping Raporunu Yatay PDF Olarak Dışa Aktar",
+            Filter = "PDF (*.pdf)|*.pdf",
+            FileName = $"ATSis_Ping_Raporu_{DateTime.Now:yyyyMMdd_HHmmss}.pdf"
+        };
+
+        if (dlg.ShowDialog(this) == true)
+            await _viewModel.ExportPingPdfAsync(dlg.FileName, isEn);
     }
 
     private void AutoSizeDataGridColumns(DataGrid grid, bool skipTemplateColumns)

@@ -191,6 +191,7 @@ public sealed class AppStateSnapshot
     public string DnsServersInput { get; set; } = string.Empty;
     public string DnsQueryName { get; set; } = string.Empty;
     public int SelectedDnsRecordTypeIndex { get; set; } = 0;
+    public bool DnsOnlyResponding { get; set; } = false;
     public string DnsSrvDomain { get; set; } = string.Empty;
     public int DdnsIntervalSec { get; set; } = 15;
     public List<SavedDdnsWatchTargetState> DdnsWatchTargets { get; set; } = new();

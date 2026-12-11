@@ -1617,8 +1617,11 @@
                                             Style="{StaticResource PrimaryButton}" Height="27" Padding="10,0" Margin="0,0,6,4" />
                                     <Button x:Name="BtnNtpAutoDiscover" Content="🔍 Ağda NTP Ara"
                                             Command="{Binding AutoDiscoverNtpServersCommand}"
-                                            Style="{StaticResource SuccessButton}" Height="27" Padding="10,0" Margin="0,0,6,4"
+                                            Style="{StaticResource SuccessButton}" Height="27" Padding="10,0" Margin="0,0,0,4"
                                             ToolTip="Seçili alt ağı (123/UDP) salt-okunur tarayarak yerel NTP sunucularını otomatik bulur ve listeye ekler." />
+                                </WrapPanel>
+
+                                <WrapPanel Margin="0,0,0,6">
                                     <Button x:Name="BtnNtpImportInv" Content="📥 Envanterden Aktar"
                                             Click="BtnNtpImportInv_Click"
                                             Style="{StaticResource SecondaryButton}" Height="27" Padding="9,0" Margin="0,0,10,4" />
@@ -1880,14 +1883,16 @@
                                              Width="215" Height="27" VerticalContentAlignment="Center" Padding="6,0" Margin="0,0,5,4"
                                              Background="{DynamicResource BgSubCard}" Foreground="{DynamicResource TextMain}" BorderBrush="{DynamicResource BorderCard}"
                                              ToolTip="Çoklu yerel DNS karşılaştırması için virgülle ayırarak girin (ör. 192.168.1.1, 192.168.1.10)." />
-                                    <Button x:Name="BtnLoadAdapterDns" Content="↻ Adaptör DNS"
+                                    <Button x:Name="BtnLoadAdapterDns" Content="↻ Yerel DNS Getir"
                                             Command="{Binding LoadAdapterDnsCommand}"
                                             Style="{StaticResource SecondaryButton}" Height="27" Padding="8,0" Margin="0,0,5,4" />
                                     <Button x:Name="BtnDnsAutoDiscover" Content="🔍 Ağda DNS Ara"
                                             Command="{Binding AutoDiscoverDnsServersCommand}"
-                                            Style="{StaticResource SuccessButton}" Height="27" Padding="10,0" Margin="0,0,10,4"
+                                            Style="{StaticResource SuccessButton}" Height="27" Padding="10,0" Margin="0,0,0,4"
                                             ToolTip="Seçili alt ağı (53/UDP) salt-okunur tarayarak yerel DNS sunucularını otomatik bulur ve DNS kutusuna doldurur." />
+                                </WrapPanel>
 
+                                <WrapPanel Margin="0,0,0,6">
                                     <TextBlock x:Name="LblDnsQuery" Text="Sorgu Adı / IP:" VerticalAlignment="Center"
                                                FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,5,4" />
                                     <TextBox x:Name="TxtDnsQueryInput"
@@ -1909,7 +1914,7 @@
                                     <Button x:Name="BtnDnsFcrVerify" Content="🔄 PTR↔A (Bayat DDNS)"
                                             Command="{Binding RunFcrDnsVerifyCommand}"
                                             Style="{StaticResource SuccessButton}" Height="27" Padding="9,0" Margin="0,0,0,4"
-                                            ToolTip="Girilen IP (veya boşsa ana envanterdeki tüm IP'ler) için PTR → Forward A bayat DDNS kontrolü yapar." />
+                                            ToolTip="IP girilmişse yalnızca o IP için; boş bırakılmışsa tüm IP'ler (Envanter/Pasif/Alt Ağ) için PTR↔A ve tüm DNS kayıt ihtimallerini hazırlar." />
                                 </WrapPanel>
 
                                 <WrapPanel>
@@ -1933,13 +1938,19 @@
                             <TabItem x:Name="TabDnsResults" Header="📋 DNS Sorgu &amp; Replikasyon Karşılaştırma">
                                 <DockPanel Margin="6">
                                     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,5">
-                                        <Button x:Name="BtnClearDnsResults" DockPanel.Dock="Right" Content="🧹 Temizle"
-                                                Command="{Binding ClearDnsResultsCommand}"
-                                                Style="{StaticResource SecondaryButton}" Height="23" Padding="9,0" FontSize="11" />
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <CheckBox x:Name="ChkDnsOnlyResponding" Content="Sadece Cevap Verenleri Listele"
+                                                      IsChecked="{Binding DnsOnlyResponding}"
+                                                      VerticalAlignment="Center" FontSize="11" Margin="0,0,10,0"
+                                                      ToolTip="İşaretlendiğinde yalnızca kayıt/cevap döndüren veya uyarı veren DNS satırlarını gösterir; kaldırıldığında tüm sorgulanan tipler (A, AAAA, PTR, CNAME, SRV, TXT, SOA, NS) görünür." />
+                                            <Button x:Name="BtnClearDnsResults" Content="🧹 Temizle"
+                                                    Command="{Binding ClearDnsResultsCommand}"
+                                                    Style="{StaticResource SecondaryButton}" Height="23" Padding="9,0" FontSize="11" />
+                                        </StackPanel>
                                         <TextBlock x:Name="TxtDnsResultsInfo" Text="Çoklu Yerel DNS Sunucusu Sorgu ve Bayat DDNS (PTR↔A) Sonuçları (Sağ Tık: CSV / PDF)"
                                                    VerticalAlignment="Center" FontWeight="SemiBold" FontSize="11.5" Foreground="{DynamicResource TextAccent}" />
                                     </DockPanel>
-                                    <DataGrid x:Name="DgDnsResults" ItemsSource="{Binding DnsQueryResults}"
+                                    <DataGrid x:Name="DgDnsResults" ItemsSource="{Binding DnsQueryResultsView}"
                                               AutoGenerateColumns="False" RowHeight="24"
                                               EnableRowVirtualization="False" EnableColumnVirtualization="False"
                                               ScrollViewer.HorizontalScrollBarVisibility="Auto">

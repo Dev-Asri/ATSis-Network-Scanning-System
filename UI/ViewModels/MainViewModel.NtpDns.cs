@@ -35,6 +35,7 @@ public sealed partial class MainViewModel
 
     public event Action? NtpChartUpdated;
     public event Action? NtpTestStopped;
+    public event Action? DnsResultsUpdated;
 
     private NtpTargetViewModel? _selectedNtpTarget;
     public NtpTargetViewModel? SelectedNtpTarget
@@ -139,6 +140,7 @@ public sealed partial class MainViewModel
 
     public ObservableCollection<string> DnsRecordTypeOptions { get; private set; } = null!;
     public ObservableCollection<DnsResultRow> DnsQueryResults { get; private set; } = null!;
+    public ICollectionView DnsQueryResultsView { get; private set; } = null!;
     public ObservableCollection<DnsSrvResultRow> DnsSrvResults { get; private set; } = null!;
     public ObservableCollection<DdnsWatchTargetViewModel> DdnsWatchTargets { get; private set; } = null!;
     public ObservableCollection<DdnsChangeEventRow> DdnsChangeEvents { get; private set; } = null!;
@@ -164,7 +166,21 @@ public sealed partial class MainViewModel
     public string DnsQueryName { get => _dnsQueryName; set => SetProperty(ref _dnsQueryName, value); }
 
     private int _selectedDnsRecordTypeIndex;
-    public int SelectedDnsRecordTypeIndex { get => _selectedDnsRecordTypeIndex; set => SetProperty(ref _selectedDnsRecordTypeIndex, Math.Clamp(value, 0, 7)); }
+    public int SelectedDnsRecordTypeIndex { get => _selectedDnsRecordTypeIndex; set => SetProperty(ref _selectedDnsRecordTypeIndex, Math.Clamp(value, 0, 8)); }
+
+    private bool _dnsOnlyResponding;
+    public bool DnsOnlyResponding
+    {
+        get => _dnsOnlyResponding;
+        set
+        {
+            if (SetProperty(ref _dnsOnlyResponding, value))
+            {
+                DnsQueryResultsView?.Refresh();
+                DnsResultsUpdated?.Invoke();
+            }
+        }
+    }
 
     private string _dnsSrvDomain = string.Empty;
     public string DnsSrvDomain { get => _dnsSrvDomain; set => SetProperty(ref _dnsSrvDomain, value); }
@@ -230,9 +246,11 @@ public sealed partial class MainViewModel
 
         DnsRecordTypeOptions = new ObservableCollection<string>
         {
-            "A", "AAAA", "PTR", "CNAME", "SRV", "TXT", "SOA", "NS"
+            "Tümü", "A", "AAAA", "PTR", "CNAME", "SRV", "TXT", "SOA", "NS"
         };
         DnsQueryResults = new ObservableCollection<DnsResultRow>();
+        DnsQueryResultsView = new ListCollectionView(DnsQueryResults);
+        DnsQueryResultsView.Filter = FilterDnsResultRow;
         DnsSrvResults = new ObservableCollection<DnsSrvResultRow>();
         DdnsWatchTargets = new ObservableCollection<DdnsWatchTargetViewModel>();
         DdnsChangeEvents = new ObservableCollection<DdnsChangeEventRow>();
@@ -299,7 +317,7 @@ public sealed partial class MainViewModel
         if (dnsList.Count > 0)
         {
             DnsServersInput = string.Join(", ", dnsList.Distinct(StringComparer.OrdinalIgnoreCase));
-            DnsStatusText = $"Adaptör DNS sunucuları yüklendi: {DnsServersInput}";
+            DnsStatusText = $"Yerel DNS sunucuları getirildi: {DnsServersInput}";
         }
 
         if (string.IsNullOrWhiteSpace(DnsSrvDomain))
@@ -507,13 +525,16 @@ public sealed partial class MainViewModel
                         Value = string.IsNullOrWhiteSpace(banner) ? "Aktif Yerel DNS Sunucusu" : $"Aktif DNS ({banner})",
                         TtlText = "—",
                         ElapsedMsText = $"{ms} ms",
-                        ConsistencyBadge = isConfigured ? "🟢 Tanımlı DNS" : "🟡 Ek / Bilinmeyen DNS",
+                        ConsistencyBadge = isConfigured ? "✔ Tanımlı DNS" : "⚠ Ek / Bilinmeyen DNS",
+                        HasAnswer = true,
                         IsMismatch = !isConfigured
                     });
                 }
 
                 if (string.IsNullOrWhiteSpace(DnsSrvDomain))
                     LoadAdapterDnsDefaultsIfEmpty();
+
+                DnsResultsUpdated?.Invoke();
             });
 
             DnsStatusText = orderedFound.Count > 0
@@ -886,11 +907,48 @@ public sealed partial class MainViewModel
         return list;
     }
 
-    private DnsRecordType GetSelectedDnsRecordType()
+    private bool FilterDnsResultRow(object obj)
     {
-        string text = SelectedDnsRecordTypeIndex >= 0 && SelectedDnsRecordTypeIndex < DnsRecordTypeOptions.Count
-            ? DnsRecordTypeOptions[SelectedDnsRecordTypeIndex]
-            : "A";
+        if (obj is not DnsResultRow row)
+            return false;
+        if (!DnsOnlyResponding)
+            return true;
+        return row.HasAnswer || row.IsMismatch;
+    }
+
+    private static string? SanitizeDnsHostCandidate(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return null;
+        string s = raw.Trim().TrimEnd('.');
+        if (s.Length == 0 || s == "—" || s == "-" || s.Contains(' ') ||
+            s.EndsWith(".local", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+        return s;
+    }
+
+    public void UpdateNtpDnsLanguageOptions(bool isEnglish)
+    {
+        if (DnsRecordTypeOptions is { Count: > 0 })
+        {
+            int prevIdx = SelectedDnsRecordTypeIndex;
+            string expectedFirst = isEnglish ? "All" : "Tümü";
+            if (!string.Equals(DnsRecordTypeOptions[0], expectedFirst, StringComparison.Ordinal))
+            {
+                DnsRecordTypeOptions[0] = expectedFirst;
+                SelectedDnsRecordTypeIndex = prevIdx;
+            }
+        }
+    }
+
+    private DnsRecordType? GetSelectedDnsRecordTypeOrAll()
+    {
+        if (SelectedDnsRecordTypeIndex <= 0 || SelectedDnsRecordTypeIndex >= DnsRecordTypeOptions.Count)
+            return null; // Tümü
+
+        string text = DnsRecordTypeOptions[SelectedDnsRecordTypeIndex];
         return Enum.TryParse<DnsRecordType>(text, true, out var parsed) ? parsed : DnsRecordType.A;
     }
 
@@ -902,24 +960,99 @@ public sealed partial class MainViewModel
         var servers = ParseDnsServerList();
         if (servers.Count == 0)
         {
-            DnsStatusText = "⚠ En az bir yerel DNS sunucu IP'si girin.";
+            DnsStatusText = "⚠ En az bir yerel DNS sunucu IP'si girin veya '🔍 Ağda DNS Ara' butonuna basın.";
             return;
         }
 
         if (string.IsNullOrWhiteSpace(DnsQueryName))
         {
-            DnsStatusText = "⚠ Sorgulanacak hostname veya IP girin.";
+            await RunFcrDnsVerifyAsync();
             return;
         }
 
         IsDnsQueryBusy = true;
-        DnsRecordType rtype = GetSelectedDnsRecordType();
-        DnsStatusText = $"🔍 {servers.Count} yerel DNS sunucusunda {DnsQueryName.Trim()} ({rtype}) sorgulanıyor...";
+        string query = DnsQueryName.Trim();
+        DnsRecordType? selectedType = GetSelectedDnsRecordTypeOrAll();
+        string typeLabel = selectedType.HasValue ? selectedType.Value.ToString() : "Tümü (A/AAAA/PTR/CNAME/SRV/TXT/SOA/NS)";
+        DnsStatusText = $"🔍 {servers.Count} yerel DNS sunucusunda {query} ({typeLabel}) sorgulanıyor...";
 
         try
         {
+            if (selectedType is null)
+            {
+                // Tümü modu: seçili tüm sunucularda tüm kayıt tiplerini sorgula
+                var perServerTasks = servers.Select(s =>
+                    DnsDiagnosticsService.QueryAllRecordTypesAsync(s, query, 1800, CancellationToken.None)).ToList();
+                var perServerResults = await Task.WhenAll(perServerTasks);
+                var flatResponses = perServerResults.SelectMany(x => x).ToList();
+
+                // Her kayıt tipi için çoklu sunucu replikasyon tutarlılığını hesapla
+                var mismatchByType = flatResponses
+                    .GroupBy(r => (r.QueryName.ToLowerInvariant(), r.RecordType))
+                    .ToDictionary(
+                        g => g.Key,
+                        g => DnsDiagnosticsService.EvaluateReplicationConsistency(g.ToList()).HasMismatch);
+
+                int totalRows = 0;
+                int mismatchTypes = mismatchByType.Values.Count(v => v);
+
+                RunOnUiThread(() =>
+                {
+                    DnsQueryResults.Clear();
+                    foreach (var resp in flatResponses)
+                    {
+                        bool typeMismatch = mismatchByType.TryGetValue((resp.QueryName.ToLowerInvariant(), resp.RecordType), out var mm) && mm;
+                        if (resp.Answers.Count == 0)
+                        {
+                            DnsQueryResults.Add(new DnsResultRow
+                            {
+                                DnsServer = resp.DnsServer,
+                                QueryName = resp.QueryName,
+                                RecordType = resp.RecordType.ToString(),
+                                RCode = resp.RCodeName,
+                                Value = string.IsNullOrWhiteSpace(resp.ErrorMessage) ? "(Kayıt yok)" : resp.ErrorMessage,
+                                TtlText = "—",
+                                ElapsedMsText = $"{resp.ElapsedMs} ms",
+                                ConsistencyBadge = resp.Success ? "ℹ Kayıt Yok" : "✖ Hata",
+                                HasAnswer = false,
+                                IsError = !resp.Success
+                            });
+                            totalRows++;
+                        }
+                        else
+                        {
+                            foreach (var ans in resp.Answers)
+                            {
+                                DnsQueryResults.Add(new DnsResultRow
+                                {
+                                    DnsServer = resp.DnsServer,
+                                    QueryName = string.IsNullOrWhiteSpace(ans.Name) ? resp.QueryName : ans.Name,
+                                    RecordType = ans.Type.ToString(),
+                                    RCode = resp.RCodeName,
+                                    Value = ans.Value,
+                                    TtlText = $"{ans.TtlSeconds} sn",
+                                    ElapsedMsText = $"{resp.ElapsedMs} ms",
+                                    ConsistencyBadge = typeMismatch ? "⚠ Replikasyon Farkı!" : "✔ Tutarlı",
+                                    HasAnswer = true,
+                                    IsMismatch = typeMismatch,
+                                    IsError = false
+                                });
+                                totalRows++;
+                            }
+                        }
+                    }
+                    DnsResultsUpdated?.Invoke();
+                });
+
+                DnsStatusText = mismatchTypes > 0
+                    ? $"✔ Tümü sorgusu tamamlandı ({servers.Count} sunucu, {totalRows} satır) — ⚠ {mismatchTypes} kayıt tipinde replikasyon farkı!"
+                    : $"✔ Tümü sorgusu tamamlandı ({servers.Count} sunucu, {totalRows} kayıt bulundu — tüm tipler tutarlı).";
+                return;
+            }
+
+            // Tekil kayıt tipi modu
             var tasks = servers.Select(s =>
-                DnsDiagnosticsService.QueryDnsAsync(s, DnsQueryName.Trim(), rtype, 2000, CancellationToken.None)).ToList();
+                DnsDiagnosticsService.QueryDnsAsync(s, query, selectedType.Value, 2000, CancellationToken.None)).ToList();
             var responses = await Task.WhenAll(tasks);
 
             var (hasMismatch, consistencySummary) = DnsDiagnosticsService.EvaluateReplicationConsistency(responses);
@@ -940,7 +1073,8 @@ public sealed partial class MainViewModel
                             Value = string.IsNullOrWhiteSpace(resp.ErrorMessage) ? "(Kayıt yok)" : resp.ErrorMessage,
                             TtlText = "—",
                             ElapsedMsText = $"{resp.ElapsedMs} ms",
-                            ConsistencyBadge = resp.Success ? "ℹ Boş" : "🔴 Hata",
+                            ConsistencyBadge = resp.Success ? "ℹ Kayıt Yok" : "✖ Hata",
+                            HasAnswer = false,
                             IsError = !resp.Success
                         });
                     }
@@ -957,13 +1091,15 @@ public sealed partial class MainViewModel
                                 Value = ans.Value,
                                 TtlText = $"{ans.TtlSeconds} sn",
                                 ElapsedMsText = $"{resp.ElapsedMs} ms",
-                                ConsistencyBadge = hasMismatch ? "🟡 Replikasyon Farkı!" : "🟢 Tutarlı",
+                                ConsistencyBadge = hasMismatch ? "⚠ Replikasyon Farkı!" : "✔ Tutarlı",
+                                HasAnswer = true,
                                 IsMismatch = hasMismatch,
                                 IsError = false
                             });
                         }
                     }
                 }
+                DnsResultsUpdated?.Invoke();
             });
 
             DnsStatusText = $"✔ DNS sorgusu tamamlandı ({servers.Count} sunucu) — {consistencySummary}";
@@ -1036,60 +1172,264 @@ public sealed partial class MainViewModel
             return;
 
         var servers = ParseDnsServerList();
-        string? primaryDns = servers.FirstOrDefault();
+        var activeServers = servers.Count > 0 ? servers : new List<string> { string.Empty };
 
-        // Kullanıcı IP girdiyse onu, boşsa ana envanterdeki tüm IP'li cihazları FCrDNS (PTR↔A) kontrolünden geçir!
-        var ipsToCheck = new List<(string Ip, string? Ptr)>();
-        if (System.Net.IPAddress.TryParse(DnsQueryName.Trim(), out _))
+        // Kullanıcı IP (veya virgüllü IP'ler) girdiyse YALNIZCA o IP(ler) için;
+        // IP girilmemişse TÜM IP'ler (Envanter + Pasif; ikisi de boşsa alt ağdaki tüm IP'ler) için tüm ihtimalleri hazırla!
+        var ipsToCheck = new List<(string Ip, string? KnownPtr, string? KnownHost)>();
+        var seenIps = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        bool explicitIpMode = false;
+        bool fromSubnetFallback = false;
+
+        string rawQuery = DnsQueryName.Trim();
+        if (!string.IsNullOrWhiteSpace(rawQuery))
         {
-            ipsToCheck.Add((DnsQueryName.Trim(), null));
+            var tokens = rawQuery.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            foreach (var tok in tokens)
+            {
+                if (System.Net.IPAddress.TryParse(tok, out var parsedIp) &&
+                    parsedIp.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork &&
+                    seenIps.Add(tok))
+                {
+                    var match = Devices.FirstOrDefault(d => string.Equals(d.IpAddress, tok, StringComparison.OrdinalIgnoreCase));
+                    string? knownPtr = SanitizeDnsHostCandidate(match?.Model.DnsPtrName);
+                    string? knownHost = knownPtr ?? SanitizeDnsHostCandidate(match?.Model.Hostname) ?? SanitizeDnsHostCandidate(match?.Model.NetBiosName);
+                    ipsToCheck.Add((tok, knownPtr, knownHost));
+                    explicitIpMode = true;
+                }
+            }
         }
-        else if (Devices.Count > 0)
+
+        if (!explicitIpMode)
         {
-            foreach (var d in Devices.Where(x => !string.IsNullOrWhiteSpace(x.IpAddress) && x.IpAddress != "0.0.0.0"))
-                ipsToCheck.Add((d.IpAddress, d.Model.DnsPtrName));
+            // 1) Ana envanterdeki tüm IP'li cihazlar (tüm cihazlar tabloda gösterilecek!)
+            foreach (var d in Devices)
+            {
+                if (!string.IsNullOrWhiteSpace(d.IpAddress) && d.IpAddress != "0.0.0.0" && seenIps.Add(d.IpAddress))
+                {
+                    string? knownPtr = SanitizeDnsHostCandidate(d.Model.DnsPtrName);
+                    string? knownHost = knownPtr ?? SanitizeDnsHostCandidate(d.Model.Hostname) ?? SanitizeDnsHostCandidate(d.Model.NetBiosName);
+                    ipsToCheck.Add((d.IpAddress, knownPtr, knownHost));
+                }
+            }
+
+            // 2) Pasif tablodaki tespit edilmiş IP'ler
+            foreach (var p in PassiveDevices)
+            {
+                if (!string.IsNullOrWhiteSpace(p.DetectedIp) && p.DetectedIp != "—" && p.DetectedIp != "0.0.0.0" && seenIps.Add(p.DetectedIp))
+                {
+                    string? host = SanitizeDnsHostCandidate(p.StationOrHostName);
+                    ipsToCheck.Add((p.DetectedIp, null, host));
+                }
+            }
+
+            // 3) Envanter ve pasif liste tamamen boşsa seçili alt ağdaki (maks 254 IP) tüm IP'leri tara
+            if (ipsToCheck.Count == 0)
+            {
+                fromSubnetFallback = true;
+                var subnetCandidates = BuildLocalSubnetDiscoveryCandidates(out _);
+                foreach (var ip in subnetCandidates.Take(254))
+                {
+                    if (seenIps.Add(ip))
+                        ipsToCheck.Add((ip, null, null));
+                }
+            }
         }
-        else
+
+        if (ipsToCheck.Count == 0)
         {
-            DnsStatusText = "⚠ PTR↔A (Bayat DDNS) doğrulaması için bir IP girin veya önce ağ taraması yapın.";
+            DnsStatusText = "⚠ PTR↔A doğrulaması için bir IP girin veya geçerli bir ağ adaptörü / alt ağ seçin.";
             return;
         }
 
+        _dnsDiscoverCts?.Dispose();
+        _dnsDiscoverCts = new CancellationTokenSource();
+        var ct = _dnsDiscoverCts.Token;
+
         IsDnsQueryBusy = true;
-        DnsStatusText = $"🔄 {ipsToCheck.Count} IP için Bayat DDNS (PTR ↔ Forward A) doğrulaması çalışıyor...";
+        DnsRecordType? selectedFilterType = GetSelectedDnsRecordTypeOrAll();
+        string modeDesc = explicitIpMode ? $"Girilen {ipsToCheck.Count} IP" : $"Tüm IP'ler ({ipsToCheck.Count} IP)";
+        DnsStatusText = $"🔄 {modeDesc} için PTR↔A ve tüm DNS kayıt ihtimalleri hazırlanıyor...";
 
         try
         {
-            int mismatchCount = 0;
-            var rows = new List<DnsResultRow>();
-            foreach (var (ip, ptr) in ipsToCheck)
-            {
-                var res = await DnsDiagnosticsService.VerifyForwardReverseDnsAsync(ip, ptr, primaryDns, 1500, CancellationToken.None);
-                if (!res.IsConsistent)
-                    mismatchCount++;
+            var collectedRows = new System.Collections.Concurrent.ConcurrentBag<(int OrderIdx, List<DnsResultRow> Rows, int Mismatches)>();
+            int completed = 0;
+            int total = ipsToCheck.Count;
+            string dnsSuffix = !string.IsNullOrWhiteSpace(DnsSrvDomain)
+                ? DnsSrvDomain.Trim().TrimStart('.')
+                : (SelectedAdapter?.DnsSuffix?.Trim().TrimStart('.') ?? string.Empty);
 
-                rows.Add(new DnsResultRow
+            using var sem = new SemaphoreSlim(16, 16);
+            var tasks = ipsToCheck.Select(async (entry, idx) =>
+            {
+                await sem.WaitAsync(ct);
+                try
                 {
-                    DnsServer = primaryDns ?? "Sistem DNS",
-                    QueryName = ip,
-                    RecordType = "PTR↔A",
-                    RCode = res.IsConsistent ? "OK" : "MISMATCH",
-                    Value = res.Summary,
-                    TtlText = "—",
-                    ElapsedMsText = "—",
-                    ConsistencyBadge = res.IsConsistent ? "🟢 Tutarlı" : "🟡 Bayat DDNS!",
-                    IsMismatch = !res.IsConsistent
-                });
-            }
+                    var ipRows = new List<DnsResultRow>();
+                    int ipMismatches = 0;
+
+                    foreach (string srv in activeServers)
+                    {
+                        string srvLabel = string.IsNullOrWhiteSpace(srv) ? "Sistem DNS" : srv;
+
+                        // 1) FCrDNS (PTR ↔ Forward A) doğrulaması
+                        var fcr = await DnsDiagnosticsService.VerifyForwardReverseDnsAsync(
+                            entry.Ip,
+                            !string.IsNullOrWhiteSpace(entry.KnownPtr) ? entry.KnownPtr : entry.KnownHost,
+                            string.IsNullOrWhiteSpace(srv) ? null : srv,
+                            1200,
+                            ct);
+
+                        // Envanter / Pasif / Explicit IP modunda HER IP satırını mutlaka göster!
+                        // Yalnızca 254 IP'lik kör alt ağ taramasında (envanter boşsa) PTR dönmeyen boş IP'leri gizle.
+                        bool shouldShowSummaryRow = !fromSubnetFallback || !string.IsNullOrWhiteSpace(fcr.PtrName);
+                        if (shouldShowSummaryRow)
+                        {
+                            if (!fcr.IsConsistent)
+                                ipMismatches++;
+
+                            string badge = !fcr.IsConsistent
+                                ? "⚠ Bayat DDNS!"
+                                : (string.IsNullOrWhiteSpace(fcr.PtrName)
+                                    ? "ℹ PTR Yok"
+                                    : (fcr.ForwardIps.Count > 0 ? "✔ Tutarlı" : "ℹ DNS PTR Yok"));
+
+                            ipRows.Add(new DnsResultRow
+                            {
+                                DnsServer = srvLabel,
+                                QueryName = entry.Ip,
+                                RecordType = "PTR↔A",
+                                RCode = !fcr.IsConsistent ? "MISMATCH" : (string.IsNullOrWhiteSpace(fcr.PtrName) ? "NXDOMAIN" : "OK"),
+                                Value = fcr.Summary,
+                                TtlText = "—",
+                                ElapsedMsText = "—",
+                                ConsistencyBadge = badge,
+                                HasAnswer = fcr.ForwardIps.Count > 0,
+                                IsMismatch = !fcr.IsConsistent
+                            });
+                        }
+
+                        // 2) Tüm ek DNS kayıt ihtimalleri (A, AAAA, PTR, CNAME, SRV, TXT, SOA, NS):
+                        //    - IP için PTR + (PTR veya bilinen Hostname için) tüm kayıt tipleri!
+                        //    - 'Sadece Cevap Verenleri Listele' işaretli değilse cevap dönmeyen tipler de RCODE + süre ile görünür.
+                        if (!string.IsNullOrWhiteSpace(srv) && shouldShowSummaryRow)
+                        {
+                            var seenRows = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+                            void AddQueryResponseRows(IReadOnlyList<DnsQueryResponse> responses)
+                            {
+                                foreach (var resp in responses)
+                                {
+                                    if (selectedFilterType.HasValue && resp.RecordType != selectedFilterType.Value)
+                                        continue;
+
+                                    if (resp.Answers.Count == 0)
+                                    {
+                                        string dedupEmpty = $"{srvLabel}|{resp.QueryName}|{resp.RecordType}|EMPTY";
+                                        if (!seenRows.Add(dedupEmpty))
+                                            continue;
+
+                                        ipRows.Add(new DnsResultRow
+                                        {
+                                            DnsServer = srvLabel,
+                                            QueryName = resp.QueryName,
+                                            RecordType = resp.RecordType.ToString(),
+                                            RCode = resp.RCodeName,
+                                            Value = string.IsNullOrWhiteSpace(resp.ErrorMessage) ? "(Kayıt yok)" : resp.ErrorMessage,
+                                            TtlText = "—",
+                                            ElapsedMsText = $"{resp.ElapsedMs} ms",
+                                            ConsistencyBadge = resp.Success ? "ℹ Kayıt Yok" : "✖ Hata",
+                                            HasAnswer = false,
+                                            IsError = !resp.Success
+                                        });
+                                        continue;
+                                    }
+
+                                    foreach (var ans in resp.Answers)
+                                    {
+                                        if (selectedFilterType.HasValue && ans.Type != selectedFilterType.Value)
+                                            continue;
+
+                                        string qn = string.IsNullOrWhiteSpace(ans.Name) ? resp.QueryName : ans.Name;
+                                        string dedup = $"{srvLabel}|{qn}|{ans.Type}|{ans.Value}";
+                                        if (!seenRows.Add(dedup))
+                                            continue;
+
+                                        ipRows.Add(new DnsResultRow
+                                        {
+                                            DnsServer = srvLabel,
+                                            QueryName = qn,
+                                            RecordType = ans.Type.ToString(),
+                                            RCode = resp.RCodeName,
+                                            Value = ans.Value,
+                                            TtlText = $"{ans.TtlSeconds} sn",
+                                            ElapsedMsText = $"{resp.ElapsedMs} ms",
+                                            ConsistencyBadge = "✔ Kayıt",
+                                            HasAnswer = true,
+                                            IsMismatch = false
+                                        });
+                                    }
+                                }
+                            }
+
+                            var ipAllRecs = await DnsDiagnosticsService.QueryAllRecordTypesAsync(srv, entry.Ip, 900, ct, includeEmptyResponses: true);
+                            AddQueryResponseRows(ipAllRecs);
+
+                            // Bilinen Hostname (ör. UZMANLAPTOP1, AGSSERVER, LAPTOP-...) için A, AAAA, CNAME, SRV, TXT, SOA, NS ihtimallerini sorgula
+                            var hostCandidates = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                            if (!string.IsNullOrWhiteSpace(entry.KnownHost))
+                            {
+                                hostCandidates.Add(entry.KnownHost);
+                                if (!entry.KnownHost.Contains('.') && !string.IsNullOrWhiteSpace(dnsSuffix))
+                                    hostCandidates.Add($"{entry.KnownHost}.{dnsSuffix}");
+                            }
+
+                            foreach (string hCand in hostCandidates)
+                            {
+                                var hostRecs = await DnsDiagnosticsService.QueryAllRecordTypesAsync(srv, hCand, 800, ct, includeEmptyResponses: true);
+                                AddQueryResponseRows(hostRecs);
+                            }
+                        }
+                    }
+
+                    collectedRows.Add((idx, ipRows, ipMismatches));
+                    int done = Interlocked.Increment(ref completed);
+                    if (done == total || done % 8 == 0)
+                    {
+                        RunOnUiThread(() =>
+                        {
+                            DnsStatusText = $"🔄 PTR↔A ve tüm ihtimaller taranıyor: {done} / {total} IP...";
+                        });
+                    }
+                }
+                finally
+                {
+                    sem.Release();
+                }
+            }).ToList();
+
+            await Task.WhenAll(tasks);
+
+            var orderedRows = collectedRows
+                .OrderBy(x => x.OrderIdx)
+                .SelectMany(x => x.Rows)
+                .ToList();
+            int totalMismatches = collectedRows.Sum(x => x.Mismatches);
 
             RunOnUiThread(() =>
             {
                 DnsQueryResults.Clear();
-                foreach (var r in rows)
+                foreach (var r in orderedRows)
                     DnsQueryResults.Add(r);
+                DnsResultsUpdated?.Invoke();
             });
 
-            DnsStatusText = $"✔ PTR↔A doğrulaması tamamlandı ({ipsToCheck.Count} IP, {mismatchCount} bayat/uyuşmayan DDNS kaydı).";
+            DnsStatusText = $"✔ PTR↔A & tüm ihtimaller tamamlandı ({ipsToCheck.Count} IP, {orderedRows.Count} satır, {totalMismatches} bayat DDNS uyuşmazlığı).";
+        }
+        catch (OperationCanceledException)
+        {
+            DnsStatusText = "■ PTR↔A doğrulaması iptal edildi.";
         }
         finally
         {
@@ -1281,6 +1621,7 @@ public sealed partial class MainViewModel
         snapshot.DnsServersInput = DnsServersInput;
         snapshot.DnsQueryName = DnsQueryName;
         snapshot.SelectedDnsRecordTypeIndex = SelectedDnsRecordTypeIndex;
+        snapshot.DnsOnlyResponding = DnsOnlyResponding;
         snapshot.DnsSrvDomain = DnsSrvDomain;
         snapshot.DdnsIntervalSec = DdnsIntervalSec;
         snapshot.DdnsWatchTargets = DdnsWatchTargets.Select(t => new SavedDdnsWatchTargetState
@@ -1352,6 +1693,7 @@ public sealed partial class MainViewModel
         if (!string.IsNullOrWhiteSpace(state.DnsQueryName))
             DnsQueryName = state.DnsQueryName;
         SelectedDnsRecordTypeIndex = state.SelectedDnsRecordTypeIndex;
+        DnsOnlyResponding = state.DnsOnlyResponding;
         if (!string.IsNullOrWhiteSpace(state.DnsSrvDomain))
             DnsSrvDomain = state.DnsSrvDomain;
         DdnsIntervalSec = state.DdnsIntervalSec;

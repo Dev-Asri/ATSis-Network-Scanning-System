@@ -646,6 +646,7 @@ public sealed partial class MainViewModel : ObservableObject
         RefreshSelectedDeviceDetails();
         OnPropertyChanged(nameof(SelectedPingTargetsSummary));
         OnPropertyChanged(nameof(SelectedNtpTargetsSummary));
+        UpdateNtpDnsLanguageOptions(isEn);
     }
 
     private void RefreshAdapters() => RefreshAdapters(SelectedAdapter?.Id);

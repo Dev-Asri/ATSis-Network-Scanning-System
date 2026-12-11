@@ -187,16 +187,37 @@ public static class DnsDiagnosticsService
         int timeoutMs,
         CancellationToken cancellationToken)
     {
-        string ptrName = (knownPtrName ?? string.Empty).Trim().TrimEnd('.');
-        if (string.IsNullOrWhiteSpace(ptrName) && !string.IsNullOrWhiteSpace(dnsServerIp))
+        string ptrName = string.Empty;
+        bool ptrCameFromDnsServer = false;
+
+        // 1) Öncelikle seçili yerel DNS sunucusundan gerçek PTR kaydını sorgula
+        if (!string.IsNullOrWhiteSpace(dnsServerIp))
         {
             var ptrResp = await QueryDnsAsync(dnsServerIp, ipAddress, DnsRecordType.PTR, timeoutMs, cancellationToken);
-            ptrName = ptrResp.Answers.FirstOrDefault()?.Value?.Trim().TrimEnd('.') ?? string.Empty;
+            string dnsPtr = ptrResp.Answers
+                .Where(a => a.Type == DnsRecordType.PTR && !string.IsNullOrWhiteSpace(a.Value))
+                .Select(a => a.Value.Trim().TrimEnd('.'))
+                .FirstOrDefault() ?? string.Empty;
+
+            if (!string.IsNullOrWhiteSpace(dnsPtr))
+            {
+                ptrName = dnsPtr;
+                ptrCameFromDnsServer = true;
+            }
+        }
+
+        // 2) DNS sunucusu PTR döndürmediyse, envanterden bilinen PTR / Hostname adını fallback olarak dene
+        if (string.IsNullOrWhiteSpace(ptrName))
+        {
+            string fallback = (knownPtrName ?? string.Empty).Trim().TrimEnd('.');
+            if (!string.IsNullOrWhiteSpace(fallback) && !fallback.EndsWith(".local", StringComparison.OrdinalIgnoreCase))
+                ptrName = fallback;
         }
 
         if (string.IsNullOrWhiteSpace(ptrName) || ptrName.EndsWith(".local", StringComparison.OrdinalIgnoreCase))
         {
-            return new FcrDnsCheckResult(ipAddress, ptrName, Array.Empty<string>(), true, "PTR kaydı yok / mDNS");
+            string srvNote = string.IsNullOrWhiteSpace(dnsServerIp) ? "Sistem DNS" : dnsServerIp;
+            return new FcrDnsCheckResult(ipAddress, string.Empty, Array.Empty<string>(), true, $"{srvNote} üzerinde PTR kaydı tanımlı değil");
         }
 
         var forwardIps = new List<string>();
@@ -227,23 +248,29 @@ public static class DnsDiagnosticsService
 
         if (forwardIps.Count == 0)
         {
+            string originNote = ptrCameFromDnsServer
+                ? $"Bayat DDNS / PTR-A Eksik: DNS PTR={ptrName} için ileri A kaydı bulunamadı"
+                : $"DNS PTR Yok (Bilinen Ad={ptrName} için DNS A kaydı bulunamadı)";
             return new FcrDnsCheckResult(
                 ipAddress,
                 ptrName,
                 forwardIps,
-                IsConsistent: false,
-                Summary: $"Bayat DDNS / PTR-A Eksik: PTR={ptrName} için ileri A kaydı bulunamadı");
+                IsConsistent: !ptrCameFromDnsServer, // DNS PTR yoksa yanlış pozitif Bayat DDNS üretme
+                Summary: originNote);
         }
 
         bool match = forwardIps.Any(ip => string.Equals(ip, ipAddress, StringComparison.OrdinalIgnoreCase));
         if (match)
         {
+            string okNote = ptrCameFromDnsServer
+                ? $"Tutarlı (PTR={ptrName} ↔ A={ipAddress})"
+                : $"İleri A Eşleşti ({ptrName} → {ipAddress}, ancak DNS PTR kaydı eksik)";
             return new FcrDnsCheckResult(
                 ipAddress,
                 ptrName,
                 forwardIps,
                 IsConsistent: true,
-                Summary: $"Tutarlı (PTR={ptrName} ↔ A={ipAddress})");
+                Summary: okNote);
         }
 
         return new FcrDnsCheckResult(
@@ -251,7 +278,76 @@ public static class DnsDiagnosticsService
             ptrName,
             forwardIps,
             IsConsistent: false,
-            Summary: $"Bayat DDNS / PTR-A Uyuşmazlığı: PTR={ptrName} → A={string.Join(", ", forwardIps)} (Beklenen: {ipAddress})");
+            Summary: $"Bayat DDNS / PTR-A Uyuşmazlığı: {ptrName} → A={string.Join(", ", forwardIps)} (Beklenen: {ipAddress})");
+    }
+
+    public static readonly DnsRecordType[] AllQueryableRecordTypes =
+    {
+        DnsRecordType.A,
+        DnsRecordType.AAAA,
+        DnsRecordType.PTR,
+        DnsRecordType.CNAME,
+        DnsRecordType.SRV,
+        DnsRecordType.TXT,
+        DnsRecordType.SOA,
+        DnsRecordType.NS
+    };
+
+    /// <summary>
+    /// Tek bir hedef için tüm olası DNS kayıt tiplerini (A, AAAA, PTR, CNAME, SRV, TXT, SOA, NS) salt-okunur sorgular.
+    /// Hedef IPv4 ise önce PTR alır, PTR döndüyse o hostname için tüm ileri kayıt ihtimallerini de sorgular.
+    /// </summary>
+    public static async Task<IReadOnlyList<DnsQueryResponse>> QueryAllRecordTypesAsync(
+        string dnsServerIp,
+        string queryNameOrIp,
+        int timeoutMs,
+        CancellationToken cancellationToken,
+        bool includeEmptyResponses = true)
+    {
+        var results = new List<DnsQueryResponse>();
+        string clean = queryNameOrIp.Trim();
+
+        if (IPAddress.TryParse(clean, out var ip) && ip.AddressFamily == AddressFamily.InterNetwork)
+        {
+            var ptrResp = await QueryDnsAsync(dnsServerIp, clean, DnsRecordType.PTR, timeoutMs, cancellationToken);
+            if (includeEmptyResponses || ptrResp.Answers.Count > 0)
+                results.Add(ptrResp);
+
+            var ptrHosts = ptrResp.Answers
+                .Where(a => a.Type == DnsRecordType.PTR && !string.IsNullOrWhiteSpace(a.Value))
+                .Select(a => a.Value.Trim().TrimEnd('.'))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            foreach (string host in ptrHosts)
+            {
+                DnsRecordType[] forwardTypes = { DnsRecordType.A, DnsRecordType.AAAA, DnsRecordType.CNAME, DnsRecordType.SRV, DnsRecordType.TXT, DnsRecordType.SOA, DnsRecordType.NS };
+                var fwdTasks = forwardTypes.Select(t => QueryDnsAsync(dnsServerIp, host, t, timeoutMs, cancellationToken)).ToList();
+                var fwdResponses = await Task.WhenAll(fwdTasks);
+                foreach (var r in fwdResponses)
+                {
+                    if (includeEmptyResponses || r.Answers.Count > 0)
+                        results.Add(r);
+                }
+            }
+
+            return results;
+        }
+
+        // Hostname / Domain: tüm 8 kayıt tipini (A, AAAA, PTR, CNAME, SRV, TXT, SOA, NS) paralel salt-okunur sorgula
+        var tasks = AllQueryableRecordTypes.Select(t => QueryDnsAsync(dnsServerIp, clean, t, timeoutMs, cancellationToken)).ToList();
+        var allResponses = await Task.WhenAll(tasks);
+
+        foreach (var resp in allResponses)
+        {
+            if (includeEmptyResponses || resp.Answers.Count > 0)
+                results.Add(resp);
+        }
+
+        if (results.Count == 0 && allResponses.Length > 0)
+            results.Add(allResponses[0]);
+
+        return results;
     }
 
     /// <summary>

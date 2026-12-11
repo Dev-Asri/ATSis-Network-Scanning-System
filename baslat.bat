@@ -1,19 +1,23 @@
 @echo off
 chcp 65001 >nul
 setlocal EnableDelayedExpansion
+pushd "%~dp0"
 title ATSis Ag Tarama Sistemi - Baslatici
 
-:: Calisma dizinini betigin bulundugu klasore sabitle (Win32 Unicode API uzerinden)
-pushd "%~dp0"
+set "APP_EXE_NAME=ATSisNetworkScanningSystem.exe"
+set "REL_EXE=.\bin\x64\Release\net8.0-windows\ATSisNetworkScanningSystem.exe"
 
-set "REL_EXE=.\bin\x64\Debug\net8.0-windows\ATSisNetworkScanningSystem.exe"
-
-:: Uygulama zaten calisiyorsa derleme dosya kilidi hatasi vermemek icin kontrol et
-tasklist /FI "IMAGENAME eq ATSisNetworkScanningSystem.exe" 2>nul | find /I "ATSisNetworkScanningSystem.exe" >nul
+:: Acik kalan onceki ornek varsa (tasklist /FO CSV 25-karakter kesmesini onler) kapat ki derleme dosya kilidi vermesin
+tasklist /FO CSV /NH /FI "IMAGENAME eq %APP_EXE_NAME%" 2>nul | find /I "%APP_EXE_NAME%" >nul
 if !errorlevel! equ 0 (
-    echo [BILGI] ATSis Ag Tarama Sistemi zaten acik durumda.
-    popd
-    exit /b 0
+    echo [BILGI] Acik olan %APP_EXE_NAME% kapatiliyor...
+    taskkill /IM "%APP_EXE_NAME%" /T >nul 2>&1
+    timeout /t 1 /nobreak >nul
+    tasklist /FO CSV /NH /FI "IMAGENAME eq %APP_EXE_NAME%" 2>nul | find /I "%APP_EXE_NAME%" >nul
+    if !errorlevel! equ 0 (
+        taskkill /F /IM "%APP_EXE_NAME%" /T >nul 2>&1
+        timeout /t 1 /nobreak >nul
+    )
 )
 
 where dotnet >nul 2>&1
@@ -25,8 +29,8 @@ if !errorlevel! neq 0 (
     exit /b 1
 )
 
-echo [1/2] Proje derleniyor...
-dotnet build "ATSisNetworkScanningSystem.sln" -c Debug --nologo -v q
+echo [1/2] Proje derleniyor ^(Release x64^)...
+dotnet build "ATSisNetworkScanningSystem.csproj" -c Release -p:Platform=x64 --nologo -v q
 if !errorlevel! neq 0 (
     echo.
     echo [HATA] Derleme basarisiz oldu! Yukaridaki hata mesajlarini kontrol edin.

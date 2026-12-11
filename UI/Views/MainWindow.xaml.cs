@@ -56,6 +56,7 @@ public partial class MainWindow : Window
             AutoSizeNtpColumns();
             SaveAppState();
         };
+        _viewModel.DnsResultsUpdated += () => AutoSizeDataGridColumns(DgDnsResults, skipTemplateColumns: false);
         _viewModel.Layer2PrerequisiteRequested += async autoArmCableSwap =>
         {
             await PromptAndSetupLayer2Async(fromStartup: false, autoStartPassive: true, autoArmCableSwap: autoArmCableSwap);
@@ -64,6 +65,7 @@ public partial class MainWindow : Window
         FitWindowToWorkArea();
         Loaded += MainWindow_Loaded;
         Closing += MainWindow_Closing;
+        Closed += MainWindow_Closed;
     }
 
     private void MainWindow_Loaded(object sender, RoutedEventArgs e)
@@ -99,6 +101,14 @@ public partial class MainWindow : Window
         if (_helpWindow is { IsVisible: true })
         {
             try { _helpWindow.Close(); } catch { }
+        }
+    }
+
+    private void MainWindow_Closed(object? sender, EventArgs e)
+    {
+        if (!_isSelfTest)
+        {
+            try { Application.Current?.Shutdown(); } catch { }
         }
     }
 
@@ -603,7 +613,7 @@ public partial class MainWindow : Window
         // Sekme 5: DNS & DDNS
         TabDnsDiagnostics.Header = "🔎 DNS & DDNS";
         LblDnsServers.Text = isEn ? "Local DNS Server(s):" : "Yerel DNS Sunucu(lar):";
-        BtnLoadAdapterDns.Content = isEn ? "↻ Adapter DNS" : "↻ Adaptör DNS";
+        BtnLoadAdapterDns.Content = isEn ? "↻ Get Local DNS" : "↻ Yerel DNS Getir";
         BtnDnsAutoDiscover.Content = isEn ? "🔍 Auto-Discover DNS" : "🔍 Ağda DNS Ara";
         LblDnsQuery.Text = isEn ? "Query Name / IP:" : "Sorgu Adı / IP:";
         LblDnsType.Text = isEn ? "Type:" : "Tip:";
@@ -612,6 +622,7 @@ public partial class MainWindow : Window
         LblDnsSrvDomain.Text = isEn ? "AD / SRV Domain:" : "AD / SRV Domain:";
         BtnDnsSrvDiscover.Content = isEn ? "🏢 Discover AD / SRV" : "🏢 AD / SRV Servis Keşfi";
         TabDnsResults.Header = isEn ? "📋 DNS Query & Replication" : "📋 DNS Sorgu & Replikasyon Karşılaştırma";
+        ChkDnsOnlyResponding.Content = isEn ? "Show Responding Only" : "Sadece Cevap Verenleri Listele";
         BtnClearDnsResults.Content = isEn ? "🧹 Clear" : "🧹 Temizle";
         TabDnsSrv.Header = isEn ? "🏢 AD / Enterprise SRV" : "🏢 AD / Kurumsal SRV Servisleri";
         BtnClearDnsSrv.Content = isEn ? "🧹 Clear" : "🧹 Temizle";

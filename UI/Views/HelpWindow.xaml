@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="ATSis Ağ Tarama Sistemi — Kullanım ve Protokol Kılavuzu"
-        Width="1020" Height="780"
+        Width="1040" Height="800"
         MinWidth="740" MinHeight="540"
         WindowStartupLocation="CenterOwner"
         Background="#0B0F19"
@@ -32,7 +32,7 @@
                                    Text="ATSis Ağ Tarama Sistemi — Kullanım Kılavuzu"
                                    Foreground="White" FontSize="16" FontWeight="Bold" TextWrapping="Wrap"/>
                         <TextBlock x:Name="TxtHeaderSubtitle"
-                                   Text="asriakdeniz@gmail.com - www.asriakdeniz.com • Salt-Okunur (Read-Only) CIDR, Protokol, Sök-Tak ve Rapor Rehberi"
+                                   Text="asriakdeniz@gmail.com - www.asriakdeniz.com • Salt-Okunur (Read-Only) CIDR, Protokol, Sök-Tak, Ping, NTP ve DNS/DDNS Rehberi"
                                    Foreground="#94A3B8" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
                 </StackPanel>
@@ -51,7 +51,7 @@
 
         <!-- Ana Kaydırılabilir İçerik -->
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="24,18">
-            <StackPanel MaxWidth="940" HorizontalAlignment="Stretch">
+            <StackPanel MaxWidth="960" HorizontalAlignment="Stretch">
 
                 <!-- ==================== TÜRKÇE KILAVUZ ==================== -->
                 <StackPanel x:Name="PnlHelpContentTr">
@@ -70,14 +70,14 @@
                     <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="20,16" Margin="0,0,0,14">
                         <StackPanel>
                             <TextBlock Text="🛡️ 1. Kritik Endüstriyel (OT) Güvenlik İlkeleri" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,5">
-                                • <Bold>%100 Salt-Okunur (Read-Only):</Bold> Uygulama hiçbir PLC, HMI, Sürücü veya Switch üzerine yazma, IP atama (PROFINET DCP Set), parametre değiştirme (Modbus/S7 Write, SNMP SET) veya reset komutu göndermez.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>%100 Salt-Okunur (Read-Only):</Bold> Uygulama hiçbir PLC, HMI, Sürücü, Switch veya Router üzerine yazma, IP atama (PROFINET DCP Set), parametre değiştirme (Modbus/S7 Write, SNMP SET) veya reset paketi göndermez.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,5">
-                                • <Bold>Otomatik &amp; Kilitli OT Trafik Bütçesi:</Bold> Eski nesil PLC soket havuzlarını kilitlememek ve PROFINET RT çevrim gecikmesi (jitter) oluşturmamak için eşzamanlı hedef sayısı, sorgular arası bekleme süresi, ARP paket hızı (<Italic>pkt/sn</Italic>) ve soket timeout değerleri <Bold>Tahmini Cihaz Sayısı</Bold> ve <Bold>OT Hat Güvenlik Profili</Bold>'ne göre otomatik hesaplanır ve <Bold>değiştirilemez (kilitli)</Bold> tutulur. Tek seferde taranabilecek en geniş alt ağ <Bold>/20 (4.094 IP)</Bold> ile sınırlıdır; tam port taraması (1–65535) kesinlikle yapılmaz.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>%100 Çevrimdışı (Offline / Air-Gapped):</Bold> Programın internet ile hiçbir bağlantısı yoktur; hiçbir sunucuya veri göndermez ve internetten dosya indirmez. 40.600+ IEEE OUI, PROFINET, CIP, SNMP ve PROFIBUS GSD sözlükleri tamamen yereldir.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="20" TextWrapping="Wrap">
-                                • <Bold>Çevrimdışı (Offline) Çalışma &amp; Npcap Yedekliliği:</Bold> İnternet olmayan fabrika sahalarında yerel IEEE OUI (~40.600+ kayıt), PROFINET VendorID/DeviceID, ODVA CIP, IANA SNMP ve PROFIBUS GSD sözlükleriyle çalışır. Npcap veya Yönetici yetkisi yoksa çökmez; otomatik olarak Layer 3 moduna geçer.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap">
+                                • <Bold>Otomatik &amp; Kilitli OT Trafik Bütçesi:</Bold> Eski nesil PLC TCP soketlerini kilitlememek için eşzamanlı hedef sayısı, sorgular arası bekleme ve ARP hızı otomatik hesaplanıp kilitlenir. Aktif tarama en fazla <Bold>/20 (4.094 IP)</Bold> ile sınırlıdır ve 1–65535 tam port taraması asla yapılmaz.
                             </TextBlock>
                         </StackPanel>
                     </Border>
@@ -86,244 +86,428 @@
                     <Border Background="#1E293B" BorderBrush="#0284C7" BorderThickness="1.5" CornerRadius="10" Padding="20,16" Margin="0,0,0,14">
                         <StackPanel>
                             <TextBlock Text="🌐 2. Alt Ağ (CIDR) Nedir? — 192.168.1.0/24 ve 192.168.0.0/16 Farkı" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,7">
-                                IPv4 adresleri toplam <Bold>32 bit</Bold> (4 bölüm × 8 bit) uzunluğundadır. Adresin sonundaki <Run FontFamily="Consolas" Foreground="#7DD3FC">/24</Run> veya <Run FontFamily="Consolas" Foreground="#7DD3FC">/16</Run> ifadesi (CIDR öneki), bu 32 bitin <Bold>soldan kaç bitinin sabit ağ numarası</Bold>, geri kalan kaç bitinin ise <Bold>cihazlara dağıtılan IP adresi</Bold> olduğunu gösterir:
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                IPv4 adresleri toplam <Bold>32 bit</Bold> (4 bölüm × 8 bit) uzunluğundadır. Adresin sonundaki <Run FontFamily="Consolas" Foreground="#7DD3FC">/24</Run> veya <Run FontFamily="Consolas" Foreground="#7DD3FC">/16</Run> öneki, soldan kaç bitin sabit ağ numarası, kalan bitlerin ise cihaz adresi olduğunu belirler.
                             </TextBlock>
                             <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
-                                • <Run FontFamily="Consolas" Foreground="#7DD3FC" FontWeight="Bold">192.168.1.0/24</Run> (<Bold>Alt Ağ Maskesi: 255.255.255.0</Bold>): İlk <Bold>24 bit</Bold> (ilk 3 sayı: <Run FontFamily="Consolas" Foreground="#7DD3FC">192.168.1</Run>) sabittir; yalnızca son sayı değişir (8 bit = 2⁸ = 256 adres). İlk adres ağ (<Run FontFamily="Consolas" Foreground="#7DD3FC">.0</Run>), son adres yayın (<Run FontFamily="Consolas" Foreground="#7DD3FC">.255</Run>) olduğu için <Bold>192.168.1.1 – 192.168.1.254</Bold> arasında toplam <Bold>254 cihaz</Bold> taranır. Standart ofis/makine ağıdır ve saniyeler içinde biter.
+                                • <Run FontFamily="Consolas" Foreground="#7DD3FC" FontWeight="Bold">192.168.1.0/24</Run> (<Bold>Maske: 255.255.255.0</Bold>): İlk 24 bit (<Run FontFamily="Consolas" Foreground="#7DD3FC">192.168.1</Run>) sabittir; yalnızca son sayı değişir. <Bold>192.168.1.1 – 192.168.1.254</Bold> arasında <Bold>254 cihaz</Bold> taranır.
                             </TextBlock>
                             <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
-                                • <Run FontFamily="Consolas" Foreground="#7DD3FC" FontWeight="Bold">192.168.0.0/16</Run> (<Bold>Alt Ağ Maskesi: 255.255.0.0</Bold>): İlk <Bold>16 bit</Bold> (ilk 2 sayı: <Run FontFamily="Consolas" Foreground="#7DD3FC">192.168</Run>) sabittir; hem 3. hem 4. sayı değişir (16 bit = 2¹⁶ = 65.536 adres). Yani <Bold>192.168.0.1 – 192.168.255.254</Bold> arasında tam <Bold>65.534 IP adresi</Bold> (256 adet /24 ağı) kapsar!
+                                • <Run FontFamily="Consolas" Foreground="#7DD3FC" FontWeight="Bold">192.168.0.0/16</Run> (<Bold>Maske: 255.255.0.0</Bold>): İlk 16 bit (<Run FontFamily="Consolas" Foreground="#7DD3FC">192.168</Run>) sabittir; 3. ve 4. sayı değişir. <Bold>192.168.0.1 – 192.168.255.254</Bold> arasında <Bold>65.534 cihaz</Bold> (256 adet /24 ağı) kapsar.
                             </TextBlock>
-                            <TextBlock Foreground="#FDE68A" FontSize="12.5" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,6">
-                                ⚠️ <Bold>Bu Uygulamada /16 Neden Engellenir?</Bold> Endüstriyel (OT) ağ güvenliği gereği 65.534 IP'ye aynı anda aktif paket göndermek ağ trafiğini ve eski PLC'leri zorlayacağından uygulama aktif taramada en geniş <Run FontFamily="Consolas" Foreground="#7DD3FC">/20</Run> (<Bold>4.094 cihaz</Bold>) sınırını uygular. Büyük ağlarda <Run FontFamily="Consolas" Foreground="#7DD3FC">/24</Run> veya <Run FontFamily="Consolas" Foreground="#7DD3FC">/22</Run> blokları kullanabilir, IP grubu bilinmeyen cihazlar için ise <Bold>🔌 Bilinmeyen IP / Pasif Dinleme &amp; Sök-Tak</Bold> sekmesinden hiç paket basmadan tüm alt ağları dinleyebilirsiniz.
-                            </TextBlock>
-                            <TextBlock Foreground="#CBD5E1" FontSize="12" LineHeight="20" TextWrapping="Wrap">
-                                <Bold>Desteklenen Giriş Örnekleri:</Bold> Tek cihaz: <Run FontFamily="Consolas" Foreground="#7DD3FC">192.168.1.50</Run> veya <Run FontFamily="Consolas" Foreground="#7DD3FC">192.168.1.50/32</Run> • Özel aralık: <Run FontFamily="Consolas" Foreground="#7DD3FC">192.168.1.1-192.168.1.40</Run> • Küçük ağ: <Run FontFamily="Consolas" Foreground="#7DD3FC">192.168.1.0/24</Run> (254 IP) • Orta ağ: <Run FontFamily="Consolas" Foreground="#7DD3FC">192.168.0.0/22</Run> (1.022 IP) • Maksimum aktif ağ: <Run FontFamily="Consolas" Foreground="#7DD3FC">192.168.0.0/20</Run> (4.094 IP).
+                            <TextBlock Foreground="#FDE68A" FontSize="12.5" LineHeight="21" TextWrapping="Wrap">
+                                ⚠️ <Bold>OT Güvenlik Sınırı:</Bold> 65.534 IP'ye aktif paket basmak üretim hatlarını zorlayacağından aktif taramada en fazla <Run FontFamily="Consolas" Foreground="#7DD3FC">/20</Run> (<Bold>4.094 cihaz</Bold>) kabul edilir. IP grubu bilinmeyen cihazlar için <Bold>🔌 Bilinmeyen IP / Pasif Dinleme &amp; Sök-Tak</Bold> sekmesini kullanabilirsiniz.
                             </TextBlock>
                         </StackPanel>
                     </Border>
 
-                    <!-- 3. ÜST ARAÇ ÇUBUĞU BUTONLARI -->
+                    <!-- 3. ÜST ARAÇ ÇUBUĞU BUTONLARI (HER BUTON AYRI PARAGRAF) -->
                     <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="20,16" Margin="0,0,0,14">
                         <StackPanel>
-                            <TextBlock Text="🧭 3. Üst Araç Çubuğu — Dışa Aktarma ve Pencere Butonları" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>Ortam Durum Rozeti (Sol Üst):</Bold> Yönetici yetkisi ve Npcap sürücüsünün aktif olup olmadığını gösterir. Layer 2 (PROFINET DCP, LLDP, Pasif Sök-Tak) için <Italic>Admin + Npcap Aktif</Italic> olması gerekir.
+                            <TextBlock Text="🧭 3. Üst Araç Çubuğu — Tüm Butonların Görevleri" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>Ortam Durum Rozeti (Sol Üst):</Bold> Yönetici yetkisi ve Npcap sürücüsünün aktif olup olmadığını gösterir. PROFINET DCP, Pasif LLDP ve Sök-Tak için <Italic>Admin + Npcap Aktif</Italic> olması gerekir; yoksa uygulama Layer 3 modunda güvenle çalışmaya devam eder.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>📄 CSV Dışa Aktar:</Bold> Bulunan cihazları Excel uyumlu 38 sütunlu CSV (<Run FontFamily="Consolas" Foreground="#7DD3FC">;</Run> ayraçlı, UTF-8 BOM) olarak kaydeder ve yanına otomatik olarak <Run FontFamily="Consolas" Foreground="#7DD3FC">OT_Tarama_Ozeti_*.txt</Run> (çalışan yöntemler, yanıt sayıları, Wi-Fi uyarıları) dosyasını üretir.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>🔧 Npcap Kur / 🛡 Yönetici Olarak Başlat:</Bold> Npcap sürücüsü yoksa bilgisayarınızdaki veya <Run FontFamily="Consolas" Foreground="#7DD3FC">Drivers\</Run> klasöründeki yerel çevrimdışı <Run FontFamily="Consolas" Foreground="#7DD3FC">npcap-*.exe</Run> kurulumunu başlatmanızı sağlar; Npcap kurulu ama yönetici yetkisi eksikse uygulamayı tek tıkla Yönetici olarak yeniden başlatır.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>📦 JSON Dışa Aktar:</Bold> Tüm cihazları, ham protokol bulgularını, açık/kapalı/filtreli portları, rolleri, uyarıları ve PROFIBUS alt ağ listesini yapısal JSON dosyasına yazar.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>📄 CSV Dışa Aktar:</Bold> Ana envanter tablosunu Excel uyumlu 38 sütunlu (<Run FontFamily="Consolas" Foreground="#7DD3FC">;</Run> ayraçlı, UTF-8 BOM) CSV dosyası olarak kaydeder ve yanına otomatik <Run FontFamily="Consolas" Foreground="#7DD3FC">OT_Tarama_Ozeti_*.txt</Run> dosyasını oluşturur.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>📑 PDF Dışa Aktar:</Bold> Envanteri <Bold>A4 Yatay (Landscape)</Bold> sayfaya yatayda taşmadan tam sığacak şekilde, otomatik satır kaydırmalı, Türkçe karakter destekli ve çok sayfalı (<Italic>Sayfa X / Y</Italic>) profesyonel PDF raporu olarak kaydeder.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>📦 JSON Dışa Aktar:</Bold> Tüm cihaz kayıtlarını, ham protokol bulgularını, açık/kapalı/filtreli portları, rolleri, uyarıları ve PROFIBUS alt ağ listesini yapısal JSON formatında dışa aktarır.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>📑 PDF Dışa Aktar:</Bold> Envanteri <Bold>A4 Yatay (Landscape)</Bold> sayfaya yatayda taşmadan tam sığan, Türkçe karakter destekli ve çok sayfalı profesyonel PDF raporu olarak kaydeder.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>☀️ Açık Tema / 🌙 Koyu Tema:</Bold> Uygulamanın renk temasını anında değiştirir (varsayılan: <Bold>Açık Tema</Bold>). Seçiminiz otomatik olarak hatırlanır.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>📌 Üstte (Pin):</Bold> Pencereyi TIA Portal, WinCC veya diğer uygulamaların üzerinde sabit tutar.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>TR / EN:</Bold> Tüm menü, sekme, tablo başlıkları ve yardım penceresini anında Türkçe ve İngilizce arasında değiştirir.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>❓ Yardım:</Bold> Bu kullanım ve protokol kılavuzu penceresini açar.
+                            </TextBlock>
+                            <TextBlock Foreground="#FDE68A" FontSize="12.5" LineHeight="21" TextWrapping="Wrap">
+                                💡 <Bold>Evrensel Sağ Tık Menüsü &amp; Kalıcı Hafıza:</Bold> Programdaki <Bold>tüm listelere</Bold> sağ tıklayarak <Bold>📄 CSV Olarak Kaydet</Bold> ve <Bold>📑 PDF Olarak Kaydet (Yatay)</Bold> yapabilirsiniz. Kapatıp açtığınızda tüm listeler, sekmeler, protokol seçimleri ve onay kutuları <Run FontFamily="Consolas" Foreground="#7DD3FC">atsis_user_state.json</Run> dosyasından otomatik geri yüklenir.
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 4. SOL PANEL: 3 TABSHEET VE TÜM BUTONLAR -->
+                    <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="20,16" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="⚙️ 4. Sol Panel — Ağ Ayarları, Cihaz Sayısı ve Protokol Ayarları" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
+
+                            <TextBlock Text="▸ Sekme 1: Ağ Ayarları" Foreground="#7DD3FC" FontSize="13" FontWeight="Bold" Margin="0,2,0,5"/>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>IP Adresi / Alt Ağ Maskesi / Ağ Geçidi (Yerel Ethernet IP Ataması):</Bold> Seçili yerel Ethernet kartınıza doğrudan uygulama içinden yeni statik IPv4 adresi, alt ağ maskesi ve isteğe bağlı ağ geçidi yazmanızı sağlar. Özellikle Pasif Dinleme ile farklı alt ağda bir PLC bulduğunuzda (ör. <Run FontFamily="Consolas" Foreground="#7DD3FC">10.10.10.66</Run>), bilgisayarınızı hızla <Run FontFamily="Consolas" Foreground="#7DD3FC">10.10.10.99</Run> yapmak için idealdir.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>✔ IP Ata:</Bold> Girilen statik IP ve alt ağ maskesini seçili yerel ağ adaptörüne uygular (Windows Yönetici yetkisi gerektirir; hedef cihazlara hiçbir şey yazmaz, yalnızca kendi bilgisayarınızın Ethernet kartını ayarlar).
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>🔄 DHCP:</Bold> Statik IP atadığınız yerel ağ kartını tek tıkla otomatik IP alma (DHCP) moduna geri döndürür.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>Ağ Adaptörü (NIC):</Bold> Taramanın, pasif dinlemenin ve DNS/NTP keşfinin yapılacağı Ethernet veya Wi-Fi kartını seçer. Kablolu Ethernet kartı PROFINET DCP ve LLDP için gereklidir.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>↻ Yenile:</Bold> USB-Ethernet adaptörü taktığınızda, kablo bağladığınızda veya IP değiştirdiğinizde ağ kartı listesini anında tazeler.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,10">
+                                • <Bold>Alt Ağ (CIDR / IP Aralığı):</Bold> Taranacak IP aralığını belirler (adaptör seçilince otomatik dolar; tek IP, <Run FontFamily="Consolas" Foreground="#7DD3FC">192.168.1.1-192.168.1.50</Run> veya <Run FontFamily="Consolas" Foreground="#7DD3FC">192.168.1.0/24</Run> girilebilir).
+                            </TextBlock>
+
+                            <TextBlock Text="▸ Sekme 2: Cihaz Sayısı" Foreground="#7DD3FC" FontSize="13" FontWeight="Bold" Margin="0,2,0,5"/>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>Tahmini Cihaz Sayısı (1-4094):</Bold> Ağdaki yaklaşık cihaz sayısını girersiniz. Sayı arttıkça motor eşzamanlı bağlantı sayısını otomatik azaltıp sorgular arası beklemeyi uzatarak switch ve PLC'leri korur.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>OT Hat Güvenlik Profili:</Bold> <Bold>Canlı Üretim Hattı (Ultra Güvenli)</Bold> üretim sürerken en düşük ağ yükünü kilitler; <Bold>Bakım / Duruş Modu</Bold> ise hat dururken biraz daha hızlı tarama sağlar.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>🔒 Otomatik OT Trafik Planı (Kilitli):</Bold> Hesaplanan eşzamanlı hedef sayısı, sorgular arası bekleme, soket timeout, ARP hız sınırı ve tahmini yük (<Italic>pkt/sn &amp; KB/sn</Italic>) değerlerini salt-okunur gösterir; ARP daha fazla cihaz bulursa daha güvenli kademeye otomatik iner.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,10">
+                                • <Bold>SNMPv2c Community (Salt-Okunur):</Bold> Yönetilebilir switch, router ve UPS cihazlarından SNMPv2c bilgisi okumak için kullanılan salt-okunur community metnidir (varsayılan: <Run FontFamily="Consolas" Foreground="#7DD3FC">public</Run>). Kesinlikle yazma (SET) yapmaz.
+                            </TextBlock>
+
+                            <TextBlock Text="▸ Sekme 3: Protokol Ayarları &amp; Alt Kontrol Çubuğu" Foreground="#7DD3FC" FontSize="13" FontWeight="Bold" Margin="0,2,0,5"/>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>Tümü:</Bold> Listedeki 20 salt-okunur keşif protokolünün tamamını tek tıkla işaretler.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>Hiçbiri:</Bold> Tüm protokol işaretlerini kaldırır; yalnızca belirli 1–2 protokolü hızlıca test etmek istediğinizde önce bu butona basabilirsiniz.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>▶ Taramayı Başlat:</Bold> Seçili adaptör, alt ağ ve protokollerle çok fazlı (ARP → ICMP → Protokoller → PROFIBUS) salt-okunur taramayı başlatır.
                             </TextBlock>
                             <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap">
-                                • <Bold>☀️ Açık Tema / 🌙 Koyu Tema / 📌 Üstte / TR-EN / ❓ Yardım:</Bold> Tema değiştirir, pencereyi TIA Portal / SCADA pencerelerinin üstünde sabit tutar, tüm arayüzü Türkçe/İngilizce arasında anında geçirir (tercihler otomatik kaydedilir) ve bu yardım penceresini açar.
+                                • <Bold>■ Durdur &amp; İlerleme Çubuğu:</Bold> Devam eden taramayı güvenli biçimde iptal eder; ilerleme çubuğu ilk ARP paketinden itibaren yüzde ilerlemesini canlı gösterir.
                             </TextBlock>
                         </StackPanel>
                     </Border>
 
-                    <!-- 4. SOL PANEL: TARAMA AYARLARI (GİRİŞ ALANLARI VE BUTONLAR) -->
+                    <!-- 5. 20 PROTOKOL SEÇİM KUTUSUNUN DETAYLI AÇIKLAMASI -->
                     <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="20,16" Margin="0,0,0,14">
                         <StackPanel>
-                            <TextBlock Text="⚙️ 4. Sol Panel — Tarama Ayarları, Giriş Kutuları ve Butonlar" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>Ağ Adaptörü (NIC) &amp; ↻ Yenile:</Bold> Tarama ve pasif dinlemenin yapılacağı Ethernet/Wi-Fi kartını seçer. Yeni USB-Ethernet adaptörü taktığınızda <Bold>↻ Yenile</Bold> ile listeyi tazeleyin. (<Italic>Not: PROFINET DCP ve LLDP yalnızca kablolu Ethernet kartlarında tam çalışır; Wi-Fi arayüzde görülemez.</Italic>)
+                            <TextBlock Text="📡 5. Protokol Onay Kutuları (20 Salt-Okunur Keşif Modülü)" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,4">
+                                1) <Bold>ARP + IEEE OUI + LAA:</Bold> Canlı IP–MAC çiftlerini bulur, 40.600+ yerel IEEE OUI sözlüğünden üreticiyi çözer ve LAA (sanal/proxy MAC) ile VM tespitini yapar.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>Alt Ağ (CIDR / IP Aralığı):</Bold> Adaptör seçildiğinde otomatik doldurulur (ör. <Run FontFamily="Consolas" Foreground="#7DD3FC">192.168.1.0/24</Run>). İsterseniz tek IP veya <Run FontFamily="Consolas" Foreground="#7DD3FC">192.168.1.1-192.168.1.50</Run> aralığı girebilirsiniz.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,4">
+                                2) <Bold>PROFINET DCP (0x8892):</Bold> Salt-okunur <Italic>Identify All</Italic> ile IP'si <Run FontFamily="Consolas" Foreground="#7DD3FC">0.0.0.0</Run> veya farklı alt ağdaki PROFINET cihazların İstasyon Adı, VendorID/DeviceID ve IO rolünü okur.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>Tahmini Cihaz Sayısı (1-4094):</Bold> Taranacak ağdaki tahmini aktif cihaz sayısını girin (varsayılan: <Bold>25</Bold>). Uygulama bu sayıya göre ağ trafiğini hesaplayarak tüm hız sınırlarını otomatik olarak belirler. Cihaz sayısı arttıkça ana switch kuyruklarını ve PROFINET RT döngüsünü korumak için eşzamanlı tarama <Bold>otomatik kısılır</Bold>, sorgular arası bekleme ise <Bold>uzatılır</Bold>.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,4">
+                                3) <Bold>PROFINET I&amp;M0/1 (34964):</Bold> 34964/UDP üzerinden kesin MLFB sipariş kodu, seri no ve donanım/yazılım revizyonlarını okur.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>OT Hat Güvenlik Profili:</Bold> İki sabit saha profili sunar: <Bold>Canlı Üretim Hattı (Ultra Güvenli — Varsayılan)</Bold> üretim devam ederken en düşük ağ yükünü kilitler; <Bold>Bakım / Duruş Modu</Bold> ise hat dururken yine güvenli OT sınırları içinde biraz daha hızlı tarama sağlar.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,4">
+                                4) <Bold>LLDP Pasif (0x88CC):</Bold> Hiç paket göndermeden paralel (≥35 sn) dinleyerek komşu switch adı, bağlı port ve VLAN bilgisini yakalar.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
-                                • <Bold>🔒 Otomatik OT Trafik Planı (Kilitli — Değiştirilemez):</Bold> Operatör kaynaklı agresif tarama hatalarını önlemek için aşağıdaki 4 parametre kullanıcı tarafından değiştirilemez; yalnızca salt-okunur gösterilir:
+                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,4">
+                                5) <Bold>EtherCAT / SERCOS Pasif:</Bold> 0x88A4 (EtherCAT), 0x88CD (SERCOS III) ve 0x88AB (POWERLINK) gerçek zamanlı hareket kontrol çerçevelerini pasif algılar.
                             </TextBlock>
-                            <Border Background="#0F172A" BorderBrush="#334155" BorderThickness="1" CornerRadius="6" Padding="12,8" Margin="14,0,0,8">
-                                <StackPanel>
-                                    <TextBlock Foreground="#7DD3FC" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,4"
-                                               Text="Canlı Üretim Hattı (Ultra Güvenli) Kademeleri:"/>
-                                    <TextBlock Foreground="#E2E8F0" FontSize="11.5" LineHeight="19" TextWrapping="Wrap"
-                                               Text="• 1–15 cihaz (Küçük Hücre / Tezgâh): Eşzamanlı = 4 | Sorgular Arası = 100 ms | Timeout = 1000 ms | ARP = 25 pkt/sn"/>
-                                    <TextBlock Foreground="#E2E8F0" FontSize="11.5" LineHeight="19" TextWrapping="Wrap"
-                                               Text="• 16–50 cihaz (Orta Üretim Hattı): Eşzamanlı = 3 | Sorgular Arası = 150 ms | Timeout = 1100 ms | ARP = 20 pkt/sn"/>
-                                    <TextBlock Foreground="#E2E8F0" FontSize="11.5" LineHeight="19" TextWrapping="Wrap"
-                                               Text="• 51–150 cihaz (Büyük Üretim Ağı): Eşzamanlı = 2 | Sorgular Arası = 200 ms | Timeout = 1200 ms | ARP = 15 pkt/sn"/>
-                                    <TextBlock Foreground="#E2E8F0" FontSize="11.5" LineHeight="19" TextWrapping="Wrap" Margin="0,0,0,5"
-                                               Text="• 151+ cihaz (Tesis Geneli): Eşzamanlı = 2 | Sorgular Arası = 300 ms | Timeout = 1300 ms | ARP = 10 pkt/sn"/>
-                                    <TextBlock Foreground="#7DD3FC" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,3"
-                                               Text="Bakım / Duruş Modu Kademeleri:"/>
-                                    <TextBlock Foreground="#CBD5E1" FontSize="11.5" LineHeight="19" TextWrapping="Wrap" Margin="0,0,0,5"
-                                               Text="• 1–15: Eşzamanlı 6 / 60 ms / 40 ARP pkt/sn  • 16–50: 5 / 90 ms / 30 pkt/sn  • 51–150: 4 / 120 ms / 25 pkt/sn  • 151+: 3 / 160 ms / 20 pkt/sn"/>
-                                    <TextBlock Foreground="#FDE68A" FontSize="11.5" LineHeight="18" TextWrapping="Wrap">
-                                        ⚠️ <Bold>ARP Sonrası Otomatik Güvenlik Kalibrasyonu:</Bold> Kullanıcı tahmini düşük girse bile (ör. 10 girip ağda 90 cihaz bulunursa), aktif faz başlamadan önce motor <Bold>otomatik olarak daha güvenli (yavaş) kademeye</Bold> geçer ve log panelinde bildirir; asla daha agresif kademeye çıkmaz. Aynı IP adresine her zaman sırayla tek bağlantı açılır ve sorgular arası bekleme ile PLC TCP soket tablosu korunur.
-                                    </TextBlock>
-                                </StackPanel>
-                            </Border>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>SNMPv2c Community (Salt-Okunur):</Bold> Yönetilebilir switch, router, UPS ve endüstriyel cihazlardan SNMPv2c ile sistem bilgisi (<Run FontFamily="Consolas" Foreground="#7DD3FC">sysDescr, sysName, sysObjectID</Run>) okumak için kullanılan salt-okunur okuma parolasıdır (varsayılan: <Run FontFamily="Consolas" Foreground="#7DD3FC">public</Run>). Sahanızda özel bir Read-Only community tanımlıysa buraya yazın; uygulama kesinlikle yazma (<Italic>SET</Italic>) yapmaz.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,4">
+                                6) <Bold>Siemens S7 + S7CommPlus:</Bold> 102/TCP COTP doğrulamasıyla S7-300/400/1200/1500 CPU sipariş kodu, seri no, firmware ve RUN/STOP durumunu okur (COTP reddeden WinCC PC'leri PLC saymaz).
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>▶ Taramayı Başlat / ■ Durdur:</Bold> Seçili ayar ve protokollerle taramayı başlatır veya çalışan taramayı anında ve güvenli biçimde durdurur. Altındaki ilerleme çubuğu hangi fazın çalıştığını gösterir.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,4">
+                                7) <Bold>Modbus FC43 / FC17 (502):</Bold> Salt-okunur Read Device Identification ve Report Server ID ile cihaz kimliğini okur.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap">
-                                • <Bold>Protokoller — Tümü / Hiçbiri:</Bold> Aşağıdaki 18 salt-okunur protokol onay kutusunun tamamını tek tıkla açar veya kapatır; yalnızca belirli bir protokolü test etmek için önce <Bold>Hiçbiri</Bold>'ne basıp istediğinizi seçebilirsiniz.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,4">
+                                8) <Bold>EtherNet/IP CIP (44818):</Bold> Rockwell, Omron, Festo vb. cihazlardan salt-okunur <Italic>ListIdentity</Italic> okur.
                             </TextBlock>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- 5. 18 PROTOKOL SEÇİM KUTUSUNUN DETAYLI AÇIKLAMASI -->
-                    <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="20,16" Margin="0,0,0,14">
-                        <StackPanel>
-                            <TextBlock Text="📡 5. Protokol Onay Kutuları (18 Salt-Okunur Keşif Modülü)" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,3">
-                                1) <Bold>ARP + IEEE OUI + LAA:</Bold> Alt ağdaki canlı IP–MAC çiftlerini tespit eder, 40.600+ kayıtlı çevrimdışı IEEE OUI sözlüğünden üreticiyi çözer ve LAA (yerel/sanal MAC) ile sanal makine (VM) kontrolü yapar.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,4">
+                                9) <Bold>OPC UA (4840/TCP):</Bold> Oturum açmadan <Italic>GetEndpoints</Italic> ve <Italic>FindServers</Italic> çağırır; eski güvenlik politikalarını uyarır.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,3">
-                                2) <Bold>PROFINET DCP (0x8892):</Bold> <Run FontFamily="Consolas" Foreground="#7DD3FC">01-0E-CF-00-00-00</Run> multicast adresine salt-okunur <Italic>Identify All</Italic> gönderir; IP'si <Run FontFamily="Consolas" Foreground="#7DD3FC">0.0.0.0</Run> veya farklı alt ağda olan Siemens/PROFINET cihazların bile İstasyon Adı, VendorID/DeviceID ve IO rolünü yakalar.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,4">
+                                10) <Bold>ADS / FINS / CODESYS / MC:</Bold> Beckhoff TwinCAT ADS, Omron FINS, CODESYS V3, Mitsubishi MELSEC 3E ve BACnet/IP keşfi yapar.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,3">
-                                3) <Bold>PROFINET I&amp;M0/1 (34964):</Bold> DCE/RPC (34964/UDP) üzerinden PROFINET I&amp;M0 kimlik kaydını (kesin MLFB sipariş kodu, seri no, donanım/yazılım revizyonu) okur.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,4">
+                                11) <Bold>ICMP Ping (TTL) + DNS PTR:</Bold> 5 örnekli medyan Ping RTT, TTL tabanlı OS tahmini ve ters DNS (PTR) adını okur.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,3">
-                                4) <Bold>LLDP Pasif (0x88CC):</Bold> Hiç paket göndermeden diğer taramalarla paralel (≥35 sn) dinleme yaparak komşu switch adı, bağlı port numarası ve VLAN bilgisini yakalar.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,4">
+                                12) <Bold>NetBIOS + SMB2/NTLMSSP:</Bold> Bilgisayar adı, Workgroup/Domain, gerçek SMB diyalekti ve Windows/Samba ayrımını çıkarır.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,3">
-                                5) <Bold>EtherCAT / SERCOS Pasif:</Bold> Gerçek zamanlı hareket kontrol hatlarındaki <Run FontFamily="Consolas" Foreground="#7DD3FC">0x88A4</Run> (EtherCAT), <Run FontFamily="Consolas" Foreground="#7DD3FC">0x88CD</Run> (SERCOS III) ve <Run FontFamily="Consolas" Foreground="#7DD3FC">0x88AB</Run> (POWERLINK) çerçevelerini tamamen pasif yakalar.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,4">
+                                13) <Bold>WS-Discovery (3702/UDP):</Bold> Windows PC, yazıcı ve IP kameraların multicast keşfini yapar.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,3">
-                                6) <Bold>Siemens S7 + S7CommPlus:</Bold> 102/TCP üzerinden COTP + OP bağlantısıyla S7-300/400/1200/1500 CPU'larının MLFB sipariş kodu (<Run FontFamily="Consolas" Foreground="#7DD3FC">6ES7...</Run>), seri no, firmware ve <Bold>RUN/STOP</Bold> durumunu okur. COTP reddeden Windows/WinCC bilgisayarlarını PLC olarak etiketlemez.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,4">
+                                14) <Bold>SNMPv2c (161/UDP):</Bold> Switch, router ve endüstriyel cihazlardan sistem açıklaması, uptime ve IANA üretici bilgisini okur.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,3">
-                                7) <Bold>Modbus FC43 / FC17 (502):</Bold> 502/TCP'de salt-okunur <Italic>Read Device Identification</Italic> (FC43/MEI 14) ve <Italic>Report Server ID</Italic> (FC17) ile üretici, ürün kodu ve revizyonu okur.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,4">
+                                15) <Bold>HTTP / TLS (80/443/8080):</Bold> Web başlığı, Server başlığı, TLS sertifikası, HTTPS→HTTP yönlendirme kontrolü ve HTTP <Italic>Date</Italic> saat sapması tespiti yapar.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,3">
-                                8) <Bold>EtherNet/IP CIP (44818):</Bold> Rockwell / Allen-Bradley, Omron, Festo vb. cihazlara salt-okunur <Italic>ListIdentity</Italic> göndererek ürün adı, cihaz tipi, seri no ve revizyon okur.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,4">
+                                16) <Bold>mDNS / SSDP + UPnP XML:</Bold> Yerel UPnP XML belgelerini konsolide eder (IGD root üreticiyi korur), Android ve yerel servis adlarını yakalar.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,3">
-                                9) <Bold>OPC UA (4840/TCP):</Bold> Oturum açmadan yalnızca <Italic>GetEndpoints</Italic> ve <Italic>FindServers</Italic> çağırır; sunucu adı, güvenlik politikaları ve eski politika (<Italic>Basic128Rsa15/Basic256</Italic>) uyarılarını çıkarır.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,4">
+                                17) <Bold>SSH / RDP / VNC &amp; HMI:</Bold> Parola denemeden karşılama banner'ı okur, eski OpenSSH (&lt; 8.0) sürümlerini uyarır.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,3">
-                                10) <Bold>ADS / FINS / CODESYS / MC:</Bold> Çoklu marka OT keşfi — Beckhoff TwinCAT ADS (48898/UDP), Omron FINS (9600/UDP), CODESYS V3 (11740/UDP), Mitsubishi MELSEC 3E ve BACnet/IP (47808/UDP).
+                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,4">
+                                18) <Bold>PROFIBUS SZL Köprüsü:</Bold> Siemens PLC SZL bloklarından bağlı PROFIBUS DP slave istasyonlarını (1–126) ve GSD modellerini okur.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,3">
-                                11) <Bold>ICMP Ping (TTL) + DNS PTR:</Bold> Yoğun TCP taramasından önce 5 örnekli medyan Ping gecikmesini (ms), TTL değerini (Linux≈64 / Windows≈128) ve ters DNS (PTR) cihaz adını ölçer.
-                            </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,3">
-                                12) <Bold>NetBIOS + SMB2/NTLMSSP:</Bold> 137/UDP ve 445/TCP üzerinden Windows bilgisayar adı, Workgroup/Domain, gerçek SMB diyalekti (SMB 2.0.2–3.1.1) ve Windows/Samba işletim sistemini tanımlar.
-                            </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,3">
-                                13) <Bold>WS-Discovery (3702/UDP):</Bold> Windows PC, yazıcı ve IP kameraların multicast WS-Discovery yanıtlarını toplar.
-                            </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,3">
-                                14) <Bold>SNMPv2c (161/UDP):</Bold> Yukarıda girilen salt-okunur Community ile switch/router/PLC'lerden sistem açıklaması, uptime, üretici OID ve model çeker.
-                            </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,3">
-                                15) <Bold>HTTP / TLS (80/443/8080):</Bold> Web yönetim arayüzü başlığını (<Run FontFamily="Consolas" Foreground="#7DD3FC">&lt;title&gt;</Run>), <Italic>Server</Italic> başlığını, X.509 TLS sertifika CN/Subject bilgisini ve HTTPS→HTTP güvenlik düşürme yönlendirmelerini okur.
-                            </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,3">
-                                16) <Bold>mDNS / SSDP + UPnP XML:</Bold> 5353/UDP ve 1900/UDP multicast keşfi yapar; dönen tüm yerel UPnP XML belgelerini indirip tek konsolide kayıt altında (IGD root öncelikli) birleştirir.
-                            </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,3">
-                                17) <Bold>SSH / RDP / VNC &amp; HMI:</Bold> Parola denemesi yapmadan yalnızca karşılama banner'ı okur (SSH sürümü ve eski OpenSSH &lt; 8.0 uyarısı, RDP X.224, VNC/Sm@rtServer ve Siemens/Weintek HMI servis portları).
+                            <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,4">
+                                19) <Bold>NTP Saat &amp; Sapma (123/UDP):</Bold> Cihazın NTP sunucusu olup olmadığını, Stratum/RefID bilgisini ve saat sapmasını (Clock Drift) kontrol edip sapma/senkron uyarısı üretir.
                             </TextBlock>
                             <TextBlock Foreground="#E2E8F0" FontSize="12" LineHeight="20" TextWrapping="Wrap">
-                                18) <Bold>PROFIBUS SZL Köprüsü:</Bold> Siemens PLC'lerin SZL (<Run FontFamily="Consolas" Foreground="#7DD3FC">0x0094 / 0x0294 / 0x00B4</Run>) diagnostik bloklarından bağlı RS-485 PROFIBUS DP slave adreslerini (1–126) ve GSD <Run FontFamily="Consolas" Foreground="#7DD3FC">Ident_Number</Run> modellerini okur.
+                                20) <Bold>DNS &amp; Bayat DDNS (53/UDP):</Bold> Yerel DNS sunucularını tespit eder, bilinmeyen/yetkisiz DNS sunucusu varsa uyarır ve cihazların PTR↔A (FCrDNS) bayat DDNS uyuşmazlıklarını yakalar.
                             </TextBlock>
                         </StackPanel>
                     </Border>
 
-                    <!-- 6. ANA SEKME 1 KONTROLLERİ -->
+                    <!-- 6. SEKME 1: AĞ TARAMA & ENVANTER -->
                     <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="20,16" Margin="0,0,0,14">
                         <StackPanel>
-                            <TextBlock Text="📋 6. Sekme 1: Ağ Tarama &amp; Envanter — Arama, Filtre ve Alt Paneller" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>Arama Kutusu &amp; Kategori Filtresi:</Bold> Bulunan cihazları IP, MAC, Üretici, Model/MLFB, Hostname, PROFINET Adı veya Protokole göre anında süzer; yanındaki açılır listeden yalnızca belirli bir cihaz kategorisini (ör. <Italic>PLC, Router / Gateway, PC</Italic>) gösterebilirsiniz.
+                            <TextBlock Text="📋 6. Sekme 1: Ağ Tarama &amp; Envanter — Alanlar ve Butonlar" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>Arama Kutusu:</Bold> Bulunan cihazlar tablosunu IP, MAC, Üretici, Model/MLFB, Hostname, PROFINET Adı veya Protokole göre anında süzer.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>Bulunan Cihazlar Listesi &amp; Seçili Cihaz Detayları:</Bold> Tarama bittiğinde tüm sütunlar içeriğe göre otomatik genişletilir. Bir satıra tıkladığınızda sol altta o cihazın 38 teşhis alanı (Güven Skoru, Gerekçe, OS, Rol, Uyarılar vb.) listelenir.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>Kategori Filtresi:</Bold> Listeyi yalnızca seçtiğiniz cihaz türüne (ör. <Italic>PLC, HMI/SCADA, Switch, Router / Gateway, PC</Italic>) göre daraltır.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>Bulunan Cihazlar Listesi:</Bold> Tarama bitince sütunlar otomatik genişler. Bir satıra tıkladığınızda alt paneller o cihazın tüm detaylarıyla dolar. Sağ tık ile CSV/PDF kaydedebilirsiniz.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>Seçili Cihaz Detayları:</Bold> Seçilen satırın 38 teşhis alanını (Güven Skoru, Gerekçe, OS, Rol, Uyarılar, S7 Güvenlik, RTT vb.) özellik-değer tablosu olarak gösterir.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>Canlı Log &amp; Temizle Butonu:</Bold> Taramanın her adımını saat damgasıyla kaydeder; <Bold>Temizle</Bold> butonu yalnızca log listesini boşaltır.
                             </TextBlock>
                             <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap">
-                                • <Bold>Canlı Log (Temizle) &amp; Sağ Alt Sekmeler:</Bold> <Bold>Canlı Log</Bold> tarama adımlarını zaman damgasıyla gösterir (<Bold>Temizle</Bold> logu boşaltır). Sağ altta <Bold>🌳 Kategori Ağacı</Bold> (protokol bazlı ağaç), <Bold>📋 Ham Veri</Bold> (düz tablo) ve <Bold>🔌 PROFIBUS Alt Ağı</Bold> (SZL/GSD istasyonları) yer alır.
+                                • <Bold>🌳 Kategori Ağacı / 📋 Ham Veri / 🔌 PROFIBUS Alt Ağı:</Bold> Seçili cihaza ait ham protokol bulgularını ağaç yapısında, düz tabloda veya PROFIBUS DP istasyon tablosunda incelemenizi sağlar.
                             </TextBlock>
                         </StackPanel>
                     </Border>
 
-                    <!-- 7. ANA SEKME 2: BİLİNMEYEN IP / PASİF DİNLEME & SÖK-TAK -->
+                    <!-- 7. SEKME 2: BİLİNMEYEN IP / PASİF DİNLEME & SÖK-TAK -->
                     <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="20,16" Margin="0,0,0,14">
                         <StackPanel>
                             <TextBlock Text="🔌 7. Sekme 2: Bilinmeyen IP / Pasif Dinleme &amp; Ethernet Sök-Tak" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,6">
-                                Bilgisayarınız <Run FontFamily="Consolas" Foreground="#7DD3FC">100.100.100.99</Run> IP'sindeyken aynı switch/VLAN üzerindeki <Run FontFamily="Consolas" Foreground="#7DD3FC">10.10.10.66</Run> gibi farklı IP grubundaki veya sessiz duran cihazları bulmak için kullanılır:
+                            <TextBlock Foreground="#CBD5E1" FontSize="12.5" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,8">
+                                Bilgisayarınız farklı bir IP grubundayken (ör. <Run FontFamily="Consolas" Foreground="#7DD3FC">100.100.100.99</Run>) ağdaki <Run FontFamily="Consolas" Foreground="#7DD3FC">10.10.10.66</Run> gibi bilinmeyen IP'li veya sessiz cihazları tespit etmek için kullanılır. Pasif dinleme ayrıca <Bold>NTP (123/UDP)</Bold>, <Bold>DNS NXDOMAIN</Bold> ve <Bold>RFC 2136 DDNS Update</Bold> paketlerini de ayrıştırır.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>👂 Pasif Dinlemeyi Başlat / ■ Durdur:</Bold> Seçili adaptörü Npcap Promiscuous modda açıp ağdaki tüm ARP, DHCP, PROFINET DCP, LLDP, IPv4/IPv6 ve 802.1Q VLAN paketlerini salt-okunur yakalar; kendi PC trafiğinizi otomatik eler ve farklı alt ağdaki cihazlar için önerilen PC IP grubunu (<Run FontFamily="Consolas" Foreground="#7DD3FC">10.10.10.x</Run>) yazar.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>👂 Pasif Dinlemeyi Başlat:</Bold> Seçili adaptörü Npcap Promiscuous modda açıp ağdaki tüm ARP, DHCP, PROFINET DCP, LLDP, NTP, DNS/DDNS, IPv4/IPv6 ve 802.1Q VLAN paketlerini salt-okunur dinler; farklı alt ağdaki cihazlar için önerilen PC alt ağını yazar.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>🔌 Sök-Tak Modu (Referans Al):</Bold> Mevcut gürültü cihazlarını referans alır. Ardından sessiz cihazın Ethernet kablosunu söküp 2–3 saniye sonra geri taktığınızda (veya enerji verdiğinizde) cihazın gönderdiği <Italic>RFC 5227 ARP Probe (0.0.0.0→IP)</Italic>, <Italic>Gratuitous ARP</Italic>, <Italic>DHCP Option 50</Italic> veya <Italic>PROFINET DCP Hello</Italic> paketini anında yakalayıp <Bold>en üst satırda yeşil</Bold> vurgular.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>■ Durdur:</Bold> Pasif paket yakalamayı durdurur ve yakalanan tablo sütunlarını içeriğe göre otomatik genişletir.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>📡 Alt Ağ Bağımsız Dürt (L2/Broadcast):</Bold> PC IP grubundan bağımsız %100 salt-okunur <Italic>PROFINET DCP Identify All</Italic> ve <Run FontFamily="Consolas" Foreground="#7DD3FC">255.255.255.255</Run> UDP broadcast (EtherNet/IP, Beckhoff ADS, CODESYS) sorguları gönderir.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>🔌 Sök-Tak Modu (Referans Al):</Bold> Ağdaki mevcut cihazları referans olarak işaretler. Ardından hedef cihazın Ethernet kablosunu söküp 2–3 saniye sonra geri taktığınızda (veya yeniden enerji verdiğinizde) gönderdiği Link-Up paketini (<Italic>ARP Probe, Gratuitous ARP, DHCP, DCP Hello</Italic>) en üst satırda yeşil vurgular.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>Satır Kutuları — [Aktar] ve [İzleme Durdur]:</Bold> <Bold>Aktar</Bold> kutusu (başlıktaki kutu tümünü seçer/kaldırır) hangi cihazların <Bold>➕ Seçilenleri Envantere Aktar</Bold> butonuyla ana envantere (CSV/JSON/PDF raporu için) kopyalanacağını belirler. <Bold>Durum</Bold> sütunundan önce gelen <Bold>İzleme Durdur</Bold> kutusu işaretlendiğinde o cihaz/IP'nin gelen paketleri tamamen yoksayılır ve satır listenin en altına taşınır; işaret kaldırıldığında izleme kaldığı yerden devam eder.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>📡 Alt Ağ Bağımsız Dürt (L2/Broadcast):</Bold> PC IP grubundan bağımsız %100 salt-okunur PROFINET DCP Identify All ve <Run FontFamily="Consolas" Foreground="#7DD3FC">255.255.255.255</Run> UDP broadcast (EtherNet/IP, Beckhoff ADS, CODESYS) sorguları göndererek uyuyan cihazların kimliğini ister.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>➕ Seçilenleri Envantere Aktar:</Bold> Tabloda yalnızca <Bold>Aktar</Bold> kutusu işaretli olan satırları ana envanter tablosuna (CSV/JSON/PDF raporu için) kopyalar.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>🧹 Temizle:</Bold> Pasif cihaz tablosunu, sayaçları ve alt olay akışını sıfırlar.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>[Aktar] Kutusu (Satır &amp; Başlık):</Bold> Ana envantere aktarılacak satırları seçer; sütun başlığındaki kutu tüm satırları tek tıkla seçer veya kaldırır.
                             </TextBlock>
                             <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap">
-                                • <Bold>🧹 Temizle &amp; Üst Rozetler (Link UP/DOWN, Paket, Farklı Alt Ağ, Sök-Tak):</Bold> Kablo takılı/kopuk durumunu ve sayaçları canlı izler; <Bold>🧹 Temizle</Bold> yakalanan pasif tabloyu ve alt olay akışını sıfırlar.
+                                • <Bold>[İzleme Durdur] Kutusu:</Bold> İşaretlenen IP/MAC'ten gelen paketleri tamamen yoksayar ve o satırı listenin en altına taşır; işareti kaldırdığınızda cihaz tekrar aktif izlemeye alınır.
                             </TextBlock>
                         </StackPanel>
                     </Border>
 
-                    <!-- 8. ANA SEKME 3: GELİŞMİŞ PİNG TESTİ -->
+                    <!-- 8. SEKME 3: GELİŞMİŞ PİNG TESTİ (HER BUTON AYRI PARAGRAF) -->
                     <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="20,16" Margin="0,0,0,14">
                         <StackPanel>
-                            <TextBlock Text="📶 8. Sekme 3: Gelişmiş Ping Testi (ICMP/TCP, Canlı RTT Grafiği &amp; Traceroute)" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>Çoklu Hedef + Envanterden / Pasiften Aktarım:</Bold> Elle bir veya birden fazla IP/Hostname (virgül/boşlukla ayrılmış; TCP için <Run FontFamily="Consolas" Foreground="#7DD3FC">192.168.1.10:102</Run>) ekleyebilir veya ana tarama / pasif listelerdeki cihazları tek tıkla aktarabilirsiniz.
+                            <TextBlock Text="📶 8. Sekme 3: Gelişmiş Ping Testi — Tüm Butonlar ve Seçenekler" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>IP / Host, Mod (ICMP Echo / TCP Port Ping) ve Port:</Bold> Hedef IP/hostname girip standart <Bold>ICMP Echo</Bold> veya ICMP'si firewall ile kapalı cihazlar için salt-okunur <Bold>TCP Port Ping</Bold> (<Run FontFamily="Consolas" Foreground="#7DD3FC">102</Run> S7, <Run FontFamily="Consolas" Foreground="#7DD3FC">502</Run> Modbus, <Run FontFamily="Consolas" Foreground="#7DD3FC">4840</Run> OPC UA, <Run FontFamily="Consolas" Foreground="#7DD3FC">80/443/445</Run>) seçmenizi sağlar. Doğrudan <Run FontFamily="Consolas" Foreground="#7DD3FC">192.168.1.10:102</Run> yazarak da TCP hedefi ekleyebilirsiniz.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>ICMP Echo &amp; Firewall Dostu TCP Port Ping:</Bold> Standart ICMP yanıtı vermeyen PLC/HMI/PC cihazları için salt-okunur <Bold>TCP Port Ping</Bold> (<Run FontFamily="Consolas" Foreground="#7DD3FC">102</Run> S7, <Run FontFamily="Consolas" Foreground="#7DD3FC">502</Run> Modbus, <Run FontFamily="Consolas" Foreground="#7DD3FC">4840</Run> OPC UA, <Run FontFamily="Consolas" Foreground="#7DD3FC">80/443/445</Run>) modunu kullanabilirsiniz.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>➕ Ekle:</Bold> Girilen bir veya birden fazla (virgül/boşlukla ayrılmış) hedefi ping listesine ekler (<Italic>Enter</Italic> tuşuyla da çalışır).
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>OT Korumalı Parametreler &amp; İstatistikler:</Bold> Aralık (<Run FontFamily="Consolas" Foreground="#7DD3FC">500–10000 ms</Run>), Timeout, Paket Boyutu (<Run FontFamily="Consolas" Foreground="#7DD3FC">32–1472 B</Run>), <Bold>DF (Parçalama Yok)</Bold> MTU testi, Sürekli / Adet modu, Min/Ort/Medyan/Max RTT, <Bold>Jitter</Bold>, Kayıp %, Uptime % ve Kesinti süresi canlı izlenir.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>📥 Envanterden Aktar:</Bold> Seçim penceresini açar; <Bold>☑ Tümünü Seç</Bold> / <Bold>☐ Tümünü İptal Et</Bold> ile ana taramadan yalnızca istediğiniz cihazları işaretleyip <Bold>📥 Seçilenleri Aktar</Bold> ile ping listesine alırsınız.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>📥 Pasiften Aktar:</Bold> Pasif / Sök-Tak sekmesinde yakalanan IP'li cihazları tek tıkla ping listesine ekler.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>Aralık (ms) / Timeout (ms) / Boyut (B) / DF (Parçalama Yok):</Bold> Ping turları arası bekleme (<Run FontFamily="Consolas" Foreground="#7DD3FC">500–10000 ms</Run>), yanıt zaman aşımı (<Run FontFamily="Consolas" Foreground="#7DD3FC">300–5000 ms</Run>), ICMP paket boyutu (<Run FontFamily="Consolas" Foreground="#7DD3FC">32–1472 B</Run>) ve kablo/MTU sınırı testi için <Bold>DF (Don't Fragment)</Bold> bayrağını ayarlar.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>Sürekli / Adet / Alarm Eşiği (ms) / 🔔 Sesli Uyarı:</Bold> Sürekli veya belirli sayıda (<Italic>N</Italic>) ping atar; belirlediğiniz gecikme eşiğini aşan paketleri turuncu vurgular, kopma veya sıçramada isteğe bağlı sesli <Italic>Beep</Italic> verir.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>▶ Ping Başlat / ■ Durdur:</Bold> Listede yalnızca <Bold>Ping</Bold> kutusu işaretli hedeflere ping atmaya başlar veya testi durdurur.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>↻ İstatistik Sıfırla:</Bold> Hedef listesini silmeden tüm RTT, Jitter, Kayıp, grafik ve olay kayıtlarını sıfırdan başlatır.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>🧭 Traceroute:</Bold> Seçili hedefe giderken paketin geçtiği router/switch atlamalarını (Hop, IP, Reverse PTR Hostname, RTT) salt-okunur ICMP TTL ile bulup sağ alttaki <Bold>🧭 Traceroute</Bold> sekmesine yazar.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>📄 Ping CSV / 📑 Ping PDF:</Bold> Tüm hedeflerin özet istatistiklerini ve kesinti/alarm geçmişini CSV veya A4 Yatay PDF raporu olarak dışa aktarır.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>Liste Üstü Araç Çubuğu — 🗑 Sil / 🧹 Temizle / ☑ Tümünü Seç / ☐ Tümünü İptal Et:</Bold> Seçili satırı siler, tüm ping hedeflerini ve verilerini temizler ya da listedeki tüm hedeflerin <Bold>Ping</Bold> seçimini topluca açıp kapatır.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>Satır Kutuları — [Ping] ve [Üstte]:</Bold> <Bold>Ping</Bold> kutusu o IP'ye ping atılıp atılmayacağını seçer; <Bold>Üstte</Bold> kutusu işaretlendiğinde ilgili IP anında listenin en tepesine sabitlenir.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>📈 Grafik Sekmesi (🔍+ / 🔍− / 1:1 / 🖼 Resim Kaydet / 🧹 Temizle):</Bold> Seçili IP'nin canlı RTT çizgisini, alarm eşiğini ve kırmızı paket kayıp çizgilerini gösterir. Butonlarla veya fare tekerleğiyle yakınlaştırabilir (<Run FontFamily="Consolas" Foreground="#7DD3FC">1x–12x</Run>), grafiği yüksek çözünürlüklü PNG olarak kaydedebilir veya <Bold>🧹 Temizle</Bold> ile yalnızca seçili IP'nin verisini sıfırlayabilirsiniz.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>📋 Ping Verisi Sekmesi (📄 CSV Kaydet / 📑 PDF Kaydet / 🧹 Temizle):</Bold> Yalnızca grafik için seçili olan IP'nin tekil ping kayıtlarını kronolojik olarak alta alta gösterir; bu IP'ye özel CSV/PDF kayıt ve temizleme sunar.
                             </TextBlock>
                             <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap">
-                                • <Bold>Canlı RTT Grafiği, Kesinti Günlüğü, Traceroute &amp; CSV/PDF Rapor:</Bold> Seçili satırın canlı RTT eğrisi, alarm eşiği ve kırmızı paket kayıp çizgileri çizilir; kopma/geri gelme/yüksek gecikme olayları zaman damgasıyla kaydedilir; <Bold>🧭 Traceroute</Bold> hop yolunu listeler; <Bold>📄 Ping CSV</Bold> ve <Bold>📑 Ping PDF</Bold> (A4 Yatay) sonuçları dışa aktarır.
+                                • <Bold>Sağ Alt 3 Sekme — 🔔 Kesinti &amp; Alarm / 📊 Tüm Ping Verileri / 🧭 Traceroute:</Bold> Kopma/geri gelme alarmlarını, tüm seçili IP'lerin kronolojik ping kayıtlarını ve Traceroute sonuçlarını tek satırda yan yana gösterir; her sekmenin kendi ayrı <Bold>🧹 Temizle</Bold> butonu vardır.
                             </TextBlock>
                         </StackPanel>
                     </Border>
 
-                    <!-- 9. ANA SEKME 4 & 5: NTP SAAT TESTİ & YEREL DNS / DDNS TANILAMA -->
+                    <!-- 9. SEKME 4: NTP SAAT TESTİ (HER BUTON VE KAVRAM AYRI PARAGRAF) -->
                     <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="20,16" Margin="0,0,0,14">
                         <StackPanel>
-                            <TextBlock Text="🕒 9. Sekme 4 &amp; 5: NTP Saat Testi ve Yerel DNS / DDNS Tanılama" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>🕒 NTP Saat &amp; Senkronizasyon Testi (123/UDP — Salt-Okunur):</Bold> Yerel NTP sunucuları, SCADA PC'ler, switch'ler ve PLC'lerin Stratum, RefID, Sunucu Saati, Saat Sapması (Offset ms), Gecikme (Delay), Jitter ve Leap durumlarını ölçer; canlı zoom'lu Offset grafiği (PNG kayıt), Mühendislik PC saat karşılaştırması ve sapma alarmları sunar.
+                            <TextBlock Text="🕒 9. Sekme 4: NTP Saat &amp; Senkronizasyon Testi — Tüm Butonlar ve Terimler" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
+                            <TextBlock Foreground="#CBD5E1" FontSize="12.5" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,8">
+                                PLC, HMI, SCADA, Switch ve yerel sunucuların saat doğruluğunu <Bold>123/UDP (NTPv4 Mode 3, %100 salt-okunur)</Bold> üzerinden ölçmek ve tesis içi saat kaymalarını (Clock Drift) yakalamak için kullanılır.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>NTP Sunucu / IP &amp; ➕ Ekle:</Bold> Sorgulamak istediğiniz yerel NTP sunucu, switch veya PLC IP/hostname adresini elle yazıp listeye ekler (virgülle birden fazla eklenebilir).
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>🔍 Ağda NTP Ara:</Bold> Seçili alt ağdaki (CIDR) tüm IP'leri, adaptör ağ geçidini ve envanterdeki cihazları salt-okunur <Run FontFamily="Consolas" Foreground="#7DD3FC">123/UDP</Run> ile otomatik tarar; NTP sunucusu olarak yanıt veren tüm cihazları Stratum, RefID ve anlık saat sapmasıyla birlikte otomatik olarak listeye ekler.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>📥 Envanterden Aktar:</Bold> Ana ağ taramasında bulunan cihazları seçim penceresiyle NTP test listesine aktarmanızı sağlar.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>Aralık (ms) / Timeout (ms) / Sapma Alarmı (±ms) / Sürekli / Adet:</Bold> Sorgu aralığını (<Run FontFamily="Consolas" Foreground="#7DD3FC">1000–30000 ms</Run>), zaman aşımını ve alarm tetikleyecek maksimum saat farkı eşiğini (ör. <Run FontFamily="Consolas" Foreground="#7DD3FC">±500 ms</Run>) belirler.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>▶ NTP Başlat / ■ Durdur / ↻ Sıfırla:</Bold> Listede <Bold>Seç</Bold> kutusu işaretli NTP hedeflerini periyodik sorgular, çalışan testi/aramayı durdurur veya istatistikleri sıfırlar.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>📄 NTP CSV / 📑 NTP PDF:</Bold> NTP hedef karşılaştırma tablosunu CSV veya A4 Yatay PDF raporu olarak dışa aktarır.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>Liste Araç Çubuğu — 🗑 Sil / 🧹 Temizle / ☑ Tümünü Seç / ☐ Tümünü İptal Et / [Seç] / [Üstte]:</Bold> Seçili NTP hedefini siler, listeyi boşaltır, toplu seçim yapar veya kritik referans NTP sunucusunu <Bold>Üstte</Bold> kutusuyla listenin en tepesine sabitler.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>Tablo Sütunları (Stratum / RefID / Offset / Delay / Jitter / Dispersion / Leap):</Bold> <Bold>Stratum 1</Bold> doğrudan GPS/DCF77 donanım saatidir; <Bold>Stratum 2–15</Bold> üst sunucudan beslenen ikincil sunuculardır; <Bold>Stratum 0/16</Bold> veya <Bold>Leap=3</Bold> sunucunun senkron olmadığını gösterir. <Bold>Offset (ms)</Bold> hedef cihazın saati ile bu bilgisayar arasındaki farkı, <Bold>Delay</Bold> ağ gidiş-dönüş gecikmesini gösterir.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>📈 Offset Grafiği (🔍+ / 🔍− / 1:1 / 🖼 Resim Kaydet / 🧹 Temizle):</Bold> Seçili NTP sunucusunun saat sapmasının zamana göre kaymasını 0 ms ekseni ve ±alarm çizgileriyle çizer; zoom yapılabilir ve PNG olarak kaydedilebilir.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>📋 NTP Verisi (📄 CSV Kaydet / 📑 PDF Kaydet / 🧹 Temizle):</Bold> Yalnızca seçili NTP hedefine ait tüm sorgu geçmişini listeler ve dışa aktarır.
                             </TextBlock>
                             <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap">
-                                • <Bold>🔎 Yerel DNS &amp; DDNS Tanılama (53/UDP — Salt-Okunur):</Bold> Çoklu yerel DNS sunucusunda <Run FontFamily="Consolas" Foreground="#7DD3FC">A / AAAA / PTR / CNAME / SRV / TXT / SOA / NS</Run> sorgulama ve replikasyon farkı tespiti, <Bold>PTR↔A (Bayat DDNS)</Bold> doğrulaması, <Bold>AD / Kurumsal SRV</Bold> (<Italic>_ldap, _kerberos, _gc, _ntp</Italic>) keşfi ve periyodik <Bold>DDNS IP Değişim İzleyici</Bold> içerir. Pasif sekmede UDP 123 (NTP) ve UDP 53 (DNS <Italic>NXDOMAIN</Italic> / RFC 2136 <Italic>DDNS Update</Italic>) trafiği de yakalanır.
+                                • <Bold>💻 Mühendislik PC Saat Karşılaştırma Kutusu &amp; 🔔 NTP Alarm Günlüğü (🧹 Temizle):</Bold> Seçili referans NTP sunucusuna göre bu bilgisayarın kaç ms ileri/geri olduğunu anlık gösterir; yüksek sapma ve senkron kaybı olaylarını zaman damgasıyla günlüğe kaydeder.
                             </TextBlock>
                         </StackPanel>
                     </Border>
 
-                    <!-- 10. SINIFLANDIRMA, LAA VE GÜVENLİK UYARILARI -->
+                    <!-- 10. SEKME 5: YEREL DNS & DDNS TANILAMA (HER BUTON VE TÜM KAYIT TİPLERİ AYRI PARAGRAF) -->
+                    <Border Background="#1E293B" BorderBrush="#0284C7" BorderThickness="1.5" CornerRadius="10" Padding="20,16" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="🔎 10. Sekme 5: Yerel DNS &amp; DDNS Tanılama — Tüm Butonlar ve Kayıt Tipleri" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
+                            <TextBlock Foreground="#CBD5E1" FontSize="12.5" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,8">
+                                Tesis içindeki yerel DNS sunucularını keşfetmek, birden fazla DNS sunucusundaki kayıtları karşılaştırmak, DHCP+DDNS kaynaklı bayat kayıtları (PTR↔A uyuşmazlığı) yakalamak ve Active Directory servislerini sorgulamak için %100 salt-okunur (<Run FontFamily="Consolas" Foreground="#7DD3FC">53/UDP</Run>) olarak çalışır.
+                            </TextBlock>
+
+                            <TextBlock Text="▸ Üst Panel Butonları ve Giriş Alanları" Foreground="#7DD3FC" FontSize="13" FontWeight="Bold" Margin="0,2,0,5"/>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>Yerel DNS Sunucu(lar) Kutusu:</Bold> Sorgunun gönderileceği yerel DNS sunucu IP adresini (veya replikasyon karşılaştırması için virgülle birden fazla DNS IP'sini, ör. <Run FontFamily="Consolas" Foreground="#7DD3FC">192.168.1.1, 192.168.1.10</Run>) yazacağınız alandır.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>↻ Yerel DNS Getir (Nedir ve Neden Kullanılır?):</Bold> Windows'ta seçili ağ adaptörünüze atanmış olan mevcut IPv4 DNS sunucu IP adreslerini (ve yerel domain son ekini) işletim sisteminden otomatik okuyup <Bold>Yerel DNS Sunucu(lar)</Bold> kutusuna doldurur. Ağdaki DNS sunucu IP'sini ezbere bilmediğinizde veya ağ değiştirdiğinizde tek tıkla doğru yerel DNS'i çekmek için kullanılır.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>🔍 Ağda DNS Ara:</Bold> Seçili alt ağdaki tüm IP'leri salt-okunur <Run FontFamily="Consolas" Foreground="#7DD3FC">53/UDP</Run> ile otomatik tarayarak yerel DNS sunucusu olarak yanıt veren tüm cihazları bulur, kutuya otomatik doldurur ve tabloda <Bold>🟢 Tanımlı DNS</Bold> ile <Bold>🟡 Ek / Bilinmeyen DNS</Bold> (yetkisiz DNS) ayrımını gösterir.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>Sorgu Adı / IP Kutusu:</Bold> DNS sunucusuna sorulacak cihaz/alan adını (ör. <Run FontFamily="Consolas" Foreground="#7DD3FC">scada01.fabrika.local</Run>) veya Ters DNS (<Bold>PTR</Bold>) / <Bold>PTR↔A</Bold> kontrolü için bir IPv4 adresini (ör. <Run FontFamily="Consolas" Foreground="#7DD3FC">192.168.1.20</Run>) gireceğiniz alandır.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>🔍 Sorgula &amp; Karşılaştır:</Bold> Girilen <Bold>Sorgu Adı / IP</Bold> ve <Bold>Tip</Bold> bilgisini yukarıdaki tüm DNS sunucularına aynı anda sorar; yanıt süresini (ms), TTL ömrünü ve dönen değerleri listeler. İki yerel DNS sunucusu aynı isim için farklı IP döndürüyorsa <Bold>🟡 Replikasyon Farkı!</Bold> uyarısıyla satırı vurgular.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>🔄 PTR↔A (Bayat DDNS):</Bold> <Bold>Sorgu Adı / IP</Bold> kutusuna bir IP (veya virgüllü IP'ler) girilmişse <Bold>yalnızca o IP'ler</Bold> için; kutu boş bırakılmışsa <Bold>tüm IP'ler</Bold> (önce Envanter + Pasif cihazlar, boşsa seçili alt ağdaki tüm IP'ler) için tüm yerel DNS sunucularında <Bold>PTR↔A</Bold> bayat DDNS kontrolünü ve çözülen PTR adına ait tüm kayıt ihtimallerini (<Run FontFamily="Consolas" Foreground="#7DD3FC">PTR, A, AAAA, CNAME, TXT, NS, SOA</Run>) eksiksiz hazırlar.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,10">
+                                • <Bold>AD / SRV Domain &amp; 🏢 AD / SRV Servis Keşfi:</Bold> Girilen yerel kurumsal domain (ör. <Run FontFamily="Consolas" Foreground="#7DD3FC">fabrika.local</Run>) için <Run FontFamily="Consolas" Foreground="#7DD3FC">_ldap._tcp</Run>, <Run FontFamily="Consolas" Foreground="#7DD3FC">_kerberos._tcp</Run>, <Run FontFamily="Consolas" Foreground="#7DD3FC">_gc._tcp</Run>, <Run FontFamily="Consolas" Foreground="#7DD3FC">_kpasswd._tcp</Run> ve <Run FontFamily="Consolas" Foreground="#7DD3FC">_ntp._udp</Run> kayıtlarını okuyarak ağdaki Active Directory ve kritik servis sunucularını port ve IP'leriyle çıkarır.
+                            </TextBlock>
+
+                            <TextBlock Text="▸ 'Tip' Açılır Listesindeki DNS Kayıt Türleri Nedir?" Foreground="#7DD3FC" FontSize="13" FontWeight="Bold" Margin="0,2,0,5"/>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>Tip = Tümü (All):</Bold> Girilen hostname/domain için <Bold>8 kayıt türünün tamamını</Bold> (<Run FontFamily="Consolas" Foreground="#7DD3FC">A, AAAA, PTR, CNAME, SRV, TXT, SOA, NS</Run>) tek seferde sorgular. Girilen değer bir IPv4 adresi ise önce <Bold>PTR</Bold> kaydını çeker, ardından dönen hostname için tüm ileri kayıt ihtimallerini otomatik sorgulayıp listeler.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>Tip = A (Address — IPv4):</Bold> Bir bilgisayar veya sunucu adının <Bold>IPv4 adresini</Bold> sorgular (ör. <Run FontFamily="Consolas" Foreground="#7DD3FC">scada01.fabrika.local → 192.168.1.20</Run>). En temel ve en sık kullanılan DNS kayıt türüdür.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>Tip = AAAA (IPv6 Address):</Bold> Bir bilgisayar veya sunucu adının 128-bit <Bold>IPv6 adresini</Bold> sorgular (ör. <Run FontFamily="Consolas" Foreground="#7DD3FC">fe80::...</Run>).
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>Tip = PTR (Pointer — Ters DNS):</Bold> <Bold>A</Bold> kaydının tam tersidir; bir <Bold>IP adresinden cihaz adını (Hostname)</Bold> sorgular (ör. <Run FontFamily="Consolas" Foreground="#7DD3FC">192.168.1.20</Run> yazdığınızda otomatik <Run FontFamily="Consolas" Foreground="#7DD3FC">20.1.168.192.in-addr.arpa</Run> sorar ve cihaz adını döndürür).
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>Tip = CNAME (Canonical Name — Takma Ad):</Bold> Bir takma adın (alias) hangi gerçek sunucu adına yönlendirildiğini gösterir (ör. <Run FontFamily="Consolas" Foreground="#7DD3FC">historian.fabrika.local → srv-wincc01.fabrika.local</Run>).
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>Tip = SRV (Service — Servis Konumu):</Bold> Bir ağ servisinin (LDAP, Kerberos, NTP, SIP vb.) hangi sunucuda, hangi öncelikte ve hangi portta çalıştığını gösterir.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>Tip = TXT (Text — Metin Kaydı):</Bold> Alan adına veya DNS sunucusuna eklenmiş açıklayıcı metin, sürüm bilgisi veya doğrulama kayıtlarını okur.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>Tip = SOA (Start of Authority — Yetki Başlangıcı):</Bold> İlgili yerel DNS bölgesinin birincil yetkili sunucusunu, sorumlu adresini ve <Bold>Serial (Sürüm)</Bold> numarasını gösterir; iki DNS sunucusunun aynı sürümde olup olmadığını anlamak için idealdir.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,10">
+                                • <Bold>Tip = NS (Name Server — Ad Sunucusu):</Bold> Sorgulanan yerel domain/bölge için yetkili tüm DNS sunucularının listesini döndürür.
+                            </TextBlock>
+
+                            <TextBlock Text="▸ Alt Sekmeler ve DDNS IP Değişim İzleyici Butonları" Foreground="#7DD3FC" FontSize="13" FontWeight="Bold" Margin="0,2,0,5"/>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>📋 DNS Sorgu &amp; Replikasyon Karşılaştırma (🧹 Temizle):</Bold> Çoklu DNS sorgusu, Ağda DNS Ara ve PTR↔A doğrulama sonuçlarını gösterir; <Bold>🧹 Temizle</Bold> bu tabloyu boşaltır.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>🏢 AD / Kurumsal SRV Servisleri (🧹 Temizle):</Bold> Bulunan Active Directory / LDAP / Kerberos / NTP SRV kayıtlarını port ve çözülen IP'leriyle gösterir; <Bold>🧹 Temizle</Bold> bu tabloyu boşaltır.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>🔄 DDNS IP Değişim İzleyici — İzlenecek Hostname &amp; ➕ Ekle:</Bold> Dinamik IP alan cihazların (veya yerel DDNS adlarının) IP değişikliklerini takip etmek için hostname ekler.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>🗑 Sil / 🧹 Temizle / [İzle] Kutusu:</Bold> Seçili izleme satırını siler, tüm izleme listesini temizler veya satır bazlı izlemeyi açıp kapatır.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>Aralık (sn) / ▶ İzlemeyi Başlat / ■ Durdur:</Bold> Belirlediğiniz saniye aralığında (<Run FontFamily="Consolas" Foreground="#7DD3FC">5–300 sn</Run>) yerel DNS'e salt-okunur A sorgusu atar; bir cihazın IP'si değiştiğinde satırı sarı vurgular ve sağdaki günlüğe kaydeder.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap">
+                                • <Bold>🔔 DDNS IP Değişim Günlüğü (🧹 Temizle):</Bold> Eski IP → Yeni IP geçişlerini saat damgasıyla kayıt altına alır; <Bold>🧹 Temizle</Bold> yalnızca bu günlüğü sıfırlar.
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 11. SINIFLANDIRMA, LAA VE GÜVENLİK UYARILARI -->
                     <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="20,16">
                         <StackPanel>
-                            <TextBlock Text="🧠 10. Akıllı Sınıflandırma, LAA Türetilmiş OUI ve Güvenlik Uyarıları" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>Router / Gateway Önceliği &amp; UPnP Konsolidasyonu:</Bold> Default Gateway IP, <Italic>UPnP InternetGatewayDevice / WANDevice / WANConnectionDevice</Italic> ve Zyxel IAD/Router modelleri (<Run FontFamily="Consolas" Foreground="#7DD3FC">EX3501</Run> vb.) AP/Repeater metin imzalarından yüksek öncelik alır. Çoklu UPnP XML yanıtlarında root üretici korunur; alt servislerdeki SoC üreticileri (Econet, MediaTek vb.) ana üreticiyi ezmez.
+                            <TextBlock Text="🧠 11. Akıllı Sınıflandırma, LAA Türetilmiş OUI ve Güvenlik Uyarıları" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>Router / Gateway Önceliği &amp; UPnP Konsolidasyonu:</Bold> Default Gateway IP, <Italic>UPnP InternetGatewayDevice / WANDevice / WANConnectionDevice</Italic> ve router modelleri (<Run FontFamily="Consolas" Foreground="#7DD3FC">EX3501</Run> vb.) AP/Repeater imzalarından yüksek öncelik alır; root üretici korunur.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>LAA / Sanal-Proxy MAC Çözümlemesi:</Bold> Yerel yönetim biti (<Run FontFamily="Consolas" Foreground="#7DD3FC">0x02</Run>) aktif MAC'lerde <Run FontFamily="Consolas" Foreground="#7DD3FC">firstByte &amp; 0xFD</Run> ile türetilmiş IEEE OUI çözülür (ör. <Run FontFamily="Consolas" Foreground="#7DD3FC">7A:8C:B5 → 78:8C:B5 TP-Link Systems Inc</Run>); AP/Repeater/Router cihazlar <Bold>Sanal / Proxy MAC (LAA)</Bold> olarak işaretlenir.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>LAA / Sanal-Proxy MAC Çözümlemesi:</Bold> Yerel yönetim biti (<Run FontFamily="Consolas" Foreground="#7DD3FC">0x02</Run>) aktif MAC'lerde <Run FontFamily="Consolas" Foreground="#7DD3FC">firstByte &amp; 0xFD</Run> ile türetilmiş IEEE OUI çözülür ve AP/Repeater/Router cihazlar <Bold>Sanal / Proxy MAC (LAA)</Bold> olarak işaretlenir.
                             </TextBlock>
                             <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap">
-                                • <Bold>Otomatik Güvenlik Uyarıları:</Bold> Eski/EOL <Bold>OpenSSH (&lt; 8.0)</Bold> sürümleri, <Bold>HTTPS → şifresiz HTTP</Bold> yönlendirmeleri (301/302/307/308), eski <Bold>OPC UA</Bold> güvenlik politikaları (<Italic>Basic128Rsa15 / Basic256</Italic>), yinelenen PROFINET istasyon adları ve aynı MAC'in birden fazla IP ile görülmesi <Bold>Uyarılar</Bold> sütununda raporlanır.
+                                • <Bold>Otomatik Güvenlik &amp; Sağlık Uyarıları:</Bold> Eski OpenSSH (&lt; 8.0), HTTPS→HTTP yönlendirmesi, eski OPC UA politikaları, NTP saat sapması / senkron kaybı, yetkisiz yerel DNS sunucusu, bayat DDNS (PTR↔A uyuşmazlığı), yinelenen PROFINET adları ve çoklu IP/MAC çakışmaları <Bold>Uyarılar</Bold> sütununda otomatik raporlanır.
                             </TextBlock>
                         </StackPanel>
                     </Border>
@@ -342,120 +526,137 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- 1. SAFETY -->
+                    <!-- 1. SAFETY & CIDR -->
                     <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="20,16" Margin="0,0,0,14">
                         <StackPanel>
-                            <TextBlock Text="🛡️ 1. Strict Industrial (OT) Safety Principles" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,5">
-                                • <Bold>100% Read-Only Operation:</Bold> Never sends write, configuration, IP assignment (PROFINET DCP Set), Modbus/S7 write, SNMP SET, or reset packets to any PLC, HMI, Drive, or Switch.
+                            <TextBlock Text="🛡️ 1. Industrial OT Safety &amp; CIDR Subnets (/24 vs. /16)" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>100% Read-Only &amp; 100% Offline:</Bold> Never sends write, IP assignment, or configuration packets to any PLC/HMI/Drive/Switch, and never accesses the internet. All 40,600+ OUI, PROFINET, CIP, SNMP, and GSD dictionaries are bundled locally.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,5">
-                                • <Bold>Auto-Calculated &amp; Locked OT Traffic Budget:</Bold> To prevent exhausting legacy PLC socket pools or causing PROFINET RT jitter, concurrency, inter-probe cooldown delay, ARP packet rate (<Italic>pkt/s</Italic>), and socket timeout are automatically computed and <Bold>locked (read-only)</Bold> from the <Bold>Estimated Device Count</Bold> and <Bold>OT Line Safety Profile</Bold>. Active scans are capped at <Bold>/20 (4,094 hosts)</Bold>, and full port scans (1–65535) are never performed.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,6">
+                                • <Bold>192.168.1.0/24 (Mask 255.255.255.0):</Bold> Scans 254 usable hosts (<Run FontFamily="Consolas" Foreground="#7DD3FC">.1 – .254</Run>). <Bold>192.168.0.0/16 (Mask 255.255.0.0):</Bold> Spans 65,534 hosts and is blocked in active mode to protect OT lines (max active cap: <Bold>/20 = 4,094 hosts</Bold>).
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="20" TextWrapping="Wrap">
-                                • <Bold>Offline Dictionaries &amp; Npcap Fallback:</Bold> Uses built-in IEEE OUI (40,600+ entries), PROFINET, ODVA CIP, IANA SNMP, and PROFIBUS GSD tables completely offline. Falls back gracefully to Layer 3 mode if Npcap or Admin privileges are absent.
+                            <TextBlock Foreground="#FDE68A" FontSize="12.5" LineHeight="21" TextWrapping="Wrap">
+                                💡 <Bold>Universal Right-Click Export &amp; Persistent Workspace:</Bold> Right-click <Bold>any table</Bold> in the app for <Bold>📄 Save as CSV (UTF-8)</Bold> and <Bold>📑 Save as PDF (Landscape)</Bold>. Light Theme is default and all lists, tabs, and checkboxes persist automatically in <Run FontFamily="Consolas" Foreground="#7DD3FC">atsis_user_state.json</Run>.
                             </TextBlock>
                         </StackPanel>
                     </Border>
 
-                    <!-- 2. CIDR GUIDE (/24 vs /16) -->
-                    <Border Background="#1E293B" BorderBrush="#0284C7" BorderThickness="1.5" CornerRadius="10" Padding="20,16" Margin="0,0,0,14">
+                    <!-- 2. TOP BAR & LEFT SIDEBAR (PER BUTTON) -->
+                    <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="20,16" Margin="0,0,0,14">
                         <StackPanel>
-                            <TextBlock Text="🌐 2. Understanding CIDR Subnets — 192.168.1.0/24 vs. 192.168.0.0/16" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="20" TextWrapping="Wrap" Margin="0,0,0,6">
-                                An IPv4 address has <Bold>32 bits</Bold> (4 octets × 8 bits). The suffix (<Run FontFamily="Consolas" Foreground="#7DD3FC">/24</Run> or <Run FontFamily="Consolas" Foreground="#7DD3FC">/16</Run>) specifies how many leftmost bits are fixed as the <Bold>network prefix</Bold>; the remaining bits represent <Bold>host addresses</Bold>:
+                            <TextBlock Text="⚙️ 2. Top Toolbar &amp; Left Sidebar Buttons Reference" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>🔧 Install Npcap / 🛡 Restart as Admin:</Bold> Runs a local offline <Run FontFamily="Consolas" Foreground="#7DD3FC">npcap-*.exe</Run> installer (from <Run FontFamily="Consolas" Foreground="#7DD3FC">Drivers\</Run> or chosen file) or elevates the app to Administrator for Layer 2 features.
                             </TextBlock>
                             <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
-                                • <Run FontFamily="Consolas" Foreground="#7DD3FC" FontWeight="Bold">192.168.1.0/24</Run> (<Bold>Mask 255.255.255.0</Bold>): First <Bold>24 bits</Bold> (<Run FontFamily="Consolas" Foreground="#7DD3FC">192.168.1</Run>) are fixed; only the last octet varies (8 bits = 256 addresses). Excluding network (<Run FontFamily="Consolas" Foreground="#7DD3FC">.0</Run>) and broadcast (<Run FontFamily="Consolas" Foreground="#7DD3FC">.255</Run>), this scans <Bold>254 usable hosts</Bold> (<Run FontFamily="Consolas" Foreground="#7DD3FC">192.168.1.1 – 192.168.1.254</Run>).
+                                • <Bold>📄 Export CSV / 📦 Export JSON / 📑 Export PDF:</Bold> Exports the main inventory as 38-column CSV (+ <Run FontFamily="Consolas" Foreground="#7DD3FC">OT_Tarama_Ozeti_*.txt</Run>), structured JSON, or auto-fitted A4 Landscape PDF.
                             </TextBlock>
                             <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
-                                • <Run FontFamily="Consolas" Foreground="#7DD3FC" FontWeight="Bold">192.168.0.0/16</Run> (<Bold>Mask 255.255.0.0</Bold>): First <Bold>16 bits</Bold> (<Run FontFamily="Consolas" Foreground="#7DD3FC">192.168</Run>) are fixed; both 3rd and 4th octets vary (16 bits = 65,536 addresses), spanning <Bold>65,534 usable hosts</Bold> (<Run FontFamily="Consolas" Foreground="#7DD3FC">192.168.0.1 – 192.168.255.254</Run> — equivalent to 256 × /24 networks).
+                                • <Bold>☀️ Light / 🌙 Dark / 📌 Pin / TR-EN / ❓ Help:</Bold> Switches theme (default: Light), pins window on top, toggles Turkish/English UI, and opens this guide.
                             </TextBlock>
-                            <TextBlock Foreground="#FDE68A" FontSize="12.5" LineHeight="20" TextWrapping="Wrap">
-                                ⚠️ <Bold>OT Safety Cap:</Bold> To prevent flooding plant networks with 65k probes, active scans accept up to <Run FontFamily="Consolas" Foreground="#7DD3FC">/20</Run> (<Bold>4,094 hosts</Bold>). You can also enter a single IP (<Run FontFamily="Consolas" Foreground="#7DD3FC">192.168.1.10</Run>) or range (<Run FontFamily="Consolas" Foreground="#7DD3FC">192.168.1.1-192.168.1.50</Run>), or use the <Bold>🔌 Unknown IP / Passive &amp; Cable Swap</Bold> tab to discover devices on unknown subnets with zero active scanning.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>✔ Set IP / 🔄 DHCP (Network Tab):</Bold> Assigns a local static IPv4/Mask/Gateway to your PC's selected Ethernet adapter or restores DHCP (requires Admin; never touches remote devices).
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>Network Adapter (NIC) &amp; ↻ Refresh:</Bold> Picks the NIC to scan/sniff on; click Refresh after plugging in a USB-Ethernet adapter.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>Estimated Device Count &amp; OT Safety Profile (Device Count Tab):</Bold> Automatically computes and locks safe concurrency, inter-probe delay, timeout, and ARP rate; SNMPv2c Community specifies the read-only SNMP string (default: <Run FontFamily="Consolas" Foreground="#7DD3FC">public</Run>).
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>All / None (Protocols Tab):</Bold> Toggles all 20 read-only protocol checkboxes (including NTP 123/UDP and DNS/Stale DDNS 53/UDP).
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap">
+                                • <Bold>▶ Start Scan / ■ Stop:</Bold> Starts or safely cancels multi-phase discovery with live progress tracking from the first ARP probe.
                             </TextBlock>
                         </StackPanel>
                     </Border>
 
-                    <!-- 3. TOP BAR & LEFT SIDEBAR CONTROLS -->
+                    <!-- 3. PASSIVE & CABLE SWAP TAB -->
                     <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="20,16" Margin="0,0,0,14">
                         <StackPanel>
-                            <TextBlock Text="⚙️ 3. Toolbar Buttons, Input Fields &amp; Scan Controls Reference" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>Export Buttons (📄 CSV / 📦 JSON / 📑 PDF):</Bold> Exports 38-column Excel CSV (+ companion <Run FontFamily="Consolas" Foreground="#7DD3FC">OT_Tarama_Ozeti_*.txt</Run>), full raw JSON, or auto-fitted <Bold>A4 Landscape PDF</Bold>. Top-right buttons control <Bold>☀️/🌙 Theme</Bold>, <Bold>📌 Pin on Top</Bold>, <Bold>TR/EN Language</Bold>, and <Bold>❓ Help</Bold>.
+                            <TextBlock Text="🔌 3. Unknown IP / Passive Listening &amp; Cable-Swap Buttons" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>👂 Start Passive Listen / ■ Stop:</Bold> Sniffs all out-of-subnet Layer 2/3 traffic (ARP, DHCP, PROFINET DCP, LLDP, NTP 123/UDP, DNS NXDOMAIN, RFC 2136 DDNS Update, VLAN) and auto-fits columns on stop.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>Network Adapter (NIC) &amp; ↻ Refresh:</Bold> Selects the Ethernet/Wi-Fi adapter. Use wired Ethernet for PROFINET DCP and LLDP; click <Bold>↻ Refresh</Bold> after plugging in a USB-Ethernet dongle.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>🔌 Cable-Swap Mode (Baseline):</Bold> Baselines current traffic so unplugging and reconnecting a silent device's Ethernet cable highlights its link-up ARP/DHCP/DCP packet at the top in green.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>Estimated Device Count (1–4094) &amp; OT Line Safety Profile:</Bold> Enter the approximate number of devices on the network and choose <Bold>Live Production Line (Ultra Safe)</Bold> or <Bold>Maintenance / Downtime Mode</Bold>. Larger networks automatically <Bold>lower concurrency</Bold> and <Bold>increase inter-probe cooldown</Bold> to protect switch queues and cyclic OT traffic.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>📡 Subnet-Independent Probe (L2/Broadcast):</Bold> Sends read-only PROFINET DCP Identify All + <Run FontFamily="Consolas" Foreground="#7DD3FC">255.255.255.255</Run> CIP/ADS/CODESYS discovery packets regardless of your PC's IP subnet.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>🔒 Auto OT Traffic Plan (Locked / Read-Only):</Bold> Concurrency (<Bold>2–4</Bold> live / <Bold>3–6</Bold> maintenance), inter-probe delay (<Bold>100–300 ms</Bold> live / <Bold>60–160 ms</Bold> maintenance), socket timeout (<Bold>950–1300 ms</Bold>), ARP rate (<Bold>10–40 pkt/s</Bold>), and estimated network load (<Italic>pkt/s &amp; KB/s</Italic>) cannot be manually overridden. If ARP discovers more devices than estimated, the orchestrator automatically calibrates downward to a safer tier before active probing starts (never loosening limits).
-                            </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>SNMPv2c Community (Read-Only):</Bold> Read-only SNMP string (default: <Run FontFamily="Consolas" Foreground="#7DD3FC">public</Run>) used to read <Run FontFamily="Consolas" Foreground="#7DD3FC">sysDescr/sysName/sysObjectID</Run> from managed switches/routers. Never writes.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>➕ Import Selected / 🧹 Clear:</Bold> Copies only rows checked under <Bold>Import</Bold> into the main inventory; Clear resets the passive tables.
                             </TextBlock>
                             <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap">
-                                • <Bold>▶ Start Scan / ■ Stop &amp; Protocols (All / None):</Bold> Starts/cancels discovery and toggles all 18 read-only protocol checkboxes (ARP/OUI/LAA, PROFINET DCP, I&amp;M0/1, Passive LLDP, EtherCAT/SERCOS, Siemens S7, Modbus FC43/FC17, EtherNet/IP CIP, OPC UA, ADS/FINS/CODESYS/MC, ICMP+DNS PTR, NetBIOS+SMB2, WS-Discovery, SNMPv2c, HTTP/TLS, mDNS/SSDP+UPnP XML, SSH/RDP/VNC/HMI banners, PROFIBUS SZL).
+                                • <Bold>[Pause Watch] Checkbox:</Bold> Ignores incoming packets from that IP/MAC and moves the row to the bottom until unchecked.
                             </TextBlock>
                         </StackPanel>
                     </Border>
 
-                    <!-- 4. PASSIVE & CABLE SWAP TAB -->
+                    <!-- 4. ADVANCED PING TEST TAB -->
                     <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="20,16" Margin="0,0,0,14">
                         <StackPanel>
-                            <TextBlock Text="🔌 4. Unknown IP / Passive Listening &amp; Ethernet Cable-Swap Tab" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>👂 Start Passive Listen / ■ Stop:</Bold> Opens Npcap in Promiscuous mode to capture ARP, DHCP, PROFINET DCP, LLDP, IPv4/IPv6, and 802.1Q VLAN traffic across unknown subnets (e.g., PC <Run FontFamily="Consolas" Foreground="#7DD3FC">100.100.100.99</Run> → Device <Run FontFamily="Consolas" Foreground="#7DD3FC">10.10.10.66</Run>) and suggests the matching PC subnet.
+                            <TextBlock Text="📶 4. Advanced Ping Test — Buttons &amp; Controls" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>➕ Add / 📥 From Inventory / 📥 From Passive:</Bold> Adds manual targets (ICMP or <Run FontFamily="Consolas" Foreground="#7DD3FC">ip:port</Run> TCP), opens the Inventory Select All/Deselect All import dialog, or imports passive targets.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>🔌 Cable-Swap Mode (Baseline) &amp; 📡 Subnet-Independent Probe:</Bold> Baselines existing traffic so unplugging/replugging a silent device's Ethernet cable pins its link-up <Italic>RFC 5227 ARP Probe / Gratuitous ARP / DHCP / DCP Hello</Italic> to the top in green. The L2/Broadcast button sends read-only PROFINET DCP Identify All + <Run FontFamily="Consolas" Foreground="#7DD3FC">255.255.255.255</Run> CIP/ADS/CODESYS queries.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>▶ Start Ping / ■ Stop / ↻ Reset Stats / 🧭 Traceroute:</Bold> Pings only rows checked under <Bold>Ping</Bold>, resets statistics, or runs read-only ICMP Traceroute for the selected target.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>📄 Ping CSV / 📑 Ping PDF:</Bold> Exports summary metrics and outage alerts to CSV or A4 Landscape PDF.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>🗑 Remove / 🧹 Clear / ☑ Select All / ☐ Deselect All / [Ping] / [Top]:</Bold> Manages the target table; ticking <Bold>Top</Bold> pins critical IPs to the top of the list.
                             </TextBlock>
                             <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap">
-                                • <Bold>[Import] &amp; [Pause Watch] Checkboxes / ➕ Import Selected / 🧹 Clear:</Bold> Tick <Bold>Pause Watch</Bold> (before Status) to ignore packets from a noisy IP/device and move it to the bottom. Tick <Bold>Import</Bold> checkboxes (or header select-all) and click <Bold>➕ Import Selected</Bold> to copy rows into the main inventory; <Bold>🧹 Clear</Bold> resets the passive list.
+                                • <Bold>Bottom Tabs (📈 Chart / 📋 Ping Data / 🔔 Alerts / 📊 All Ping Data / 🧭 Traceroute):</Bold> Chart supports <Bold>🔍+ / 🔍− / 1:1</Bold> zoom, <Bold>🖼 Save PNG</Bold>, and per-IP <Bold>🧹 Clear</Bold>; Ping Data shows only the selected IP with CSV/PDF export; each right tab has its own <Bold>🧹 Clear</Bold> button.
                             </TextBlock>
                         </StackPanel>
                     </Border>
 
-                    <!-- 5. ADVANCED PING TEST TAB -->
+                    <!-- 5. NTP CLOCK TEST TAB -->
                     <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="20,16" Margin="0,0,0,14">
                         <StackPanel>
-                            <TextBlock Text="📶 5. Advanced Ping Test Tab (ICMP/TCP, Live RTT Chart &amp; Traceroute)" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>Multi-Target Monitoring &amp; 1-Click Import:</Bold> Add one or multiple IPs/hostnames (or <Run FontFamily="Consolas" Foreground="#7DD3FC">ip:port</Run> for TCP) or import directly from the Inventory and Passive tables.
+                            <TextBlock Text="🕒 5. NTP Clock Test (123/UDP) — Buttons &amp; Terms" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>➕ Add / 🔍 Auto-Discover NTP / 📥 From Inventory:</Bold> Adds manual NTP hosts, automatically scans the selected subnet on <Run FontFamily="Consolas" Foreground="#7DD3FC">123/UDP</Run> to find local NTP servers, or imports devices from the Inventory.
                             </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>ICMP Echo &amp; Read-Only TCP Port Ping:</Bold> Measure latency even on ICMP-blocked hosts via read-only TCP handshakes (<Run FontFamily="Consolas" Foreground="#7DD3FC">102</Run> S7, <Run FontFamily="Consolas" Foreground="#7DD3FC">502</Run> Modbus, <Run FontFamily="Consolas" Foreground="#7DD3FC">4840</Run> OPC UA, <Run FontFamily="Consolas" Foreground="#7DD3FC">80/443/445</Run>) with OT-safe intervals (<Run FontFamily="Consolas" Foreground="#7DD3FC">500–10000 ms</Run>), payload size (<Run FontFamily="Consolas" Foreground="#7DD3FC">32–1472 B</Run>), and DF (MTU) flag.
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>▶ Start NTP / ■ Stop / ↻ Reset / 📄 NTP CSV / 📑 NTP PDF:</Bold> Polls checked NTP targets, tracks Stratum (1=GPS/Hardware, 2–15=Secondary, 0/16=Unsync), RefID, Offset (ms), Delay, Jitter, Dispersion, and Leap status, and exports CSV/PDF reports.
                             </TextBlock>
                             <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap">
-                                • <Bold>Live RTT Chart, Jitter, Outage Log, Traceroute &amp; CSV/PDF Export:</Bold> Tracks Min/Avg/Median/Max RTT, Jitter, Loss %, Uptime %, high-latency alerts (optional audio beep), read-only ICMP Traceroute hops, and exports to CSV or A4 Landscape PDF.
+                                • <Bold>📈 Offset Chart (Zoom / Save PNG / Clear), 📋 NTP Data, Local PC Comparison &amp; 🔔 Alert Log:</Bold> Plots live clock drift around 0 ms with ±threshold lines, shows how many ms this PC differs from the selected NTP reference, and logs drift/unsynchronized alerts.
                             </TextBlock>
                         </StackPanel>
                     </Border>
 
-                    <!-- 6. NTP & DNS/DDNS DIAGNOSTICS -->
-                    <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="20,16" Margin="0,0,0,14">
+                    <!-- 6. DNS & DDNS TAB (EVERY BUTTON & RECORD TYPE) -->
+                    <Border Background="#1E293B" BorderBrush="#0284C7" BorderThickness="1.5" CornerRadius="10" Padding="20,16">
                         <StackPanel>
-                            <TextBlock Text="🕒 6. Tabs 4 &amp; 5: NTP Clock Test &amp; Local DNS / DDNS Diagnostics" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>🕒 NTP Clock &amp; Sync Test (123/UDP — Read-Only):</Bold> Probes local NTP servers, switches, SCADA hosts, and PLCs for Stratum, RefID, Offset (ms), Delay, Jitter, Dispersion, and Leap status with a zoomable live Offset chart (PNG export), local PC clock comparison, and drift alerts.
+                            <TextBlock Text="🔎 6. Local DNS &amp; DDNS Diagnostics — Buttons &amp; Record Types" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>↻ Get Local DNS:</Bold> Reads the IPv4 DNS server addresses (and DNS suffix) currently assigned to your PC's selected network adapter in Windows and fills them into the Local DNS Server(s) box automatically.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>🔍 Auto-Discover DNS:</Bold> Scans the selected subnet on <Run FontFamily="Consolas" Foreground="#7DD3FC">53/UDP</Run> (read-only) to automatically locate every active local DNS server and flags configured vs. extra/unknown DNS servers.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>🔍 Query &amp; Compare:</Bold> Sends the selected query to all listed local DNS servers simultaneously and flags <Bold>🟡 Replication Mismatch</Bold> if servers return conflicting answers.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>🔄 PTR↔A (Stale DDNS):</Bold> If an IP (or comma-separated IPs) is entered, checks PTR↔A and all DNS record possibilities (<Run FontFamily="Consolas" Foreground="#7DD3FC">PTR, A, AAAA, CNAME, TXT, NS, SOA</Run>) for that IP only; if blank, audits all IPs (Inventory + Passive, or the active subnet).
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>🏢 Discover AD / SRV:</Bold> Queries <Run FontFamily="Consolas" Foreground="#7DD3FC">_ldap._tcp, _kerberos._tcp, _gc._tcp, _kpasswd._tcp, _ntp._udp</Run> SRV records for the entered local domain and resolves target IPs.
+                            </TextBlock>
+                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,5">
+                                • <Bold>Record Types (Type Dropdown):</Bold> <Bold>All</Bold> = queries all 8 record types at once (for an IP, resolves PTR then queries all forward records); <Bold>A</Bold> = Hostname → IPv4; <Bold>AAAA</Bold> = Hostname → IPv6; <Bold>PTR</Bold> = Reverse IP → Hostname; <Bold>CNAME</Bold> = Alias → Canonical host; <Bold>SRV</Bold> = Service host &amp; port; <Bold>TXT</Bold> = Text/version records; <Bold>SOA</Bold> = Zone primary server &amp; serial; <Bold>NS</Bold> = Authoritative name servers.
                             </TextBlock>
                             <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap">
-                                • <Bold>🔎 Local DNS &amp; DDNS Diagnostics (53/UDP — Read-Only):</Bold> Multi-server <Run FontFamily="Consolas" Foreground="#7DD3FC">A / AAAA / PTR / CNAME / SRV / TXT / SOA / NS</Run> replication comparison, <Bold>PTR↔A (Stale DDNS)</Bold> verification, <Bold>AD / Enterprise SRV</Bold> discovery, and a periodic <Bold>DDNS IP Change Monitor</Bold>. Passive capture also decodes NTP (UDP 123), DNS <Italic>NXDOMAIN</Italic>, and RFC 2136 <Italic>DDNS Update</Italic> frames.
-                            </TextBlock>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- 7. CLASSIFICATION & WARNINGS -->
-                    <Border Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="20,16">
-                        <StackPanel>
-                            <TextBlock Text="🧠 7. Smart Classification, Virtual/Proxy LAA &amp; Security Alerts" Foreground="#38BDF8" FontSize="15" FontWeight="Bold" Margin="0,0,0,8"/>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap" Margin="0,0,0,4">
-                                • <Bold>Router/Gateway Priority &amp; UPnP Consolidation:</Bold> Default Gateway IP, <Italic>UPnP InternetGatewayDevice / WANDevice</Italic>, and router models (<Run FontFamily="Consolas" Foreground="#7DD3FC">EX3501</Run>) take priority over AP/Repeater signatures; root UPnP manufacturers are preserved over nested SoC vendors (Econet, MediaTek).
-                            </TextBlock>
-                            <TextBlock Foreground="#E2E8F0" FontSize="12.5" LineHeight="21" TextWrapping="Wrap">
-                                • <Bold>Derived LAA OUI &amp; Alerts:</Bold> Clears the LAA bit (<Run FontFamily="Consolas" Foreground="#7DD3FC">firstByte &amp; 0xFD</Run>) to identify Virtual/Proxy MACs on APs/Repeaters/Routers, and automatically flags EOL <Bold>OpenSSH (&lt; 8.0)</Bold>, <Bold>HTTPS → HTTP</Bold> redirects (301/302/307/308), and deprecated <Bold>OPC UA</Bold> security policies.
+                                • <Bold>🔄 DDNS IP Change Monitor (➕ Add / 🗑 Remove / 🧹 Clear / ▶ Start Watch / ■ Stop):</Bold> Periodically polls listed hostnames on your local DNS and records every dynamic IP change (<Italic>Old IP → New IP</Italic>) with timestamps in the change log.
                             </TextBlock>
                         </StackPanel>
                     </Border>

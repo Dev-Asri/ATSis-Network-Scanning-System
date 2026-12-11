@@ -158,6 +158,19 @@ public sealed class NtpAndDnsTests
         Assert.Equal(1, dnsDone);
     }
 
+    [Fact]
+    public async Task QueryAllRecordTypesAsync_IncludesAllEightTypesAndHandlesUnreachableServerGracefully()
+    {
+        Assert.Equal(8, DnsDiagnosticsService.AllQueryableRecordTypes.Length);
+        Assert.Contains(DnsRecordType.A, DnsDiagnosticsService.AllQueryableRecordTypes);
+        Assert.Contains(DnsRecordType.PTR, DnsDiagnosticsService.AllQueryableRecordTypes);
+        Assert.Contains(DnsRecordType.SRV, DnsDiagnosticsService.AllQueryableRecordTypes);
+
+        var res = await DnsDiagnosticsService.QueryAllRecordTypesAsync("127.0.0.1", "192.168.1.10", 350, CancellationToken.None);
+        Assert.NotEmpty(res);
+        Assert.Equal(DnsRecordType.PTR, res[0].RecordType);
+    }
+
     private static void WriteNtpTs(byte[] buf, int offset, DateTime utc)
     {
         double totalSec = (utc - NtpEpoch).TotalSeconds;

@@ -158,6 +158,7 @@ public sealed class DnsResultRow
     public string TtlText { get; init; } = "—";
     public string ElapsedMsText { get; init; } = "—";
     public string ConsistencyBadge { get; init; } = "—";
+    public bool HasAnswer { get; init; }
     public bool IsMismatch { get; init; }
     public bool IsError { get; init; }
 }
